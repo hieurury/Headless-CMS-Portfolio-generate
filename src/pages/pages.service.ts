@@ -6,10 +6,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Page, PageDocument } from './schemas/page.schema';
-import {
-  Portfolio,
-  PortfolioDocument,
-} from '../portfolios/schemas/portfolio.schema';
+import { PortfoliosService } from '../portfolios/portfolios.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
 
@@ -17,39 +14,18 @@ import { UpdatePageDto } from './dto/update-page.dto';
 export class PagesService {
   constructor(
     @InjectModel(Page.name) private readonly pageModel: Model<PageDocument>,
-    @InjectModel(Portfolio.name)
-    private readonly portfolioModel: Model<PortfolioDocument>,
+    private readonly portfolios: PortfoliosService,
   ) {}
-
-  /**
-   * Verify the portfolio exists and belongs to the owner.
-   * Always cast both IDs to ObjectId — MongoDB stores them as ObjectId,
-   * string comparison silently returns no results.
-   */
-  private async getPortfolio(
-    portfolioId: string,
-    ownerId: string,
-  ): Promise<PortfolioDocument> {
-    const portfolio = await this.portfolioModel
-      .findOne({
-        _id: new Types.ObjectId(portfolioId),
-        owner: new Types.ObjectId(ownerId),
-      })
-      .exec();
-    if (!portfolio) {
-      throw new NotFoundException(
-        `Portfolio "${portfolioId}" not found or you do not have access`,
-      );
-    }
-    return portfolio;
-  }
 
   async create(
     portfolioId: string,
     ownerId: string,
     dto: CreatePageDto,
   ): Promise<PageDocument> {
-    const portfolio = await this.getPortfolio(portfolioId, ownerId);
+    const portfolio = await this.portfolios.requireForPages(
+      portfolioId,
+      ownerId,
+    );
     const portfolioOid = new Types.ObjectId(portfolioId);
 
     const existing = await this.pageModel
@@ -67,15 +43,13 @@ export class PagesService {
       portfolio: portfolioOid,
     }).save();
 
-    // Register page reference in portfolio
-    portfolio.pages.push(page._id);
-    await portfolio.save();
+    await portfolio.addPage(page._id);
 
     return page;
   }
 
   async findAll(portfolioId: string, ownerId: string): Promise<PageDocument[]> {
-    await this.getPortfolio(portfolioId, ownerId);
+    await this.portfolios.requireForPages(portfolioId, ownerId);
     return this.pageModel
       .find({ portfolio: new Types.ObjectId(portfolioId) })
       .sort({ order: 1, createdAt: 1 })
@@ -87,7 +61,14 @@ export class PagesService {
     pageId: string,
     ownerId: string,
   ): Promise<PageDocument> {
-    await this.getPortfolio(portfolioId, ownerId);
+    await this.portfolios.requireForPages(portfolioId, ownerId);
+    return this.findInPortfolio(portfolioId, pageId);
+  }
+
+  private async findInPortfolio(
+    portfolioId: string,
+    pageId: string,
+  ): Promise<PageDocument> {
     const page = await this.pageModel
       .findOne({
         _id: new Types.ObjectId(pageId),
@@ -133,13 +114,12 @@ export class PagesService {
     pageId: string,
     ownerId: string,
   ): Promise<{ deleted: boolean }> {
-    const page = await this.findOne(portfolioId, pageId, ownerId);
-
-    // Remove page reference from portfolio
-    await this.portfolioModel
-      .findByIdAndUpdate(portfolioId, { $pull: { pages: page._id } })
-      .exec();
-
+    const portfolio = await this.portfolios.requireForPages(
+      portfolioId,
+      ownerId,
+    );
+    const page = await this.findInPortfolio(portfolioId, pageId);
+    await portfolio.removePage(page._id);
     await this.pageModel.findByIdAndDelete(pageId).exec();
     return { deleted: true };
   }
