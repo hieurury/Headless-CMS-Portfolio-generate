@@ -30,22 +30,8 @@ Không cần migration hay cấu hình AI.
 | Quản lý Post | Danh sách mới nhất trước, lọc tùy chọn theo `postTypeId`. Tìm, sửa, xóa không khớp trả 404. Tăng view không phát sinh 404. |
 | Public | Chỉ đọc bài `published`. Khi mở bài, lấy kèm PostType và lưu lượt xem trước khi trả kết quả. |
 
-## Các việc cần quyết định riêng
+## Tài liệu liên quan
 
-- Hiện các thao tác quản lý Post sau khi tạo chưa lọc theo tác giả.
-  Bổ sung giới hạn này sẽ thay đổi quyền truy cập.
-- Sitemap lọc theo `portfolio` dù schema Post chỉ khai báo `authorId`. Truy vấn
-  đếm bài trong danh sách portfolio so sánh tác giả với chuỗi. Cần thống nhất
-  quan hệ và kiểu ID trước khi sửa hai truy vấn này.
-
-## Các đợt đề xuất tiếp theo
-
-Mỗi dòng là một thay đổi độc lập để review. Đợt 1 chưa sửa các phần dưới đây.
-
-| Thứ tự | Phạm vi | Kết quả mong muốn |
-| --- | --- | --- |
-| 2 | Portfolios | Đưa truy vấn và chuyển đổi ObjectId vào một nơi. Giữ nguyên phân biệt 403, 404 và lỗi trùng slug. |
-| 3 | Pages | Dùng truy vấn của Portfolios để xác định chủ sở hữu. Chuyển việc cập nhật `portfolio.pages` về Portfolios và giữ nguyên lỗi 404 của Pages. |
-| 4 | Public | Tách truy vấn tổng hợp danh sách portfolio khỏi xử lý URL, sitemap và metadata. Giữ nguyên phân trang. |
-| 5 | Client | Tách PostType và upload khỏi `client/src/services/post.service.ts`, sau đó tách phần quản lý trạng thái tương ứng trong `postStore.ts`. |
-| 6 | AI | Tách lần lượt phân loại yêu cầu, dựng prompt và tính khác biệt layout khỏi `AiService`. Giữ nguyên dữ liệu trao đổi với nhà cung cấp. |
+Xem [tiến độ](PROGRESS.md) và [kế hoạch chung](REFACTOR_PLAN.md) để tiếp tục.
+Các vấn đề quyền truy cập, sitemap và đếm bài nằm ở TD-01 đến TD-03 trong
+[danh sách technical debt](TECHNICAL_DEBT.md).
