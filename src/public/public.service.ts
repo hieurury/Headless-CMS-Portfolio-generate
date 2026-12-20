@@ -6,8 +6,8 @@ import {
   PortfolioDocument,
 } from '../portfolios/schemas/portfolio.schema';
 import { Page, PageDocument } from '../pages/schemas/page.schema';
-import { Post, POST_STATUS } from '../posts/schemas/post.schema';
-import { Posttype } from '../posttype/schema/posttype.schema';
+import { PublishedPosts } from '../posts/published-posts';
+import { POST_STATUS } from '../posts/post-status';
 import { Account, AccountDocument } from '../accounts/schemas/account.schema';
 import { UserProfile, UserProfileDocument } from '../accounts/schemas/user-profile.schema';
 
@@ -51,10 +51,7 @@ export class PublicService {
     private readonly portfolioModel: Model<PortfolioDocument>,
     @InjectModel(Page.name)
     private readonly pageModel: Model<PageDocument>,
-    @InjectModel(Post.name)
-    private readonly postModel: Model<Post>,
-    @InjectModel(Posttype.name)
-    private readonly posttypeModel: Model<Posttype>,
+    private readonly publishedPosts: PublishedPosts,
     @InjectModel(Account.name)
     private readonly accountModel: Model<AccountDocument>,
     @InjectModel(UserProfile.name)
@@ -161,15 +158,7 @@ export class PublicService {
       .lean()
       .exec();
 
-    const posts = await this.postModel
-      .find({
-        authorId: String(accountId),
-        status: POST_STATUS.PUBLISHED,
-      })
-      .select('_id title slug excerpt coverImage viewCount createdAt')
-      .sort({ createdAt: -1 })
-      .lean()
-      .exec();
+    const posts = await this.publishedPosts.listByAuthor(String(accountId));
 
     return {
       username: profile.username,
@@ -181,15 +170,7 @@ export class PublicService {
       description: portfolio.description,
       meta: portfolio.meta,
       pages: pages.map((p) => ({ ...p, urlSlug: normalizeSlug(p.slug) })),
-      posts: posts.map((p) => ({
-        _id: String(p._id),
-        title: p.title as string,
-        slug: p.slug as string,
-        excerpt: p.excerpt as string,
-        coverImage: p.coverImage as string,
-        views: ((p as any).viewCount as number) || 0,
-        createdAt: ((p as any).createdAt as Date)?.toISOString(),
-      })),
+      posts,
     };
   }
 
@@ -287,24 +268,10 @@ export class PublicService {
       );
     }
 
-    const post = await this.postModel
-      .findOne({
-        slug: postSlug,
-        authorId: String(accountId),
-        status: POST_STATUS.PUBLISHED,
-      })
-      .populate('postTypeId')
-      .exec();
-
-    if (!post) {
-      throw new NotFoundException(
-        `Post "${postSlug}" not found or is not published`,
-      );
-    }
-
-    // Increment view count
-    post.viewCount = (post.viewCount || 0) + 1;
-    await post.save();
+    const { post, postType } = await this.publishedPosts.openBySlug(
+      String(accountId),
+      postSlug,
+    );
 
     const allPages = await this.pageModel
       .find({ portfolio: portfolio._id, isPublished: true })
@@ -322,8 +289,8 @@ export class PublicService {
         ownerUsername: profile.username,
         meta: portfolio.meta,
       },
-      post: post.toObject(),
-      postType: post.postTypeId,
+      post,
+      postType,
       allPages: allPages.map((p) => ({
         title: p.title,
         slug: p.slug,
@@ -412,7 +379,7 @@ export class PublicService {
                 $expr: {
                   $and: [
                     { $eq: ['$authorId', { $toString: '$$ownerId' }] },
-                    { $eq: ['$status', 'published'] },
+                    { $eq: ['$status', POST_STATUS.PUBLISHED] },
                   ],
                 },
               },
@@ -557,15 +524,12 @@ export class PublicService {
       }
 
       // Posts
-      const posts = await this.postModel
-        .find({ portfolio: p._id, status: POST_STATUS.PUBLISHED })
-        .lean()
-        .exec();
+      const posts = await this.publishedPosts.listForSitemap(p._id);
 
       for (const post of posts) {
         data.push({
           urlPath: `/${username}/${p.slug}/post/${post.slug}`,
-          lastmod: ((post as any).updatedAt as Date) || ((post as any).createdAt as Date) || new Date(),
+          lastmod: post.updatedAt || post.createdAt || new Date(),
           isPage: false,
         });
       }

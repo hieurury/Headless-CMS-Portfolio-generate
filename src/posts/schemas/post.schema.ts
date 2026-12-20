@@ -1,16 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
-
-// Định nghĩa Enum cho trạng thái bài viết
-export enum POST_STATUS {
-  DRAFT = 'draft',
-  PUBLISHED = 'published',
-  ARCHIVED = 'archived',
-  SCHEDULED = 'scheduled',
-}
+import { POST_STATUS } from '../post-status';
 
 @Schema({ timestamps: true })
 export class Post extends Document {
+  declare createdAt: Date;
+  declare updatedAt: Date;
+
   @Prop({ required: true })
   title: string;
 
@@ -38,7 +34,7 @@ export class Post extends Document {
   // Chứa dữ liệu của các Custom Fields (được định nghĩa bên PostType)
   // Ví dụ: { price: 150000, color: 'red' }
   @Prop({ type: MongooseSchema.Types.Mixed })
-  customFieldsData: any;
+  customFieldsData: Record<string, unknown>;
 
   // Gắn thẻ phân loại cho bài viết
   // Bạn có thể dùng String array hoặc tạo bảng Tags riêng và map ObjectId

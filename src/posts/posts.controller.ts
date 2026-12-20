@@ -7,18 +7,14 @@ import {
   Param,
   Delete,
   UseGuards,
-  Request,
   Query,
 } from '@nestjs/common';
 import { PostsService } from './posts.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import { JwtPayload } from '../auth/strategies/jwt.strategy';
-
-interface RequestWithUser extends Request {
-  user: JwtPayload;
-}
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { JwtPayload } from '../common/types/jwt-payload.type';
 
 @Controller('posts')
 @UseGuards(JwtAuthGuard)
@@ -26,11 +22,8 @@ export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
   @Post()
-  create(
-    @Body() createPostDto: CreatePostDto,
-    @Request() req: RequestWithUser,
-  ) {
-    return this.postsService.create(createPostDto, req.user.sub);
+  create(@Body() dto: CreatePostDto, @CurrentUser() user: JwtPayload) {
+    return this.postsService.create(dto, user.sub);
   }
 
   @Get()

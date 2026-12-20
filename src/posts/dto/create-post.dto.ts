@@ -9,13 +9,7 @@ import {
   IsNumber,
   MaxLength,
 } from 'class-validator';
-
-export enum POST_STATUS {
-  DRAFT = 'draft',
-  PUBLISHED = 'published',
-  ARCHIVED = 'archived',
-  SCHEDULED = 'scheduled',
-}
+import { POST_STATUS } from '../post-status';
 
 export class CreatePostDto {
   @IsString()
@@ -26,7 +20,7 @@ export class CreatePostDto {
 
   @IsOptional()
   @IsObject()
-  customFieldsData?: Record<string, any>;
+  customFieldsData?: Record<string, unknown>;
 
   @IsOptional()
   @IsArray()

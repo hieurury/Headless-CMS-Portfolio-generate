@@ -7,8 +7,9 @@ import {
   Param,
   Delete,
   UseGuards,
-  Req,
 } from '@nestjs/common';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { JwtPayload } from '../common/types/jwt-payload.type';
 import { PosttypeService } from './posttype.service';
 import { CreatePosttypeDto } from './dto/create-posttype.dto';
 import { UpdatePosttypeDto } from './dto/update-posttype.dto';
@@ -20,36 +21,31 @@ export class PosttypeController {
   constructor(private readonly posttypeService: PosttypeService) {}
 
   @Post()
-  create(@Body() createPosttypeDto: CreatePosttypeDto, @Req() req: any) {
-    const authorId = req.user.sub;
-    return this.posttypeService.create(createPosttypeDto, authorId);
+  create(@Body() dto: CreatePosttypeDto, @CurrentUser() user: JwtPayload) {
+    return this.posttypeService.create(dto, user.sub);
   }
 
   @Get()
-  findAll(@Req() req: any) {
-    const authorId = req.user.sub;
-    return this.posttypeService.findAll(authorId);
+  findAll(@CurrentUser() user: JwtPayload) {
+    return this.posttypeService.findAll(user.sub);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @Req() req: any) {
-    const authorId = req.user.sub;
-    return this.posttypeService.findOne(id, authorId);
+  findOne(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.posttypeService.findOne(id, user.sub);
   }
 
   @Patch(':id')
   update(
     @Param('id') id: string,
-    @Body() updatePosttypeDto: UpdatePosttypeDto,
-    @Req() req: any,
+    @Body() dto: UpdatePosttypeDto,
+    @CurrentUser() user: JwtPayload,
   ) {
-    const authorId = req.user.sub;
-    return this.posttypeService.update(id, updatePosttypeDto, authorId);
+    return this.posttypeService.update(id, dto, user.sub);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @Req() req: any) {
-    const authorId = req.user.sub;
-    return this.posttypeService.remove(id, authorId);
+  remove(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.posttypeService.remove(id, user.sub);
   }
 }

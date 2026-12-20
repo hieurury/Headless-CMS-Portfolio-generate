@@ -1,55 +1,39 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { PostsService } from '../posts/posts.service';
 import { CreatePosttypeDto } from './dto/create-posttype.dto';
 import { UpdatePosttypeDto } from './dto/update-posttype.dto';
-import { Posttype } from './schema/posttype.schema';
-import { Post } from '../posts/schemas/post.schema';
-import { Model } from 'mongoose';
+import { PosttypeRepository } from './posttype.repository';
 
 @Injectable()
 export class PosttypeService {
   constructor(
-    @InjectModel(Posttype.name) private readonly posttypeModel: Model<Posttype>,
-    @InjectModel(Post.name) private readonly postModel: Model<Post>,
+    private readonly posttypes: PosttypeRepository,
+    private readonly posts: PostsService,
   ) {}
-  create(createPosttypeDto: CreatePosttypeDto, authorId: string) {
-    const slug = this.createSlug(createPosttypeDto.name);
-    return this.posttypeModel.create({ ...createPosttypeDto, slug, authorId });
-  }
 
-  createSlug(text: string): string {
-    return text
+  create(dto: CreatePosttypeDto, authorId: string) {
+    const slug = dto.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
+    return this.posttypes.create({ ...dto, slug, authorId });
   }
 
   findAll(authorId: string) {
-    return this.posttypeModel.find({ authorId }).exec();
+    return this.posttypes.findAllByAuthor(authorId);
   }
 
   findOne(id: string, authorId: string) {
-    return this.posttypeModel.findOne({ _id: id, authorId }).exec();
+    return this.posttypes.findOne(id, authorId);
   }
 
-  update(id: string, updatePosttypeDto: UpdatePosttypeDto, authorId: string) {
-    return this.posttypeModel
-      .findOneAndUpdate({ _id: id, authorId }, updatePosttypeDto, {
-        returnDocument: 'after',
-      })
-      .exec();
+  update(id: string, dto: UpdatePosttypeDto, authorId: string) {
+    return this.posttypes.update(id, authorId, dto);
   }
 
   async remove(id: string, authorId: string) {
-    const deletedPosttype = await this.posttypeModel
-      .findOneAndDelete({ _id: id, authorId })
-      .exec();
-
-    if (deletedPosttype) {
-      // Xóa tất cả các bài viết thuộc thể loại này
-      await this.postModel.deleteMany({ postTypeId: id }).exec();
-    }
-
-    return deletedPosttype;
+    const deleted = await this.posttypes.remove(id, authorId);
+    if (deleted) await this.posts.removeByPostType(id);
+    return deleted;
   }
 }
