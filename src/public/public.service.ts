@@ -6,6 +6,7 @@ import {
   PortfolioDocument,
 } from '../portfolios/schemas/portfolio.schema';
 import { Page, PageDocument } from '../pages/schemas/page.schema';
+import { PublishedPortfolios } from '../portfolios/published-portfolios';
 import { PublishedPosts } from '../posts/published-posts';
 import { POST_STATUS } from '../posts/post-status';
 import { Account, AccountDocument } from '../accounts/schemas/account.schema';
@@ -51,6 +52,7 @@ export class PublicService {
     private readonly portfolioModel: Model<PortfolioDocument>,
     @InjectModel(Page.name)
     private readonly pageModel: Model<PageDocument>,
+    private readonly publishedPortfolios: PublishedPortfolios,
     private readonly publishedPosts: PublishedPosts,
     @InjectModel(Account.name)
     private readonly accountModel: Model<AccountDocument>,
@@ -62,15 +64,29 @@ export class PublicService {
 
   // ─── Resolve username → accountId ───────────────────────────────────────────
 
-  private async resolveAccount(
-    username: string,
-  ): Promise<{ accountId: Types.ObjectId; profile: UserProfileDocument } | null> {
+  private async requireAccount(username: string) {
     const profile = await this.profileModel
       .findOne({ username: username.toLowerCase() })
       .lean()
       .exec();
-    if (!profile) return null;
-    return { accountId: profile.accountId as Types.ObjectId, profile: profile as any };
+    if (!profile) {
+      throw new NotFoundException(`User "${username}" not found`);
+    }
+    return { accountId: profile.accountId, profile };
+  }
+
+  private async resolvePublishedPortfolio(username: string, slug: string) {
+    const { accountId, profile } = await this.requireAccount(username);
+    const portfolio = await this.publishedPortfolios.findByOwnerAndSlug(
+      accountId,
+      slug,
+    );
+    if (!portfolio) {
+      throw new NotFoundException(
+        `Portfolio "${slug}" not found or is not published`,
+      );
+    }
+    return { accountId, profile, portfolio };
   }
 
   // ─── User Public Profile ─────────────────────────────────────────────────────
@@ -80,18 +96,8 @@ export class PublicService {
    * Returns public profile info + list of published portfolios.
    */
   async getUserPublicProfile(username: string) {
-    const resolved = await this.resolveAccount(username);
-    if (!resolved) {
-      throw new NotFoundException(`User "${username}" not found`);
-    }
-
-    const { accountId, profile } = resolved;
-
-    const portfolios = await this.portfolioModel
-      .find({ owner: accountId, isPublished: true })
-      .select('_id title slug description meta categories pages createdAt')
-      .lean()
-      .exec();
+    const { accountId, profile } = await this.requireAccount(username);
+    const portfolios = await this.publishedPortfolios.listByOwner(accountId);
 
     // Count pages per portfolio
     const portfoliosWithCounts = await Promise.all(
@@ -102,11 +108,11 @@ export class PublicService {
         });
         return {
           _id: String(p._id),
-          title: p.title as string,
-          slug: p.slug as string,
-          description: (p.description as string) || '',
+          title: p.title,
+          slug: p.slug,
+          description: p.description || '',
           meta: p.meta,
-          categories: (p.categories as string[]) || [],
+          categories: p.categories || [],
           pageCount,
         };
       }),
@@ -132,24 +138,10 @@ export class PublicService {
    * Returns portfolio meta + list of published pages (hub page).
    */
   async findPublicPortfolio(username: string, portfolioSlug: string) {
-    const resolved = await this.resolveAccount(username);
-    if (!resolved) {
-      throw new NotFoundException(`User "${username}" not found`);
-    }
-
-    const { accountId, profile } = resolved;
-
-    const portfolio = await this.portfolioModel
-      .findOne({ owner: accountId, slug: portfolioSlug, isPublished: true })
-      .select('_id title slug description meta isPublished')
-      .lean()
-      .exec();
-
-    if (!portfolio) {
-      throw new NotFoundException(
-        `Portfolio "${portfolioSlug}" not found or is not published`,
-      );
-    }
+    const { accountId, profile, portfolio } = await this.resolvePublishedPortfolio(
+      username,
+      portfolioSlug,
+    );
 
     const pages = await this.pageModel
       .find({ portfolio: portfolio._id, isPublished: true })
@@ -181,24 +173,10 @@ export class PublicService {
    * Returns the full layout JSON + all page navigation for the renderer.
    */
   async findPublicPage(username: string, portfolioSlug: string, pageSlug: string) {
-    const resolved = await this.resolveAccount(username);
-    if (!resolved) {
-      throw new NotFoundException(`User "${username}" not found`);
-    }
-
-    const { accountId, profile } = resolved;
-
-    const portfolio = await this.portfolioModel
-      .findOne({ owner: accountId, slug: portfolioSlug, isPublished: true })
-      .select('_id title slug description meta isPublished')
-      .lean()
-      .exec();
-
-    if (!portfolio) {
-      throw new NotFoundException(
-        `Portfolio "${portfolioSlug}" not found or is not published`,
-      );
-    }
+    const { profile, portfolio } = await this.resolvePublishedPortfolio(
+      username,
+      portfolioSlug,
+    );
 
     const allPages = await this.pageModel
       .find({ portfolio: portfolio._id, isPublished: true })
@@ -249,24 +227,10 @@ export class PublicService {
    * Returns public post data + portfolio meta.
    */
   async findPublicPost(username: string, portfolioSlug: string, postSlug: string) {
-    const resolved = await this.resolveAccount(username);
-    if (!resolved) {
-      throw new NotFoundException(`User "${username}" not found`);
-    }
-
-    const { accountId, profile } = resolved;
-
-    const portfolio = await this.portfolioModel
-      .findOne({ owner: accountId, slug: portfolioSlug, isPublished: true })
-      .select('_id title slug description meta isPublished')
-      .lean()
-      .exec();
-
-    if (!portfolio) {
-      throw new NotFoundException(
-        `Portfolio "${portfolioSlug}" not found or is not published`,
-      );
-    }
+    const { accountId, profile, portfolio } = await this.resolvePublishedPortfolio(
+      username,
+      portfolioSlug,
+    );
 
     const { post, postType } = await this.publishedPosts.openBySlug(
       String(accountId),
@@ -487,10 +451,7 @@ export class PublicService {
     }
 
     // 2. Add published portfolios and their pages/posts
-    const portfolios = await this.portfolioModel
-      .find({ isPublished: true })
-      .lean()
-      .exec();
+    const portfolios = await this.publishedPortfolios.listForSitemap();
 
     // Cache profiles by accountId to avoid N+1 queries
     const profileMap = new Map(allProfiles.map(p => [p.accountId.toString(), p]));
@@ -505,7 +466,7 @@ export class PublicService {
       // The hub page (listing posts/pages for this portfolio)
       data.push({
         urlPath: `/${username}/${p.slug}`,
-        lastmod: ((p as any).updatedAt as Date) || ((p as any).createdAt as Date) || new Date(),
+        lastmod: p.updatedAt || p.createdAt || new Date(),
         isPage: false,
       });
 
