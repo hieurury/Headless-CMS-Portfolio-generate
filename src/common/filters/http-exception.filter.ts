@@ -34,6 +34,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     response.status(status).json({
       statusCode: status,
+      ...(typeof exceptionResponse === 'object' &&
+        'fieldPath' in exceptionResponse &&
+        typeof exceptionResponse.fieldPath === 'string' && {
+          fieldPath: exceptionResponse.fieldPath,
+        }),
       message,
       error: exception.name,
       path: request.url,

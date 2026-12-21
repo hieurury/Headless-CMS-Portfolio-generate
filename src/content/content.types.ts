@@ -5,27 +5,45 @@ export enum EntryStatus {
   SCHEDULED = 'scheduled',
 }
 
+export type ValueSchema =
+  | { type: 'text'; maxLength?: number }
+  | { type: 'number'; min?: number; max?: number }
+  | { type: 'boolean' }
+  | { type: 'object'; fields: FieldDefinition[] }
+  | { type: 'array'; items: ValueSchema }
+  | { type: 'json' }
+  | { type: 'relation'; targetCollectionId: string; multiple: boolean };
+
 export interface FieldDefinition {
   id: string;
   key: string;
   label: string;
   required?: boolean;
-  schema: { type: string; options?: string[] };
+  schema: ValueSchema;
 }
 
-interface OwnedRecord {
+export type BlogField = Omit<FieldDefinition, 'schema'> & {
+  schema: { type: string; options?: string[] };
+};
+
+export interface OwnedRecord {
   id: string;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface CollectionDefinition extends OwnedRecord {
-  kind: 'blog' | 'custom';
+export type CollectionDefinition = OwnedRecord & {
   name: string;
   description?: string;
-  fields: FieldDefinition[];
-}
+} & (
+    | { kind: 'custom'; fields: FieldDefinition[] }
+    | {
+        kind: 'blog';
+        fields: BlogField[];
+        blog: { slug: string; publicFieldIds: string[] };
+      }
+  );
 
 export interface Entry extends OwnedRecord {
   collectionId: string;

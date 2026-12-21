@@ -14,10 +14,7 @@ import {
   type Entry,
 } from './content.types';
 
-export interface BlogCollection extends CollectionDefinition {
-  kind: 'blog';
-  blog: { slug: string; publicFieldIds: string[] };
-}
+export type BlogCollection = Extract<CollectionDefinition, { kind: 'blog' }>;
 
 export interface BlogEntry extends Entry {
   blog: Pick<
@@ -122,6 +119,10 @@ export class BlogAdapter {
     const type = await this.types.update(id, input, owner);
     if (!type) throw new NotFoundException('Collection not found');
     return fromType(type);
+  }
+
+  matchingIds(owner: string, collectionId: string, ids: string[]) {
+    return this.posts.matchingIds(owner, collectionId, ids);
   }
 
   async entries(owner: string, collectionId: string) {

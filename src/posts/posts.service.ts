@@ -19,6 +19,10 @@ export class PostsService {
     return this.posts.create(prepareNewPost(dto, authorId));
   }
 
+  matchingIds(owner: string, collectionId: string, ids: string[]) {
+    return this.posts.matchingIds(owner, collectionId, ids);
+  }
+
   findAll(authorId: string, postTypeId?: string): Promise<Post[]> {
     if (postTypeId && !isObjectIdOrHexString(postTypeId))
       return Promise.resolve([]);

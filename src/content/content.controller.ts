@@ -14,6 +14,7 @@ import type { JwtPayload } from '../common/types/jwt-payload.type';
 import {
   CreateCollectionDto,
   EntryInput,
+  UpdateEntryInput,
   UpdateCollectionDto,
 } from './content.dto';
 import { ContentService } from './content.service';
@@ -75,7 +76,7 @@ export class ContentController {
     @CurrentUser() user: JwtPayload,
     @Param('id') id: string,
     @Param('entryId') entryId: string,
-    @Body() input: EntryInput,
+    @Body() input: UpdateEntryInput,
   ) {
     return this.content.updateEntry(user.sub, id, entryId, input);
   }

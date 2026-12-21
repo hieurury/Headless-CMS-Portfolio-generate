@@ -53,7 +53,7 @@ Dùng `id` vừa nhận trong `POST /api/v1/collections/:id/entries`
 { "data": { "question": "Thủ đô Việt Nam là gì?", "points": 0, "active": false } }
 ```
 
-Dữ liệu custom nằm ở `collection_definitions` và `entries`. Server kiểm tra trường bắt buộc, khóa lạ và kiểu text, number, boolean. Kể cả khi status là published, Entry custom chưa xuất hiện ở bất kỳ website nào. M1 chưa cho thay schema hoặc xóa Collection qua API chung. Schema lồng nhau và sinh form thuộc M2. Màn Collections độc lập cùng liên kết nguồn dữ liệu của Project thuộc M3.
+Dữ liệu custom nằm ở `collection_definitions` và `entries`. Server kiểm tra trường bắt buộc, khóa lạ và kiểu text, number, boolean. Kể cả khi status là published, Entry custom chưa xuất hiện ở bất kỳ website nào. M1 chưa cho thay schema hoặc xóa Collection qua API chung. [M2](M2_SCHEMA_FORMS.md) bổ sung schema lồng nhau, màn Collections và sinh form. Kết nối nguồn dữ liệu của Project thuộc M3.
 
 ## Đối chiếu
 

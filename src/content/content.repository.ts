@@ -1,15 +1,22 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
 import { CollectionRecord, EntryRecord } from './content.schema';
-import type { CollectionDefinition, Entry } from './content.types';
+import type {
+  CollectionDefinition,
+  Entry,
+  FieldDefinition,
+} from './content.types';
 import type {
   CreateCollectionDto,
   EntryInput,
+  UpdateEntryInput,
   UpdateCollectionDto,
 } from './content.dto';
 
-function collection(record: CollectionRecord): CollectionDefinition {
+function collection(
+  record: CollectionRecord,
+): Extract<CollectionDefinition, { kind: 'custom' }> {
   const { _id, createdBy, name, description, fields, createdAt, updatedAt } =
     record;
   return {
@@ -70,11 +77,11 @@ export class ContentRepository {
     return record && collection(record);
   }
 
-  async create(createdBy: string, input: CreateCollectionDto) {
-    const fields = input.fields.map((field) => ({
-      ...field,
-      id: new Types.ObjectId().toHexString(),
-    }));
+  async create(
+    createdBy: string,
+    input: CreateCollectionDto,
+    fields: FieldDefinition[],
+  ) {
     return collection(
       await this.definitions.create({ ...input, fields, createdBy }),
     );
@@ -90,6 +97,15 @@ export class ContentRepository {
       .exec();
     if (!record) throw new NotFoundException('Collection not found');
     return collection(record);
+  }
+
+  async matchingIds(createdBy: string, collectionId: string, ids: string[]) {
+    const rows = await this.records
+      .find({ createdBy, collectionId, _id: { $in: ids } })
+      .select('_id')
+      .lean()
+      .exec();
+    return new Set(rows.map((row) => String(row._id)));
   }
 
   async entries(createdBy: string, collectionId: string) {
@@ -131,7 +147,7 @@ export class ContentRepository {
     createdBy: string,
     collectionId: string,
     id: string,
-    input: EntryInput,
+    input: UpdateEntryInput,
   ) {
     const changes = {
       ...Object.fromEntries(
@@ -149,7 +165,12 @@ export class ContentRepository {
       await this.records
         .findOneAndUpdate(
           { _id: id, createdBy, collectionId },
-          { $set: changes },
+          {
+            $set: changes,
+            $unset: Object.fromEntries(
+              (input.unset ?? []).map((key) => ['data.' + key, 1]),
+            ),
+          },
           { returnDocument: 'after', runValidators: true },
         )
         .exec(),

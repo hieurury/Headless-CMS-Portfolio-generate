@@ -1,6 +1,6 @@
 # Phát triển sau refactor
 
-Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14 và [M1](M1_COLLECTIONS.md) đã hoàn thành. TD-04 và TD-13 còn mở. M2–M7 là kế hoạch.
+Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md) và [M2](M2_SCHEMA_FORMS.md) đã hoàn thành. TD-04 và TD-13 còn mở. M3–M7 là kế hoạch.
 
 ## Đợt đầu · Quyền truy cập và M1
 
@@ -15,12 +15,12 @@ Mục tiêu đầu tiên là để một tài khoản tạo được Collection 
 
 Xem nhật ký [TD-01](../task/task-15.md), [TD-14](../task/task-16.md) và [M1](../task/task-17.md). Từng thay đổi quyền có tiêu chí riêng và cập nhật mục tương ứng trong [technical debt](TECHNICAL_DEBT.md). Giữ lịch sử M0 để phân biệt lỗi cũ với hành vi mới mong muốn.
 
-## Các mốc tiếp theo
+## Tiến độ từ M2
 
 | Mốc | Thứ tự triển khai | Kết quả cần trình diễn |
 | --- | --- | --- |
-| M2 · Schema và form | Định nghĩa FieldDefinition đệ quy, kiểm tra server theo đường dẫn, rồi sinh form. Hỗ trợ schema phẳng khi mở bản ghi cũ. | Nhập object có mảng object, báo đúng phần tử lỗi, lưu được 0 và false. |
-| M3 · Project và nguồn dữ liệu | Tách màn Collections khỏi Portfolio. Ánh xạ Project và Page. Thêm ProjectDataSource cùng quyền, bộ lọc và field được đọc. Dùng chung phạm vi truy vấn cho hub, detail, Explore, sitemap và metadata. | Hai site cùng dùng một Collection với tập Entry khác nhau. Gỡ nguồn khỏi một site vẫn giữ dữ liệu và site kia. Project mới mặc định không có nguồn. Đóng TD-02 và TD-03 theo kết quả. |
+| [M2 · Schema và form](M2_SCHEMA_FORMS.md) · Đã xong | Định nghĩa FieldDefinition đệ quy, kiểm tra server theo đường dẫn, rồi sinh form. Hỗ trợ schema phẳng khi mở bản ghi cũ. | Nhập object có mảng object, báo đúng phần tử lỗi, lưu được 0 và false. |
+| M3 · Project và nguồn dữ liệu | Mở rộng màn Collections đã có để quản lý kết nối Project. Ánh xạ Project và Page. Thêm ProjectDataSource cùng quyền, bộ lọc và field được đọc. Dùng chung phạm vi truy vấn cho hub, detail, Explore, sitemap và metadata. | Hai site cùng dùng một Collection với tập Entry khác nhau. Gỡ nguồn khỏi một site vẫn giữ dữ liệu và site kia. Project mới mặc định không có nguồn. Đóng TD-02 và TD-03 theo kết quả. |
 | M4 · Block và editor | Đối chiếu 8 loại seed, 12 loại AI và 13 loại editor. Chốt khả năng của từng loại, đọc layout cũ, tách runtime khỏi thao tác editor và lịch sử. | Giữ ID và cây con khi mở, sửa, undo, redo, lưu và mở lại. Preview khớp trang công khai. |
 | M5 · Phiên bản | Tách draft, revision và release. Xác định nội dung được chốt theo phiên bản và truy vấn trực tiếp. Kiểm tra lại quyền khi rollback. | Đổi nháp không tác động site đang chạy. Quay lại bản trước không khôi phục quyền đã thu hồi. |
 | M6 · Nội dung động | Tạo query và binding trên nguồn đã cấp quyền. Hỗ trợ danh sách lặp, trang chi tiết và chuyển một card tĩnh thành mẫu. | Một mẫu hiển thị nhiều Entry. Cả luồng thiết kế trước và nhập liệu trước đều giữ nội dung khi đổi nguồn. |

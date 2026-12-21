@@ -3,11 +3,8 @@ import { Type } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
-  IsBoolean,
   IsDateString,
-  IsDefined,
   IsEnum,
-  IsIn,
   IsNotEmpty,
   IsObject,
   IsString,
@@ -17,31 +14,6 @@ import {
 } from 'class-validator';
 import { CreatePostDto } from '../posts/dto/create-post.dto';
 import { EntryStatus } from './content.types';
-
-class ValueSchemaDto {
-  @IsIn(['text', 'number', 'boolean'])
-  type: 'text' | 'number' | 'boolean';
-}
-
-class FieldDto {
-  @Matches(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
-  key: string;
-
-  @IsString()
-  @Matches(/\S/)
-  label: string;
-
-  @ValidateIf((_, value) => value !== undefined)
-  @Type(() => Object)
-  @IsBoolean()
-  required?: boolean;
-
-  @IsDefined()
-  @IsObject()
-  @ValidateNested()
-  @Type(() => ValueSchemaDto)
-  schema: ValueSchemaDto;
-}
 
 class MetadataDto {
   @IsString()
@@ -54,12 +26,10 @@ class MetadataDto {
 }
 
 export class CreateCollectionDto extends MetadataDto {
+  // Prevent implicit Array conversion on each element. The recursive parser validates each field.
+  @Type(() => Object)
   @IsArray()
-  @IsObject({ each: true })
-  @ArrayUnique((field: FieldDto) => field?.key)
-  @ValidateNested({ each: true })
-  @Type(() => FieldDto)
-  fields: FieldDto[];
+  fields: unknown[];
 }
 
 export class UpdateCollectionDto extends PartialType(MetadataDto, {
@@ -101,4 +71,12 @@ export class EntryInput {
   @ValidateNested()
   @Type(() => BlogInput)
   blog?: BlogInput;
+}
+
+export class UpdateEntryInput extends EntryInput {
+  @ValidateIf((_, value) => value !== undefined)
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  unset?: string[];
 }

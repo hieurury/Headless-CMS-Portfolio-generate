@@ -1,6 +1,6 @@
 # Kiến trúc Headless CMS
 
-Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M1. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
+Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M2. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
 
 ## Trách nhiệm trong một module
 
@@ -79,6 +79,99 @@ Tài khoản sở hữu PostType chọn danh sách ID qua `PATCH /posttype/:id/p
 
 Truy vấn quản trị có thể trả về Mongoose document với dữ liệu populate. Truy vấn public chọn các field cần thiết với `lean()` khi chỉ đọc. Riêng `PublishedPosts.openBySlug` còn ghi lượt xem. Khi dùng lại cho metadata, phải tính đến tác động này. Các vấn đề đã biết nằm trong [technical debt](TECHNICAL_DEBT.md).
 
+<a id="erd-hien-tai"></a>
+
+## ERD hiện tại · MongoDB sau M2
+
+Tên khối là tên collection vật lý. Mỗi khối chỉ liệt kê các trường cần để đọc quan hệ. `PK` là định danh, `UK` là khóa duy nhất và `FK` chỉ tham chiếu logic do ứng dụng quản lý. Ký hiệu `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều.
+
+```mermaid
+erDiagram
+    accounts ||--o| user_profiles : accountId
+    accounts ||--o{ portfolios : owner
+    portfolios ||--o{ pages : portfolio
+    accounts ||--o{ media : userId
+    accounts ||--o{ posttypes : authorId
+    accounts ||--o{ posts : authorId
+    posttypes ||--o{ posts : postTypeId
+    accounts ||--o{ collection_definitions : createdBy
+    accounts ||--o{ entries : createdBy
+    collection_definitions ||--o{ entries : collectionId
+    entries }o..o{ entries : relation
+    entries }o..o{ posts : relation
+
+    accounts {
+        ObjectId _id PK
+        string username UK
+        string email UK
+    }
+    user_profiles {
+        ObjectId _id PK
+        ObjectId accountId FK, UK
+        string username UK
+    }
+    portfolios {
+        ObjectId _id PK
+        ObjectId owner FK
+        string slug
+        array pages
+        boolean isPublished
+    }
+    pages {
+        ObjectId _id PK
+        ObjectId portfolio FK
+        string slug
+        object layout
+        boolean isPublished
+    }
+    media {
+        ObjectId _id PK
+        ObjectId userId FK
+        string publicId
+    }
+    posttypes {
+        ObjectId _id PK
+        ObjectId authorId FK
+        string slug UK
+        array customFieldsSchema
+        array publicFieldIds
+    }
+    posts {
+        ObjectId _id PK
+        ObjectId authorId FK
+        ObjectId postTypeId FK
+        string slug UK
+        string status
+        object customFieldsData
+    }
+    collection_definitions {
+        ObjectId _id PK
+        ObjectId createdBy FK
+        string name
+        array fields
+    }
+    entries {
+        ObjectId _id PK
+        ObjectId createdBy FK
+        ObjectId collectionId FK
+        object data
+        string status
+    }
+    componentdefinitions {
+        ObjectId _id PK
+        string type UK
+        string name
+    }
+```
+
+**Cách đọc sơ đồ**
+
+- Một tài khoản có thể sở hữu nhiều portfolio. `pages.portfolio` liên kết Page với Portfolio. `portfolios.pages[]` giữ danh sách ID theo chiều ngược lại. Hai khóa duy nhất ghép là `(owner, slug)` ở portfolios và `(portfolio, slug)` ở pages.
+- Blog lưu trong `posttypes` và `posts`. Cả hai thuộc tài khoản. **Post chưa có trường portfolio.** Đây là lý do truy vấn sitemap theo portfolio có thể thiếu bài, xem [TD-02](TECHNICAL_DEBT.md).
+- [M2](M2_SCHEMA_FORMS.md) lưu cây trường trong `collection_definitions.fields` và giá trị trong `entries.data`. Object và mảng nằm ngay trong document. Nét đứt thể hiện trường relation tùy chọn với ID nằm trong data. Đích có thể là Entry custom hoặc bài Blog cùng chủ sở hữu.
+- `componentdefinitions` là danh mục loại block. Layout dùng khóa type, không lưu khóa ngoại ObjectId đến danh mục. Một số schema cũ ghi `ref: 'User'` cho ID tài khoản. Sơ đồ thể hiện quan hệ nghiệp vụ với accounts.
+- [Kiểm tra MongoDB](../test/m0/legacy.e2e-spec.ts) đối chiếu tên collection và index. Sơ đồ mô tả schema của code hiện tại. Quan hệ với Workspace, Project và nguồn dữ liệu trong sơ đồ bên dưới thuộc kế hoạch phát triển.
+
 <a id="mo-hinh-dich"></a>
 
 ## Mô hình đích của nền tảng no-code
@@ -120,6 +213,8 @@ Sơ đồ mô tả quan hệ logic cho nguồn Collection nội bộ. Ban đầu
 **Blog là một mẫu Collection.** Các trường tiêu đề, slug, ảnh bìa, mô tả, thẻ, SEO, bố cục và thông tin đọc bài cần được bảo toàn khi ánh xạ Blog cũ. Không bắt buộc Collection như Questions hay Employees phải có các trường này. Lượt xem thuộc nghiệp vụ thống kê. Xem [kế hoạch tương thích](REFACTOR_PLAN.md#tuong-thich).
 
 ### Schema lồng nhau
+
+[M2 đã triển khai schema đệ quy và form](M2_SCHEMA_FORMS.md) cho Collection custom. Định nghĩa đã tạo giữ nguyên cấu trúc. Các quy tắc thay đổi khóa và kiểu dưới đây là yêu cầu cho trình sửa schema về sau.
 
 Mỗi trường có ID ổn định, khóa dữ liệu và nhãn hiển thị. Đổi nhãn giữ nguyên liên kết. Đổi khóa, đổi kiểu hoặc xóa trường cần xem trước ảnh hưởng lên Entry, Query và Binding. Ví dụ TypeScript dưới đây minh họa kiểu đệ quy, chỉ liệt kê một số loại trường.
 

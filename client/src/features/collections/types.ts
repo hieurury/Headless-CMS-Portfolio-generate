@@ -1,12 +1,25 @@
 export type EntryStatus = 'draft' | 'published' | 'archived' | 'scheduled';
 
+export type ValueSchema =
+  | { type: 'text'; maxLength?: number }
+  | { type: 'number'; min?: number; max?: number }
+  | { type: 'boolean' }
+  | { type: 'object'; fields: FieldDefinition[] }
+  | { type: 'array'; items: ValueSchema }
+  | { type: 'json' }
+  | { type: 'relation'; targetCollectionId: string; multiple: boolean };
+
 export interface FieldDefinition {
   id: string;
   key: string;
   label: string;
   required?: boolean;
-  schema: { type: string; options?: string[] };
+  schema: ValueSchema;
 }
+
+export type BlogField = Omit<FieldDefinition, 'schema'> & {
+  schema: { type: string; options?: string[] };
+};
 
 interface OwnedRecord {
   id: string;
@@ -18,11 +31,10 @@ interface OwnedRecord {
 export type CollectionDefinition = OwnedRecord & {
   name: string;
   description?: string;
-  fields: FieldDefinition[];
 } & (
-  | { kind: 'custom' }
-  | { kind: 'blog'; blog: { slug: string; publicFieldIds: string[] } }
-);
+    | { kind: 'custom'; fields: FieldDefinition[] }
+    | { kind: 'blog'; fields: BlogField[]; blog: { slug: string; publicFieldIds: string[] } }
+  );
 
 export interface Entry extends OwnedRecord {
   collectionId: string;

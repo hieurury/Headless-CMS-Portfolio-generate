@@ -20,6 +20,15 @@ export class PostsRepository {
     return new this.model(data).save();
   }
 
+  async matchingIds(authorId: string, postTypeId: string, ids: string[]) {
+    const rows = await this.model
+      .find({ authorId, postTypeId, _id: { $in: ids } })
+      .select('_id')
+      .lean()
+      .exec();
+    return new Set(rows.map((row) => String(row._id)));
+  }
+
   findAll(authorId: string, postTypeId?: string): Promise<Post[]> {
     const filter = { authorId, ...(postTypeId ? { postTypeId } : {}) };
     return this.model.find(filter).sort({ createdAt: -1 }).exec();

@@ -4,6 +4,8 @@ Headless CMS cho phép tác giả thiết kế portfolio, quản lý các trang,
 
 Để tiếp tục một đợt refactor, bắt đầu tại [tiến độ](PROGRESS.md). Với quy tắc phân quyền và cấu trúc module, xem [kiến trúc](ARCHITECTURE.md).
 
+Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn M2](M2_SCHEMA_FORMS.md) về schema, form và liên kết Entry.
+
 ## Bản đồ mã nguồn
 
 | Việc cần làm | Điểm bắt đầu | Nơi cần đối chiếu |

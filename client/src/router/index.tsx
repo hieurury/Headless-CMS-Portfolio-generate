@@ -120,6 +120,12 @@ const router = createBrowserRouter([
         path: '/:username/dashboard/portfolios/:portfolioId/posts/:postId/edit',
         element: <EditPostPage />,
       },
+      {
+        path: '/:username/dashboard/collections',
+        lazy: async () => ({
+          Component: (await import('../features/collections/CollectionsPage')).default,
+        }),
+      },
       { path: '/:username/dashboard/media', element: <MediaGalleryPage /> },
       { path: '/preview/:portfolioId/:pageId', element: <PortfolioPreviewPage /> },
       { path: '/preview-post/:portfolioId/:postId', element: <PostPreviewPage /> },

@@ -1,3 +1,4 @@
+import { collectionSchemaTests } from './collections-m2';
 import { ContentModule } from '../../src/content/content.module';
 import { randomBytes } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
@@ -845,6 +846,9 @@ describe('M0 legacy contracts', () => {
       ).toEqual([]);
     });
   });
+
+  describe('M2 recursive schema', () =>
+    collectionSchemaTests(() => http, owner, other));
 
   describe('known gaps on synthetic data only, not future requirements', () => {
     it('TD-02/03: sitemap and Explore disagree with the hub for ObjectId authors', async () => {

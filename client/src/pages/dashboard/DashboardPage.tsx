@@ -9,6 +9,7 @@ import { CategoryPicker } from '../../components/common/CategoryPicker';
 import { t } from '../../i18n';
 import { CATEGORY_LABELS } from '../../core/types/layout.types';
 import {
+  Database,
   Plus,
   Folder,
   ExternalLink,
@@ -252,7 +253,14 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Primary Action Button: Only for Portfolios tab */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            <Link
+              to={`/${user?.username}/dashboard/collections`}
+              className="inline-flex items-center gap-2 rounded border border-[var(--color-border-hover)] px-3.5 py-2 text-xs font-semibold hover:bg-[var(--color-surface-2)]"
+            >
+              <Database size={15} />
+              Collections
+            </Link>
             {activeTab === 'portfolios' && (
               <button
                 id="create-portfolio-btn"
