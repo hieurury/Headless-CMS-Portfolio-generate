@@ -27,28 +27,35 @@ export class PostsController {
   }
 
   @Get()
-  findAll(@Query('postTypeId') postTypeId?: string) {
-    return this.postsService.findAll(postTypeId);
+  findAll(
+    @CurrentUser() user: JwtPayload,
+    @Query('postTypeId') postTypeId?: string,
+  ) {
+    return this.postsService.findAll(user.sub, postTypeId);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.postsService.findOne(id);
+  findOne(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
+    return this.postsService.findOne(user.sub, id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updatePostDto: UpdatePostDto) {
-    return this.postsService.update(id, updatePostDto);
+  update(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+    @Body() updatePostDto: UpdatePostDto,
+  ) {
+    return this.postsService.update(user.sub, id, updatePostDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.postsService.remove(id);
+  remove(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
+    return this.postsService.remove(user.sub, id);
   }
 
   /** Tăng viewCount khi người dùng mở bài viết */
   @Post(':id/view')
-  incrementView(@Param('id') id: string) {
-    return this.postsService.incrementViewCount(id);
+  incrementView(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
+    return this.postsService.incrementViewCount(user.sub, id);
   }
 }

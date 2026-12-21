@@ -1,10 +1,10 @@
 # Tiến độ refactor
 
-**Đã triển khai Phase 1–12 trên nhánh `codex/refactor-posttype-post`.** M0 là mốc lịch sử trên dữ liệu mẫu. M1–M7 còn ở [kế hoạch phát triển](DEVELOPMENT_PLAN.md). Code hiện vẫn dùng Posttype, Post và Portfolio. Chưa có migration, thay đổi quyền chia sẻ, merge hoặc deploy.
+**Đã triển khai Phase 1–12 trên nhánh `codex/refactor-posttype-post`.** M0 là mốc lịch sử trên dữ liệu mẫu. M1–M7 còn ở [kế hoạch phát triển](DEVELOPMENT_PLAN.md). Code hiện vẫn dùng Posttype, Post và Portfolio. Chưa có migration, merge hoặc deploy.
 
 ## Tiếp tục ở đâu
 
-1. Rà [TD-01 và TD-14](TECHNICAL_DEBT.md) về quyền quản trị Post và dữ liệu trả ra công khai. Tách từng thay đổi quyền thành đợt riêng.
+1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. Tiếp tục TD-14 về quyền công khai từng trường.
 2. Thực hiện M1 theo [kế hoạch](DEVELOPMENT_PLAN.md). Giữ Collection độc lập với Project như [kiến trúc đích](ARCHITECTURE.md#mo-hinh-dich). Không tự gán bài cho website đầu tiên.
 3. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
 
@@ -12,6 +12,7 @@
 
 | Tệp | Kết quả |
 | --- | --- |
+| [task-15](../task/task-15.md) | TD-01 · Mỗi tài khoản quản lý bài của mình |
 | [task-14](../task/task-14.md) | Lưu mốc refactor và tắt triển khai tự động |
 | [task-1](../task/task-1.md) | Phase 1–2 và kiểm kê M0 |
 | [task-2](../task/task-2.md) | Phase 3 · PagesRepository và PublishedPages |

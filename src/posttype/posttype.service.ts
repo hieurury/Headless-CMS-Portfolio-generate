@@ -33,7 +33,7 @@ export class PosttypeService {
 
   async remove(id: string, authorId: string) {
     const deleted = await this.posttypes.remove(id, authorId);
-    if (deleted) await this.posts.removeByPostType(id);
+    if (deleted) await this.posts.removeByPostType(id, authorId);
     return deleted;
   }
 }

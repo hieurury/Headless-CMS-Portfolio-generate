@@ -44,7 +44,7 @@ export const usePostStore = create<PostStore>((set, get, store) => ({
   },
 
   fetchPostById: async (id: string) => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, currentPost: null, currentPostType: null });
     try {
       const post = await postService.getById(id);
       set({ currentPost: post, isLoading: false });

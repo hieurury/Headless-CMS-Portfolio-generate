@@ -42,6 +42,7 @@ export const EditPostPage: React.FC = () => {
   const fetchPostTypeById = usePostStore((state) => state.fetchPostTypeById);
   const currentPost = usePostStore((state) => state.currentPost);
   const currentPostType = usePostStore((state) => state.currentPostType);
+  const loadError = usePostStore((state) => state.error);
   const isLoading = usePostStore((state) => state.isLoading);
   const { current: portfolio } = usePortfolioStore();
   const [title, setTitle] = useState("");
@@ -107,7 +108,11 @@ export const EditPostPage: React.FC = () => {
     } finally { setSaving(false); }
   };
 
-  if (!isLoaded || (isLoading && !currentPost)) {
+  if (loadError && !isLoading) {
+    return <div role="alert" className="p-6 text-center">{loadError}</div>;
+  }
+
+  if (!isLoaded || !currentPost || currentPost._id !== postId || isLoading) {
     return (
       <div className="min-h-screen bg-[var(--color-bg)] flex items-center justify-center">
         <Loader2 size={32} className="animate-spin text-[var(--color-text-muted)]" />

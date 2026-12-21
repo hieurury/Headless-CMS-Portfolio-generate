@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
-import { MongoMemoryServer } from 'mongodb-memory-server-core';
+import 'dotenv/config';
 import { Connection, Types } from 'mongoose';
 import request from 'supertest';
 import { JwtStrategy } from '../../src/auth/strategies/jwt.strategy';
@@ -51,17 +51,26 @@ const posts = `${api}/posts`;
 const types = `${api}/posttype`;
 
 describe('M0 legacy contracts', () => {
-  let mongo: MongoMemoryServer;
+  const database = 'cms_contract_' + randomBytes(16).toString('hex');
   let app: INestApplication;
   let db: Connection;
   let http: ReturnType<typeof request>;
 
   beforeAll(async () => {
     // Never import AppModule or reuse an application database for these writes.
-    mongo = await MongoMemoryServer.create({ binary: { version: '8.0.12' } });
+    const uri = process.env.MONGODB_URI;
+    if (
+      !uri ||
+      !/^mongodb:\/\/(?:[^@/]+@)?127\.0\.0\.1:27017\//.test(uri) ||
+      new URL(uri).hostname !== '127.0.0.1'
+    )
+      throw new Error('Contract checks require the local MongoDB Docker URI');
     const moduleRef = await Test.createTestingModule({
       imports: [
-        MongooseModule.forRoot(mongo.getUri('m0')),
+        MongooseModule.forRoot(uri, {
+          dbName: database,
+          directConnection: true,
+        }),
         PagesModule,
         PublicModule,
         MongooseModule.forFeature([
@@ -81,19 +90,21 @@ describe('M0 legacy contracts', () => {
     configureHttp(app);
     await app.init();
     db = app.get(getConnectionToken());
+    if (db.name !== database) throw new Error('Unexpected database');
     await Promise.all(Object.values(db.models).map((model) => model.init()));
     http = request(app.getHttpServer());
   }, 600_000);
 
   afterAll(async () => {
     try {
-      await app?.close();
+      if (db?.name === database) await db.dropDatabase();
     } finally {
-      await mongo?.stop();
+      await app?.close();
     }
   });
 
   beforeEach(async () => {
+    if (db.name !== database) throw new Error('Unexpected database');
     for (const [name, rows] of Object.entries(legacyFixture())) {
       const collection = db.collection(name);
       await collection.deleteMany({});
@@ -386,7 +397,68 @@ describe('M0 legacy contracts', () => {
       .set('Authorization', owner)
       .send({ projectId: String(cv) })
       .expect(400);
-    await http.post(`${path}/view`).set('Authorization', owner).expect(201);
+    await http.post(`${path}/view`).set('Authorization', owner).expect(404);
+  });
+
+  it('TD-01: isolates all dashboard actions by JWT subject', async () => {
+    const path = `${posts}/${firstPost}`;
+    const list = await http.get(posts).set('Authorization', other).expect(200);
+    expect(list.body.map((row: { slug: string }) => row.slug)).toEqual([
+      'work-6',
+    ]);
+    await http
+      .get(posts)
+      .query({ postTypeId: String(works) })
+      .set('Authorization', other)
+      .expect(200, []);
+    await http.get(path).set('Authorization', other).expect(404);
+    await http
+      .patch(path)
+      .send({ title: 'Denied' })
+      .set('Authorization', other)
+      .expect(404);
+    await http.delete(path).set('Authorization', other).expect(404);
+    await http
+      .post(path + '/view')
+      .set('Authorization', other)
+      .expect(404);
+    await http
+      .post(posts)
+      .send({ title: 'Denied', postTypeId: String(works) })
+      .set('Authorization', other)
+      .expect(404);
+    await http
+      .patch(path)
+      .send({ postTypeId: list.body[0].postTypeId })
+      .set('Authorization', owner)
+      .expect(404);
+    await http
+      .patch(path)
+      .send({ postTypeId: null })
+      .set('Authorization', owner)
+      .expect(404);
+    const original = await http
+      .get(path)
+      .set('Authorization', owner)
+      .expect(200);
+    expect(original.body).toMatchObject({
+      title: 'Work 1',
+      postTypeId: String(works),
+      viewCount: 2,
+    });
+  });
+
+  it('keeps another author’s post when deleting a type referenced by inconsistent legacy data', async () => {
+    await db
+      .collection('posts')
+      .updateOne({ authorId: binh._id }, { $set: { postTypeId: works } });
+    await http
+      .delete(`${types}/${works}`)
+      .set('Authorization', owner)
+      .expect(200);
+    expect(
+      await db.collection('posts').countDocuments({ authorId: binh._id }),
+    ).toBe(1);
   });
 
   // Replace the affected observation when its dedicated fix lands.
@@ -394,14 +466,6 @@ describe('M0 legacy contracts', () => {
     it('legacy public detail returns all custom fields, even the fixture note', async () => {
       const result = await http.get(`${hub}/cv/post/work-1`).expect(200);
       expect(result.body.post.customFieldsData).toEqual(values);
-    });
-
-    it('TD-01: authenticated post reads currently lack owner scoping', async () => {
-      const result = await http
-        .get(`${posts}/${firstPost}`)
-        .set('Authorization', other)
-        .expect(200);
-      expect(result.body.authorId).toBe(String(an._id));
     });
 
     it('TD-02/03: sitemap and Explore disagree with the hub for ObjectId authors', async () => {

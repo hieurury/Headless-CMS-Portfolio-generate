@@ -1,3 +1,5 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { isObjectIdOrHexString } from 'mongoose';
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -17,6 +19,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   validate(payload: JwtPayload): JwtPayload {
+    if (typeof payload.sub !== 'string' || !isObjectIdOrHexString(payload.sub))
+      throw new UnauthorizedException();
     // Returned value is attached to request.user
     return {
       sub: payload.sub,

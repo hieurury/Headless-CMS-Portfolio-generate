@@ -20,6 +20,8 @@ Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc
 ```mermaid
 flowchart LR
   PosttypeModule --> PostsModule
+  PostsModule --> PosttypeDataModule
+  PosttypeModule --> PosttypeDataModule
   PagesModule --> PortfoliosModule
   PublicModule --> PagesModule
   PublicModule --> PortfoliosModule
@@ -28,7 +30,7 @@ flowchart LR
   PublicModule --> AccountsModule
 ```
 
-- **PostType và Post.** Chỉ khi xóa được loại bài của tác giả mới gọi `PostsService.removeByPostType`. Public cần model Posttype trên cùng kết nối để `populate('postTypeId')`. Xem [ghi chú Phase 1](refactor-posttype-post.md).
+- **PostType và Post.** PosttypeDataModule cung cấp repository để xác minh loại bài của cùng tài khoản khi ghi. Mọi thao tác dashboard lọc theo `sub` của JWT, kể cả xóa dây chuyền. Người dùng quản lý nội dung của mình, không có vai trò admin toàn hệ thống. Chỉ khi xóa được loại bài của tác giả mới gọi `PostsService.removeByPostType`. Public cần model Posttype trên cùng kết nối để `populate('postTypeId')`. Xem [ghi chú Phase 1](refactor-posttype-post.md).
 - **Portfolios và Pages.** Portfolios export `PortfoliosService` và `PublishedPortfolios`. Repository là nội bộ. Pages giữ đăng ký model Page. Portfolios tham chiếu tên model `Page` để populate, nên không cần import ngược PagesModule.
 - **Public.** Profile, hub, page và post qua PublicService. PagesModule cung cấp [PublishedPages](../src/pages/published-pages.ts). Chỉ [PortfolioDiscovery](../src/public/portfolio-discovery.ts) truy vấn PortfolioModel ở Public để lọc, đếm và phân trang Explore.
 - **Tài khoản.** Auth dùng AccountsService. AccountsRepository ghi Account, UserProfilesRepository ghi UserProfile và cung cấp hai truy vấn public. Đổi username vẫn ghi tuần tự hai document.

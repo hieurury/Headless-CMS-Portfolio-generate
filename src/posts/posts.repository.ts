@@ -12,28 +12,41 @@ export class PostsRepository {
     return new this.model(data).save();
   }
 
-  findAll(postTypeId?: string): Promise<Post[]> {
-    const filter = postTypeId ? { postTypeId } : {};
+  findAll(authorId: string, postTypeId?: string): Promise<Post[]> {
+    const filter = { authorId, ...(postTypeId ? { postTypeId } : {}) };
     return this.model.find(filter).sort({ createdAt: -1 }).exec();
   }
 
-  findById(id: string): Promise<Post | null> {
-    return this.model.findById(id).exec();
+  findById(authorId: string, id: string): Promise<Post | null> {
+    return this.model.findOne({ _id: id, authorId }).exec();
   }
 
-  update(id: string, changes: PostChanges): Promise<Post | null> {
-    return this.model.findByIdAndUpdate(id, changes, { new: true }).exec();
+  update(
+    authorId: string,
+    id: string,
+    changes: PostChanges,
+  ): Promise<Post | null> {
+    return this.model
+      .findOneAndUpdate(
+        { _id: id, authorId },
+        { $set: changes },
+        { returnDocument: 'after' },
+      )
+      .exec();
   }
 
-  remove(id: string): Promise<Post | null> {
-    return this.model.findByIdAndDelete(id).exec();
+  remove(authorId: string, id: string): Promise<Post | null> {
+    return this.model.findOneAndDelete({ _id: id, authorId }).exec();
   }
 
-  async removeByPostType(postTypeId: string): Promise<void> {
-    await this.model.deleteMany({ postTypeId }).exec();
+  async removeByPostType(postTypeId: string, authorId: string): Promise<void> {
+    await this.model.deleteMany({ postTypeId, authorId }).exec();
   }
 
-  async incrementViewCount(id: string): Promise<void> {
-    await this.model.findByIdAndUpdate(id, { $inc: { viewCount: 1 } }).exec();
+  async incrementViewCount(authorId: string, id: string): Promise<boolean> {
+    const { matchedCount } = await this.model
+      .updateOne({ _id: id, authorId }, { $inc: { viewCount: 1 } })
+      .exec();
+    return matchedCount === 1;
   }
 }

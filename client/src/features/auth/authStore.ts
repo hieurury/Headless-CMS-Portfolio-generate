@@ -1,3 +1,4 @@
+import { usePostStore } from '../posts/postStore';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { User } from '../../core/types/layout.types';
@@ -249,6 +250,7 @@ export const useAuthStore = create<AuthState>()(
         localStorage.removeItem('cms_user');
         usePortfolioStore.getState().reset();
         usePageStore.getState().reset();
+        usePostStore.getState().reset();
         set({
           user: null,
           token: null,

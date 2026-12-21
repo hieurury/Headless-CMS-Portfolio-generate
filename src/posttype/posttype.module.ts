@@ -1,19 +1,12 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
 import { PosttypeService } from './posttype.service';
 import { PosttypeController } from './posttype.controller';
-import { Posttype, PosttypeSchema } from './schema/posttype.schema';
 import { PostsModule } from '../posts/posts.module';
-import { PosttypeRepository } from './posttype.repository';
 
+import { PosttypeDataModule } from './posttype-data.module';
 @Module({
-  imports: [
-    PostsModule,
-    MongooseModule.forFeature([
-      { name: Posttype.name, schema: PosttypeSchema },
-    ]),
-  ],
+  imports: [PostsModule, PosttypeDataModule],
   controllers: [PosttypeController],
-  providers: [PosttypeService, PosttypeRepository],
+  providers: [PosttypeService],
 })
 export class PosttypeModule {}

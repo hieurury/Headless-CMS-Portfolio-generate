@@ -6,7 +6,7 @@ Mức ưu tiên dưới đây là đề xuất từ việc đọc code. [Kiểm 
 
 | ID | Ưu tiên | Quan sát | Việc cần xác minh hoặc quyết định |
 | --- | --- | --- | --- |
-| TD-01 | Khẩn | [PostsController](../src/posts/posts.controller.ts) có JWT. Ngoài create, các route quản trị không truyền tác giả cho [PostsRepository](../src/posts/posts.repository.ts). | Xác định quyền theo tác giả, quyền dùng chung và hành vi khi truy cập chéo tài khoản. Rà cả quyền chọn PostType khi tạo hoặc đổi loại. |
+| TD-01 | Đã sửa | [PostsController](../src/posts/posts.controller.ts) lấy authorId từ JWT cho mọi thao tác dashboard. Trước đây chỉ create truyền ID này. | Xem [task 15](../task/task-15.md) về giới hạn truy cập, loại bài và xóa dây chuyền. |
 | TD-14 | Cao | [Chi tiết bài công khai](../src/posts/published-posts.ts) trả cả customFieldsData, bao gồm trường mẫu internalNote. Schema cũ chưa có chính sách ẩn trường. | Xác định danh sách field được công khai cho từng nguồn. Áp dụng ở backend cho cả danh sách lẫn chi tiết. Không suy ra quyền chỉ từ tên trường. |
 | TD-02 | Cao | [Sitemap bài viết](../src/posts/published-posts.ts) lọc theo `portfolio`. [PostSchema](../src/posts/schemas/post.schema.ts) không khai báo trường này. Hub lấy bài theo tác giả. | [Mô hình đích](ARCHITECTURE.md#mo-hinh-dich) đã chốt Entry thuộc Collection, Project kết nối qua Data Source. Còn xác định phạm vi chia sẻ bài cũ cho từng website và đối chiếu hub, chi tiết, sitemap, Explore, metadata trước khi đổi query. |
 | TD-03 | Cao | [Explore](../src/public/portfolio-discovery.ts) so sánh `authorId` với chuỗi từ `$toString`. Schema lưu ObjectId. | Xác định kiểu thực tế của dữ liệu cũ lẫn mới và so sánh số bài với hub. |

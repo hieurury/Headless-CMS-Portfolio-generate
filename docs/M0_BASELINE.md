@@ -4,9 +4,9 @@ Mốc so sánh là code sau Phase 2 (`4f5a4a3`). Tên và index dưới đây d�
 
 ## Phạm vi lịch sử của M0
 
-Mốc này ghi nhận lần chạy trước khi chuyển sang chỉ dùng tích hợp thật. Lệnh `npm run test:m0` dành cho bộ dữ liệu mẫu cũ. Không dùng nó làm bằng chứng xác nhận dữ liệu thật hoặc trỏ tới DB ứng dụng. Sau thay đổi cấu hình, Public cần FRONTEND_URL khi tạo sitemap và metadata.
+Mốc lịch sử đã chạy với dữ liệu mẫu. Hiện `npm run test:m0` dùng URI của MongoDB Docker local với một database ngẫu nhiên riêng cho từng lượt, kiểm tra tên trước khi ghi và chỉ xóa database vừa tạo. Cần khai báo FRONTEND_URL và MONGODB_URI. Không dùng URI production.
 
-[Bộ kiểm thử HTTP](../test/m0/legacy.e2e-spec.ts) tạo tiến trình MongoDB tạm, ký JWT với khóa ngẫu nhiên, dùng guard, validation và bộ lọc lỗi của ứng dụng. Dữ liệu được nạp lại trước mỗi ca trong chính DB tạm. Bộ kiểm thử không khởi động AppModule, gửi email, gọi Cloudinary hay gọi AI. Các route ngoài nhóm nội dung được liệt kê để kiểm kê, chưa có kiểm thử end-to-end tại M0.
+[Bộ kiểm thử HTTP](../test/m0/legacy.e2e-spec.ts) dùng MongoDB Docker đang chạy, ký JWT với khóa ngẫu nhiên, dùng guard, validation và bộ lọc lỗi của ứng dụng. Dữ liệu được nạp lại trước mỗi ca trong chính DB tạm. Bộ kiểm thử không khởi động AppModule, gửi email, gọi Cloudinary hay gọi AI. Các route ngoài nhóm nội dung được liệt kê để kiểm kê, chưa có kiểm thử end-to-end tại M0.
 
 ## Bộ dữ liệu chuẩn
 

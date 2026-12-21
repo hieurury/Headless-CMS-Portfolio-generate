@@ -32,17 +32,6 @@ export const PostPreviewPage: React.FC = () => {
     }
   }, [currentPost?.postTypeId, fetchPostTypeById]);
 
-  if (isLoading || !currentPost) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 size={40} className="animate-spin text-[var(--color-text-muted)]" />
-          <p className="text-[var(--color-text-muted)]">Loading post...</p>
-        </div>
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
@@ -51,6 +40,17 @@ export const PostPreviewPage: React.FC = () => {
           <Link to={`/${user?.username}/dashboard/portfolios/${portfolioId}`} className="text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:underline">
             ← Back to portfolio
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading || !currentPost || currentPost._id !== postId) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 size={40} className="animate-spin text-[var(--color-text-muted)]" />
+          <p className="text-[var(--color-text-muted)]">Loading post...</p>
         </div>
       </div>
     );
