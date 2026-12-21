@@ -53,7 +53,7 @@ export const faqBlueprint: SectionBlueprint = {
       whenToUse: `Khi chỉ có 3–5 câu hỏi cốt lõi và muốn mỗi câu có visual impact.
         Phù hợp minimal portfolio, landing page đơn giản.`,
       keyCharacteristics: [
-        'rows(N) với mỗi Q&A là container(style:glass, padding:2rem, borderRadius:xl)',
+        'rows(N) với mỗi Q&A là container(style:glass, padding:2rem, borderRadius:lg)',
         'Bên trong: columns(2, colSpans:[1,3]): icon/số thứ tự + rows[question heading + answer description]',
         'Số thứ tự (01, 02...) hoặc icon Q làm visual anchor bên trái',
       ],

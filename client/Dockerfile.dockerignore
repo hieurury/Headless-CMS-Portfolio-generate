@@ -1,0 +1,14 @@
+**
+!client/package*.json
+!client/index.html
+!client/tsconfig*.json
+!client/vite.config.ts
+!client/nginx.conf
+!client/src/**
+!client/public/**
+!src/blocks/catalog.ts
+!src/blocks/types.ts
+!src/blocks/rules.ts
+!src/blocks/definitions/*.ts
+**/.env*
+**/node_modules

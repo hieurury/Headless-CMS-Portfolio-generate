@@ -10,7 +10,7 @@
 
 ## Lộ trình chuyển đổi mô hình
 
-M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog cho API và client. [M2](M2_SCHEMA_FORMS.md) đã hỗ trợ schema đệ quy và form. [M3](M3_PROJECT_SOURCES.md) đã thêm Project, Page và nguồn dữ liệu theo website. Xem [ERD thực tế](ARCHITECTURE.md#erd-hien-tai).
+M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog cho API và client. [M2](M2_SCHEMA_FORMS.md) đã hỗ trợ schema đệ quy và form. [M3](M3_PROJECT_SOURCES.md) đã thêm Project, Page và nguồn dữ liệu theo website. [M4](M4_BLOCKS_EDITOR.md) đã hợp nhất định nghĩa block và tách editor khỏi runtime. Xem [ERD thực tế](ARCHITECTURE.md#erd-hien-tai).
 
 | Mốc | Công việc | Điều kiện nghiệm thu |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | M2 | Hỗ trợ `FieldDefinition` đệ quy, kiểm tra dữ liệu phía server và sinh form theo schema. | Tạo được object chứa mảng object, báo lỗi đúng đường dẫn phần tử sai, giữ số 0 và boolean false. Đọc được schema phẳng cũ. |
 | M3 | Chuyển `Portfolio` thành `Project`. Tách quản lý Collection khỏi màn hình Portfolio. Thêm kết nối `ProjectDataSource` cho Collection nội bộ và quy tắc cấp quyền. | Hai Project dùng chung một Collection với hai phạm vi hiển thị khác nhau. Gỡ một kết nối vẫn giữ Entry và website còn lại. Project mới chưa kết nối không tự nhận bài của chủ tài khoản. |
 | M4 | Hợp nhất định nghĩa block dùng chung cho editor, backend và AI. Tách editor khỏi runtime, tách thao tác chỉnh sửa, trạng thái và lịch sử. Phối hợp Phase 8 và 10. | Mở lại layout cũ, giữ ID và cây con. Preview và trang công khai dựng cùng nội dung. Undo/redo và kéo thả vẫn hoạt động. |
-| M5 | Tách bản nháp, lịch sử phiên bản và bản xuất bản. Xác định rõ dữ liệu nào đọc trực tiếp, dữ liệu nào được cố định theo phiên bản. | Lưu bản nháp không thay đổi trang khách đang xem. Có thể quay về bản đã phát hành trước và kiểm tra lại quyền đọc. |
+| [M5 · Hoãn](DEVELOPMENT_PLAN.md#pham-vi-m5) | Tách bản nháp, lịch sử phiên bản và bản xuất bản. Xác định rõ dữ liệu nào đọc trực tiếp, dữ liệu nào được cố định theo phiên bản. | Lưu bản nháp không thay đổi trang khách đang xem. Có thể quay về bản đã phát hành trước và kiểm tra lại quyền đọc. |
 | M6 | Thêm Query, Binding, danh sách lặp và trang chi tiết động. Hỗ trợ cả tạo dữ liệu trước và thiết kế trước. | Một mẫu trang hiển thị được nhiều Entry. Có thể chuyển một thẻ tĩnh thành danh sách động mà vẫn giữ nội dung ban đầu. |
 | M7 | Thêm biến, sự kiện, điều kiện, thao tác giao diện và dữ liệu. Sau đó thêm trình gỡ lỗi trực quan. | Chạy thử được luồng quiz, theo dõi từng bước và giá trị biến. Phát hiện tham chiếu hỏng, giới hạn số bước và kiểm tra quyền khi ghi. |
 

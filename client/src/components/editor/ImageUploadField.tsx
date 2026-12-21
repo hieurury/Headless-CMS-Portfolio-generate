@@ -25,11 +25,7 @@ function isValidImageFile(file: File): boolean {
 /**
  * ImageUploadField — drag-and-drop upload zone for the SmartPropEditor.
  *
- * Flow:
- *   1. User drops / clicks to pick an image file.
- *   2. A local object-URL preview is shown immediately.
- *   3. User clicks "Upload" → file is POSTed to /api/v1/upload/image.
- *   4. On success → onChange(cloudinaryUrl) updates the block prop.
+ * Stages local files for useEditorSave. Choosing an existing media URL clears the staged file.
  */
 export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ value, onChange, sectionId, fieldKey }) => {
   const { pendingUploads, setPendingUpload, removePendingUpload } = useEditorContext();
@@ -69,15 +65,10 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ value, onCha
     if (file) selectFile(file);
   };
 
-  // ── Upload ─────────────────────────────────────────────────────────────────
-  // Handled globally by PageEditorPage on Save
-
-
   // ── Clear ──────────────────────────────────────────────────────────────────
 
   const handleClear = () => {
     if (pendingUpload && sectionId) {
-      URL.revokeObjectURL(pendingUpload.objectUrl);
       removePendingUpload(sectionId, fieldKey);
     }
     onChange('');
@@ -149,7 +140,6 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ value, onCha
         </div>
       )}
 
-      {/* Hidden file input */}
       <button
         type="button"
         onClick={() => setIsDialogOpen(true)}
@@ -162,6 +152,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ value, onCha
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
         onSelectImage={(url) => {
+          if (pendingUpload && sectionId) removePendingUpload(sectionId, fieldKey);
           onChange(url);
         }}
       />

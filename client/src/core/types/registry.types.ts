@@ -1,33 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
-// ─── Field Schema Types ───────────────────────────────────────────────────────
-
-/** Describes a single editable field in the props editor UI */
-export interface FieldSchema {
-  type:
-  | 'string'
-  | 'number'
-  | 'boolean'
-  | 'select'
-  | 'color'
-  | 'image'
-  | 'link'
-  | 'textarea'
-  | 'array'
-  | 'table'
-  | 'icon'
-  | 'spacing'; // free-form CSS shorthand, e.g. "8px 16px" or "4px 8px 12px 0"
-  label: string;
-  description?: string;
-  placeholder?: string;
-  options?: string[]; // for 'select'
-  itemSchema?: Record<string, FieldSchema>; // for 'array' — shape of each item
-  itemLabel?: string; // for 'array' — label for each item (e.g. "Link", "Skill")
-  min?: number; // for 'number'
-  max?: number; // for 'number'
-  rows?: number; // for 'textarea'
-  hasPosition?: boolean; // for 'icon' - whether to show position dropdown next to it
-}
+import type { FieldSchema } from '../../../../src/blocks/catalog';
+export type { FieldSchema };
 
 // ─── Registry Entry ───────────────────────────────────────────────────────────
 

@@ -27,7 +27,7 @@ export const skillsBlueprint: SectionBlueprint = {
       whenToUse: `Khi muốn visual hấp dẫn với từng kỹ năng có icon đại diện.
         Phù hợp developer, designer, marketer. Tạo cảm giác professional.`,
       keyCharacteristics: [
-        'columns(3) với mỗi cell là container(style:glass hoặc card, borderRadius:xl)',
+        'columns(3) với mỗi cell là container(style:glass hoặc card, borderRadius:lg)',
         'Bên trong mỗi card: rows(3) → icon(shape:rounded, accent:violet/indigo) → heading(h4) → description(sm)',
         'Các icon accent color nên đa dạng — dùng violet, indigo, emerald, amber, rose xen kẽ',
         'Padding card: 1.5rem–2rem',

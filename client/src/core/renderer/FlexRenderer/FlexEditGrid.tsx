@@ -1,8 +1,8 @@
+import { useEditorContext } from '../../context/EditorContext';
 import React, { useCallback } from 'react';
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import {
   SortableContext,
-  arrayMove as dndArrayMove,
   horizontalListSortingStrategy,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -17,7 +17,6 @@ const _FlexEditGrid: React.FC<{
   depth: number;
   flexStyle: React.CSSProperties;
 }> = ({ section, depth, flexStyle }) => {
-
   const direction = (section.props?.direction as string) ?? 'row';
   const isRow = direction === 'row' || direction === 'row-reverse';
 
@@ -26,35 +25,24 @@ const _FlexEditGrid: React.FC<{
 
   // ── Split children into real blocks vs empty slots ─────────────────
   const allChildren = section.children ?? [];
-  const realChildren = allChildren.filter(
-    (c) => c && c.type !== '_colpad' && c.type !== '_column' && c.type !== '_empty'
-  );
-  const emptySlots = allChildren.filter((c) => c.type === '_empty');
+  const realChildren = allChildren.filter((c) => c && c.type !== '_colpad' && c.type !== '_empty');
+  const emptySlots = allChildren.filter((c) => c?.type === '_empty');
 
   // ── Drag reorder (real children only) ────────────────────────────
+  const { onReorderChildren } = useEditorContext();
   const handleDragEnd = useCallback(
     (event: import('@dnd-kit/core').DragEndEvent) => {
       const { active, over } = event;
       if (!over || active.id === over.id) return;
-      const oldIdx = realChildren.findIndex((c) => c.id === active.id);
-      const newIdx = realChildren.findIndex((c) => c.id === over.id);
-      if (oldIdx === -1 || newIdx === -1) return;
-      // Preserve empty slots at original positions in children array — rebuild
-      const reorderedReal = dndArrayMove(realChildren, oldIdx, newIdx);
-      // Reconstruct children: real blocks in order, then empty slots at end
-      const reordered = [...reorderedReal, ...emptySlots];
-      window.dispatchEvent(
-        new CustomEvent('cms:reorderFlexCells', {
-          detail: { flexId: section.id, children: reordered },
-        }),
-      );
+      const items = section.children ?? [];
+      const from = items.findIndex((c) => c?.id === active.id);
+      const to = items.findIndex((c) => c?.id === over.id);
+      if (from !== -1 && to !== -1) onReorderChildren(section.id, from, to);
     },
-    [realChildren, emptySlots, section.id],
+    [section, onReorderChildren],
   );
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const filledIds = realChildren.map((c) => c.id);
 

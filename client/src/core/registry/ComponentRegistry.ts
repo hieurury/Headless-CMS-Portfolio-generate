@@ -18,9 +18,7 @@ class ComponentRegistry {
    */
   register(entry: RegistryEntry): void {
     if (this._registry.has(entry.type)) {
-      console.warn(
-        `[ComponentRegistry] Type "${entry.type}" is already registered. Overwriting.`,
-      );
+      console.warn(`[ComponentRegistry] Type "${entry.type}" is already registered. Overwriting.`);
     }
     this._registry.set(entry.type, entry);
   }
@@ -51,7 +49,9 @@ class ComponentRegistry {
    * Get default props for a type (used when adding a new section/block).
    */
   getDefaultProps(type: string): Record<string, unknown> {
-    return this._registry.get(type)?.defaultProps ?? {};
+    const entry = this._registry.get(type);
+    if (!entry) throw new Error('Unknown block type: ' + type);
+    return structuredClone(entry.defaultProps ?? {});
   }
 
   /**

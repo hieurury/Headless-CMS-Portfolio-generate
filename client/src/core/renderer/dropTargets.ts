@@ -8,6 +8,7 @@ export const isDropId = (id: string) => id.startsWith(CONTAINER_DROP_PREFIX);
 /** Special type for the empty-slot placeholder block */
 export const EMPTY_SLOT_TYPE = '_empty';
 /** ID prefix used for per-cell empty zones inside a Columns block */
+export const ROW_CELL_PREFIX = '_rowcell-';
 export const COL_CELL_PREFIX = '_colcell-';
 /** ID prefix used for drop zones inside a Flex block */
 export const FLEX_CELL_PREFIX = '_flexcell-';

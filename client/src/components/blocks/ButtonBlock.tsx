@@ -2,7 +2,6 @@ import React from 'react';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useEditorContext } from '../../core/context/EditorContext';
 
 // ─── Shared position maps ─────────────────────────────────────────────────────
 type AlignX = 'left' | 'center' | 'right';
@@ -94,7 +93,6 @@ export const ButtonBlock: React.FC<ButtonBlockProps> = ({
   const isAnchor = href?.startsWith('#');
   const isPageLink = href?.startsWith('/') && !href.startsWith('//');
 
-  const { isEditorMode, previewMode } = useEditorContext();
   const { username, portfolioSlug } = useParams<{ username: string; portfolioSlug: string }>();
   const navigate = useNavigate();
 
@@ -105,15 +103,8 @@ export const ButtonBlock: React.FC<ButtonBlockProps> = ({
   }
 
   const handleClick = (e: React.MouseEvent) => {
-    if (isEditorMode) {
-      e.preventDefault();
-      if (!previewMode) return;
-      if (isAnchor && href) {
-        const target = document.getElementById(href.slice(1));
-        if (target) target.scrollIntoView({ behavior: 'smooth' });
-      }
-      return;
-    }
+    // The editing canvas cancels navigation during click capture.
+    if (e.defaultPrevented) return;
 
     if (isAnchor && href) {
       e.preventDefault();

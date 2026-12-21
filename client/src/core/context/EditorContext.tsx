@@ -48,39 +48,15 @@ export interface EditorContextValue {
   removePendingUpload: (sectionId: string, fieldKey?: string) => void;
 }
 
-const noop = () => {};
-
-const EditorContext = createContext<EditorContextValue>({
-  isEditorMode: false,
-  previewMode: false,
-  pointerMode: 'normal',
-  selectedSectionId: null,
-  selectedSectionIds: [],
-  selectedFieldKey: null,
-  sections: [],
-  onSectionSelect: noop,
-  onFieldSelect: noop,
-  onPointerModeChange: noop,
-  onTogglePreviewMode: noop,
-  onSectionReorder: noop,
-  onAddChild: noop,
-  onRemoveSections: noop,
-  onRemoveSection: noop,
-  onMoveToContainer: noop,
-  onReorderChildren: noop,
-  onReplaceEmptySlot: noop,
-  onPropsChange: noop,
-  onNameChange: noop,
-  pendingUploads: [],
-  setPendingUpload: noop,
-  removePendingUpload: noop,
-});
+const EditorContext = createContext<EditorContextValue | null>(null);
 
 export const EditorProvider: React.FC<{
   value: EditorContextValue;
   children: React.ReactNode;
-}> = ({ value, children }) => (
-  <EditorContext.Provider value={value}>{children}</EditorContext.Provider>
-);
+}> = ({ value, children }) => <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
 
-export const useEditorContext = () => useContext(EditorContext);
+export function useEditorContext() {
+  const context = useContext(EditorContext);
+  if (!context) throw new Error('Editor controls require an EditorProvider');
+  return context;
+}

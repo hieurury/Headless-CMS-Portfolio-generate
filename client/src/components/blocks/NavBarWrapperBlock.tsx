@@ -1,5 +1,4 @@
 import React from 'react';
-import { useEditorContext } from '../../core/context/EditorContext';
 
 interface NavBarWrapperBlockProps {
   /** Stick to top of viewport while scrolling */
@@ -18,6 +17,7 @@ interface NavBarWrapperBlockProps {
   backgroundColor?: string;
   children?: React.ReactNode;
   sectionId?: string;
+  isEditing?: boolean;
   [key: string]: unknown;
 }
 
@@ -73,10 +73,9 @@ export const NavBarWrapperBlock: React.FC<NavBarWrapperBlockProps> = ({
   backgroundColor,
   children,
   sectionId,
+  isEditing = false,
 }) => {
   const [scrolled, setScrolled] = React.useState(false);
-  const { isEditorMode, previewMode } = useEditorContext();
-  const isEditing = isEditorMode && !previewMode;
 
   React.useEffect(() => {
     if (isEditing || !transparent) return;

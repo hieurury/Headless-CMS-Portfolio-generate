@@ -1,5 +1,4 @@
 import type { LayoutSection } from '../types/layout.types';
-import { arrayMove } from '@dnd-kit/sortable';
 
 /**
  * Recursively search all nested sections to find one by id.
@@ -119,57 +118,6 @@ export function addChildToSection(
 }
 
 /**
- * Immutably reorder children of a container.
- */
-export function reorderChildren(
-  sections: LayoutSection[],
-  parentId: string,
-  oldIndex: number,
-  newIndex: number,
-): LayoutSection[] {
-  return sections.map((s) => {
-    if (!s) return s;                         // guard against null gaps
-    if (s.id === parentId) {
-      return { ...s, children: arrayMove(s.children ?? [], oldIndex, newIndex) };
-    }
-    if (s.children?.length) {
-      return { ...s, children: reorderChildren(s.children, parentId, oldIndex, newIndex) };
-    }
-    return s;
-  });
-}
-
-/**
- * Move a section (by id) from its current location to a new parent.
- * If toParentId is null, moves to top level at toIndex.
- * If toParentId is set, moves into that container's children at toIndex.
- *
- * NOTE: This is a two-step operation — remove then insert.
- */
-export function moveSection(
-  sections: LayoutSection[],
-  sectionId: string,
-  toParentId: string | null,
-  toIndex?: number,
-): LayoutSection[] {
-  // Remove from current location
-  const [withoutSection, movedSection] = removeSection(sections, sectionId);
-  if (!movedSection) return sections; // not found
-
-  // Insert into new location
-  if (toParentId === null) {
-    // Add to top level
-    const newSections = [...withoutSection];
-    const insertAt = toIndex !== undefined ? toIndex : newSections.length;
-    newSections.splice(insertAt, 0, movedSection);
-    return newSections;
-  } else {
-    // Add to a container's children
-    return addChildToSection(withoutSection, toParentId, movedSection, toIndex);
-  }
-}
-
-/**
  * Immutably update props of a section by id (at any nesting level).
  */
 export function updateSectionProps(
@@ -225,93 +173,6 @@ export function replaceSection(
 }
 
 /**
- * Insert a block into a Columns block's children at a specific cell index.
- *
- * The Columns architecture maps `children[i]` directly to grid cell `i`.
- * When inserting at index > current children count, gaps are preserved as
- * null entries so that subsequent cell indices remain correctly aligned.
- *
- * All recursive utility functions guard against null with `if (!s) continue/return`.
- *
- * If a child already exists at `cellIndex`, the new block replaces it.
- */
-export function insertIntoColumnsCell(
-  sections: LayoutSection[],
-  columnsId: string,
-  block: LayoutSection,
-  cellIndex: number,
-): LayoutSection[] {
-  return sections.map((s) => {
-    if (!s) return s;                         // guard against null gaps
-    if (s.id === columnsId) {
-      const existing = s.children ?? [];
-      const length = Math.max(existing.length, cellIndex + 1);
-      // Build index-aligned array; preserve existing children, null for gaps
-      const children = Array.from({ length }, (_, i) => existing[i] ?? null);
-      children[cellIndex] = block;
-      return { ...s, children: children as LayoutSection[] };
-    }
-    if (s.children?.length) {
-      return { ...s, children: insertIntoColumnsCell(s.children, columnsId, block, cellIndex) };
-    }
-    return s;
-  });
-}
-
-/**
- * Insert a block into a Rows block's children at a specific cell index.
- */
-export function insertIntoRowsCell(
-  sections: LayoutSection[],
-  rowsId: string,
-  block: LayoutSection,
-  cellIndex: number,
-): LayoutSection[] {
-  return sections.map((s) => {
-    if (!s) return s;                         // guard against null gaps
-    if (s.id === rowsId) {
-      const existing = s.children ?? [];
-      const length = Math.max(existing.length, cellIndex + 1);
-      const children = Array.from({ length }, (_, i) => existing[i] ?? null);
-      children[cellIndex] = block;
-      return { ...s, children: children as LayoutSection[] };
-    }
-    if (s.children?.length) {
-      return { ...s, children: insertIntoRowsCell(s.children, rowsId, block, cellIndex) };
-    }
-    return s;
-  });
-}
-
-/**
- * Insert a block as a child of a Flex container at the given index.
- * Unlike Columns/Rows which replace at a fixed slot, Flex splices into
- * the children array (appending at the end if index >= length).
- */
-export function insertIntoFlexCell(
-  sections: LayoutSection[],
-  flexId: string,
-  block: LayoutSection,
-  cellIndex: number,
-): LayoutSection[] {
-  return sections.map((s) => {
-    if (!s) return s;
-    if (s.id === flexId) {
-      const existing = (s.children ?? []).filter(Boolean);
-      const children = [...existing];
-      // Clamp index to valid range
-      const idx = Math.min(cellIndex, children.length);
-      children.splice(idx, 0, block);
-      return { ...s, children };
-    }
-    if (s.children?.length) {
-      return { ...s, children: insertIntoFlexCell(s.children, flexId, block, cellIndex) };
-    }
-    return s;
-  });
-}
-
-/**
  * Deep-clone a section (and all its descendants) assigning fresh UUIDs
  * to every node so no IDs collide with the originals.
  * Used by the copy-paste feature in the editor.
@@ -332,7 +193,7 @@ export function cloneSection(section: LayoutSection): LayoutSection {
 /**
  * Immutably insert `newSection` immediately after the section with `targetId`
  * at any nesting level (top-level or inside a container's children).
- * If targetId is not found, `newSection` is appended to the top-level array.
+ * Stale targets leave the tree unchanged.
  */
 export function insertSectionAfter(
   sections: LayoutSection[],
@@ -370,9 +231,6 @@ export function insertSectionAfter(
   };
 
   const result = recurse(sections);
-  if (result.found) return result.list;
-
-  // Fallback: targetId not found → append at top level
-  return [...sections, newSection];
+  return result.list;
 }
 

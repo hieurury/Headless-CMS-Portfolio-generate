@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useEditorContext } from '../../core/context/EditorContext';
 import { Plus, X } from 'lucide-react';
 
 // ─── Shared position maps ─────────────────────────────────────────────────────
@@ -32,6 +31,7 @@ interface TableBlockProps {
   striped?: boolean;
   bordered?: boolean;
   sectionId?: string;
+  onTableChange?: (data: NonNullable<TableBlockProps['tableData']>) => void;
   [key: string]: unknown;
 }
 
@@ -73,8 +73,9 @@ export const TableBlock: React.FC<TableBlockProps> = ({
   striped = true,
   bordered = true,
   sectionId,
+  onTableChange,
 }) => {
-  const { isEditorMode, onPropsChange } = useEditorContext();
+  const isEditorMode = typeof onTableChange === 'function';
 
   // ─── Hover states (editor-only) ────────────────────────────────────────────
   const [hoveredCol, setHoveredCol] = useState<number | null>(null);
@@ -130,9 +131,7 @@ export const TableBlock: React.FC<TableBlockProps> = ({
 
   // ─── Mutations ─────────────────────────────────────────────────────────────
   const updateTableData = (newData: { headers: string[]; rows: string[][] }) => {
-    if (sectionId && onPropsChange) {
-      onPropsChange(sectionId, { tableData: newData });
-    }
+    onTableChange?.(newData);
   };
 
   const addCol = () => {

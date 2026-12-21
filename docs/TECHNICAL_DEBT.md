@@ -2,6 +2,10 @@
 
 Mức ưu tiên dưới đây là đề xuất từ việc đọc code. [Kiểm thử M0](M0_BASELINE.md) đã tái hiện TD-01 (đọc chi tiết), TD-02, TD-03, TD-08, TD-10 và TD-14 trên dữ liệu mẫu. Chưa có kết luận về dữ liệu thật. Khi xử lý một mục, ghi lại quyết định, cách xác minh và commit liên quan.
 
+## Đã xử lý trong M4
+
+- TD-15 đã hợp nhất danh mục cho 13 loại block, AI được tạo 12 loại. [Ma trận khả năng](M4_BLOCKS_EDITOR.md) và [task 25](../task/task-25.md) ghi quy tắc giữ layout cũ và mức xác minh.
+
 ## Đã xử lý trong M3
 
 - TD-04 và TD-13 dùng transaction MongoDB khi xóa loại bài cùng bài viết và khi tạo hoặc xóa Page kèm liên kết. Chưa kiểm kê hoặc sửa dữ liệu cũ.
@@ -43,6 +47,7 @@ Mỗi dòng là một thay đổi riêng có thể kiểm tra độc lập. Kế
 | TD-10 | M0 thiếu description trả 400 | Xác nhận hợp đồng optional, kiểm tra riêng trường thiếu, null, rỗng và sai kiểu. Thay đồng thời DTO và tài liệu. |
 | TD-11 | Đọc kiểu giá trị trong PostFields, public/types và section | Hoàn tất từng phần. Kiểm tra biên JSON với unknown và bộ chuyển đổi theo schema M2 trước khi loại ép kiểu còn lại. |
 | TD-12 | Đọc các type client độc lập với DTO | M1 lập bảng ánh xạ request và response, kiểm tra sự khác nhau của ID, ngày, kiểu optional và dữ liệu populate. |
-| TD-15 | So sánh ba registry ở [task 7](../task/task-7.md) | M4 thêm ma trận khả năng render, edit, generate và lưu. Rà riêng image, badge trước khi thay danh sách purge. |
+| TD-15 | So sánh ba registry ở [task 7](../task/task-7.md) | Đã xử lý trong [M4](M4_BLOCKS_EDITOR.md). Giữ image và badge khi đồng bộ, chỉ xóa loại built-in đã loại bỏ. |
 | TD-16 | Đọc [SST](../sst.config.ts) và cấu hình Nest | Kiểm tra đường cấp hai khóa JWT theo từng môi trường trước phát hành. Không in giá trị hoặc thay khóa khi refactor. |
-| TD-17 | Build Vite báo JS chính khoảng 3,61 MB sau minify | Đo tải trang khách, cân nhắc lazy-load editor. Đối chiếu route trực tiếp và thời gian hiển thị đầu. |
+| TD-17 | M4 đã tải riêng editor. Gói JS chính còn khoảng 3,40 MB sau minify. | Đã kiểm tra mở trực tiếp và tải lại trang. Cần đo thời gian hiển thị đầu và phân tích các thư viện lớn còn trong gói chính. |
+| TD-18 | Khi kiểm tra M4, `npm.cmd audit --omit=dev` trong client báo 21 cảnh báo, gồm 1 critical ở Vite, 19 high và 1 moderate. | Rà [manifest](../client/package.json) và lockfile. Phân biệt công cụ build, dev server và mã tới trình duyệt. Đánh giá cập nhật Vite, Axios, React Router và phụ thuộc gián tiếp trong thay đổi riêng, chạy lại audit, build và các luồng trình duyệt. |

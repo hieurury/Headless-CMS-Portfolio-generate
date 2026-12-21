@@ -27,7 +27,7 @@ export const testimonialsBlueprint: SectionBlueprint = {
         Phù hợp khi có 3–6 testimonials cần hiển thị.`,
       keyCharacteristics: [
         'columns(2 hoặc 3, gap:lg)',
-        'Mỗi card: container(style:glass hoặc outlined, borderRadius:xl, padding:2rem)',
+        'Mỗi card: container(style:glass hoặc outlined, borderRadius:lg, padding:2rem)',
         'Bên trong: rows → description(quote text, size:base) → flex[avatar/icon + rows[heading tên + description vai trò]]',
         'Dấu quote lớn (heading với ký tự " hoặc dùng icon) ở đầu card làm visual element',
       ],

@@ -1,3 +1,4 @@
+import { generatedGridSize } from '../blocks/catalog';
 import { BLOCK_DEFS, VALID_BLOCK_TYPES } from './blocks/block-defs';
 export interface RawNode {
   id?: string;
@@ -59,8 +60,8 @@ export function normalizeNode(raw: unknown): RawNode {
     const count = Number(cleanedProps[rule]);
     if (
       !Number.isInteger(count) ||
-      count < 2 ||
-      count > 4 ||
+      count < generatedGridSize.min ||
+      count > generatedGridSize.max ||
       count !== children.length
     )
       throw new Error('Invalid layout child count for ' + rule);

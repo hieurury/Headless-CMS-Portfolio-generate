@@ -17,7 +17,9 @@ export class ComponentsRepository {
   ) {}
 
   purge(types: string[]) {
-    return this.componentModel.deleteMany({ type: { $in: types } }).exec();
+    return this.componentModel
+      .deleteMany({ isBuiltIn: true, type: { $in: types } })
+      .exec();
   }
   insertMissing(component: (typeof BUILT_IN_COMPONENTS)[number]) {
     return this.componentModel

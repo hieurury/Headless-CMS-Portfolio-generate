@@ -29,7 +29,7 @@ export const introBlueprint: SectionBlueprint = {
       keyCharacteristics: [
         'columns(2) ở cấp cao nhất với alignY:center',
         'Cột trái (text): rows → badge → heading → description → flex buttons',
-        'Cột phải (visual): image block với borderRadius:2xl hoặc full',
+        'Cột phải (visual): image block với borderRadius:lg hoặc full',
         'Cân nhắc colSpans [2,1] nếu text nhiều, visual là điểm phụ',
         'Cân nhắc colSpans [1,1] nếu ảnh và text có vai trò ngang nhau',
       ],

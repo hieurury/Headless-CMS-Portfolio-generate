@@ -1,6 +1,6 @@
 # Kiến trúc Headless CMS
 
-Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M3. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
+Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M4. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
 
 ## Trách nhiệm trong một module
 
@@ -15,7 +15,7 @@ Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp v�
 
 Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc lập. Với Post, tạo slug và xác định ngày xuất bản có nhiều nhánh nên nằm ở `post-write.ts`.
 
-## Quan hệ giữa các module sau M3
+## Quan hệ giữa các module sau M4
 
 ```mermaid
 flowchart LR
@@ -42,6 +42,7 @@ flowchart LR
 - **Portfolios và Pages.** Portfolios export `PortfoliosService` và `PublishedPortfolios`. Repository là nội bộ. Pages giữ đăng ký model Page. Portfolios tham chiếu tên model `Page` để populate, nên không cần import ngược PagesModule.
 - **Public.** Profile, hub, page và post qua PublicService. PagesModule cung cấp [PublishedPages](../src/pages/published-pages.ts). Chỉ [PortfolioDiscovery](../src/public/portfolio-discovery.ts) truy vấn PortfolioModel ở Public để lọc, đếm và phân trang Explore.
 - **Tài khoản.** Auth dùng AccountsService. AccountsRepository ghi Account, UserProfilesRepository ghi UserProfile và cung cấp hai truy vấn public. Đổi username vẫn ghi tuần tự hai document.
+- **Block và editor.** [Danh mục dùng chung](../src/blocks/catalog.ts) cấp metadata cho Components, AI và registry React. [M4](M4_BLOCKS_EDITOR.md) tách lệnh và lịch sử trong `features/editor` khỏi `PageRenderer` dùng chung cho preview và trang công khai. Editor giữ lịch sử theo phiên. Block React nhận thuộc tính từ bên gọi. Chỉ các công cụ chỉnh sửa đọc `EditorContext`. ERD không đổi.
 - **Components và Media.** ComponentRegistrySync gọi ComponentsRepository khi khởi động. UploadService kiểm tra quyền, gọi CloudinaryProvider và MediaRepository. Không tự chạy đồng bộ registry trên cơ sở dữ liệu thật để kiểm tra refactor.
 - **AI.** AiService điều phối agent, tool và lịch sử. Tách quyết định route, prompt, sơ đồ cây, chuẩn hóa và so sánh thành hàm riêng. Xem [các nhánh](../task/task-5.md) và [quy tắc không thay thế dịch vụ](../task/task-11.md).
 - **Client.** [features](../client/src/features) chứa API, type và state theo nghiệp vụ. Phần PostType là một slice của store Post để giữ loading, lỗi và reset. Router, bộ render, registry và i18n vẫn ở vị trí dùng chung.
@@ -301,4 +302,4 @@ Quyền quản trị nội dung, quyền của Project và quyền người xem 
 - **Tạo dữ liệu trước.** Chọn Collection có sẵn, tạo danh sách và nối các trường vào block. Giao diện cơ bản có thể tạo sẵn kết nối và Query sau khi người dùng chọn phạm vi.
 - **Thiết kế trước.** Chọn một thẻ tĩnh, xem trước các trường được suy ra rồi xác nhận tạo Collection. Nội dung gốc trở thành Entry đầu tiên. Editor biến thẻ thành mẫu lặp và cho xem thử với từng Entry.
 
-Editor quản lý lựa chọn, kéo thả và undo/redo. Runtime dựng trang, giải quyết Binding và chạy Workflow. Bản nháp và bản xuất bản có vòng đời riêng. Trình gỡ lỗi dự kiến hiển thị nguồn giá trị của block và biến trước, sau từng bước thực thi.
+Editor quản lý lựa chọn, kéo thả và undo/redo. Runtime dựng trang, giải quyết Binding và chạy Workflow. [M5 đang hoãn](DEVELOPMENT_PLAN.md#pham-vi-m5). Trang đã công khai tiếp tục dùng layout được lưu gần nhất. Trình gỡ lỗi dự kiến hiển thị nguồn giá trị của block và biến trước, sau từng bước thực thi.

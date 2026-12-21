@@ -76,10 +76,10 @@ services:
   # ─── React Client ──────────────────────────────────────────────────────────
   client:
     build:
-      context: ./client
+      context: .
       args:
         - VITE_API_URL
-      dockerfile: Dockerfile
+      dockerfile: client/Dockerfile
       target: production
     container_name: headless-cms-client
     restart: unless-stopped

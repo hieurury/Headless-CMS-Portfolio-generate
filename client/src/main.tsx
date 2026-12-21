@@ -4,7 +4,7 @@ import './theme.css'
 import './index.css'
 
 // ─── Registry Bootstrap ───────────────────────────────────────────────────
-// MUST be imported before App renders — registers all 9 portfolio components
+// MUST be imported before App renders — registers the shared block catalog
 import './core/registry/index'
 
 import App from './App.tsx'

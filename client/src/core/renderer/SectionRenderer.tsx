@@ -1,9 +1,15 @@
+import { EditableImage } from '../../components/editor/EditableImage';
+import { gridLayout } from './geometry';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
-import { useSortable, SortableContext, verticalListSortingStrategy, horizontalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+  useSortable,
+  SortableContext,
+  verticalListSortingStrategy,
+  horizontalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { ImageIcon, Plus, X, Merge, SplitSquareHorizontal } from 'lucide-react';
-
 
 import type { LayoutSection } from '../types/layout.types';
 import { componentRegistry } from '../registry/ComponentRegistry';
@@ -11,19 +17,15 @@ import { useEditorContext } from '../context/EditorContext';
 
 import { toDropId, EMPTY_SLOT_TYPE, COL_CELL_PREFIX } from './dropTargets';
 
-import RowsGridRenderer from './RowsRenderer/RowsGridRenderer';
 import RowsEditorWrapper from './RowsRenderer/RowsEditorWrapper';
-import FlexGridRenderer from './FlexRenderer/FlexGridRenderer';
 import FlexEditorWrapper from './FlexRenderer/FlexEditorWrapper';
-
-
 
 // ─── Column Cell Drop Zone ────────────────────────────────────────────────────
 /**
  * ColCellDropZone — rendered inside a Columns grid cell when that cell is empty.
  *
  * Uses a synthetic drop id based on: `colcell:<columnsId>:<cellIndex>`
- * so PageRenderer can identify which columns block and which cell index
+ * so EditorCanvas can identify which columns block and which cell index
  * a block was dropped onto.
  */
 const ColCellDropZone: React.FC<{
@@ -37,16 +39,12 @@ const ColCellDropZone: React.FC<{
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    window.dispatchEvent(
-      new CustomEvent('cms:fillColCell', { detail: { columnsId, cellIndex } }),
-    );
+    window.dispatchEvent(new CustomEvent('cms:fillColCell', { detail: { columnsId, cellIndex } }));
   };
 
   const handleSplit = (e: React.MouseEvent) => {
     e.stopPropagation();
-    window.dispatchEvent(
-      new CustomEvent('cms:splitColCell', { detail: { columnsId, cellIndex } }),
-    );
+    window.dispatchEvent(new CustomEvent('cms:splitColCell', { detail: { columnsId, cellIndex } }));
   };
 
   return (
@@ -57,9 +55,10 @@ const ColCellDropZone: React.FC<{
       className={`
         group relative select-none cursor-pointer
         flex items-center justify-center transition-all duration-150
-        ${isOver
-          ? 'bg-[var(--color-surface-2)] text-[var(--color-text)] shadow-[inset_0_0_0_1.5px_var(--color-border-hover)]'
-          : 'bg-white/2 text-slate-700 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] hover:bg-white/4 hover:text-[var(--color-text)] hover:shadow-[inset_0_0_0_1.5px_var(--color-border-hover)]'
+        ${
+          isOver
+            ? 'bg-[var(--color-surface-2)] text-[var(--color-text)] shadow-[inset_0_0_0_1.5px_var(--color-border-hover)]'
+            : 'bg-white/2 text-slate-700 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] hover:bg-white/4 hover:text-[var(--color-text)] hover:shadow-[inset_0_0_0_1.5px_var(--color-border-hover)]'
         }
       `}
     >
@@ -105,75 +104,34 @@ const ColCellDropZone: React.FC<{
  *   columns.props.columns = N — total cell count
  *
  * When N > children.length, the extra cells are empty drop zones.
- * When N < children.length (e.g. after removing a column), extra children are hidden.
+ * Legacy grids keep every occupied cell even if their declared count is smaller.
  */
 const ColumnsGridRenderer: React.FC<{
   section: LayoutSection;
   depth: number;
 }> = ({ section, depth }) => {
-  const { isEditorMode, previewMode } = useEditorContext();
-  const colCount = Number(section.props?.columns ?? 2);
-  const gap = (section.props?.gap as string) ?? 'none';
-  const alignX = (section.props?.alignX as string) ?? 'stretch';
-  const alignY = (section.props?.alignY as string) ?? 'stretch';
-
+  const {
+    count: colCount,
+    weights: colSpans,
+    template: gridTemplate,
+    alignX,
+    alignY,
+    gap: gapValue,
+  } = gridLayout(section);
   const ALIGN_MAP: Record<string, string> = {
-    start: 'start', center: 'center', end: 'end', stretch: 'stretch',
+    start: 'start',
+    center: 'center',
+    end: 'end',
+    stretch: 'stretch',
   };
-  const GAP_MAP: Record<string, string> = {
-    none: '0', sm: '0.5rem', md: '1rem', lg: '2rem', xl: '3rem',
-  };
-  const gapValue = GAP_MAP[gap] || 0;
-
-  const isEditing = isEditorMode && !previewMode;
-
-  // ── colSpans: per-cell width weights ─────────────────────────────────
-  const rawSpans = section.props?.colSpans as number[] | undefined;
-  const colSpans: number[] = (
-    Array.isArray(rawSpans) && rawSpans.length === colCount && rawSpans.every(s => s > 0)
-  ) ? rawSpans : Array(colCount).fill(1);
-
-  const totalSpan = colSpans.reduce((a, b) => a + b, 0);
-
-  // CSS grid template — use actual span weights
-  const gridTemplate = colSpans.map(s => `${s}fr`).join(' ');
-
-  // ── PREVIEW / PRODUCTION path — pure CSS grid, zero DnD ──────────
-  if (!isEditing) {
-    const realChildren = (section.children ?? []).filter(
-      (c) => c && c.type !== '_colpad' && c.type !== '_empty'
-    );
-    return (
-      <div
-        id={section.name || section.id}
-        style={{
-          display: 'grid',
-          gridTemplateColumns: gridTemplate,
-          gap: gapValue,
-          justifyItems: ALIGN_MAP[alignX] ?? 'stretch',
-          alignItems: ALIGN_MAP[alignY] ?? 'stretch',
-          width: '100%',
-        }}
-      >
-        {Array.from({ length: colCount }, (_, i) => {
-          const child = realChildren[i] ?? null;
-          if (!child) return <div key={`cell-empty-${i}`} />;
-          return (
-            <div key={child.id} style={{ width: '100%', height: '100%', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              <SectionRenderer section={child} isChild depth={depth + 1} />
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
+  const totalSpan = colSpans.reduce((sum, n) => sum + n, 0);
 
   // ── EDIT path — children[] is source of truth ─────────────────
   const allChildren = section.children ?? [];
   const cells = Array.from({ length: colCount }, (_, i) => {
     const raw = allChildren[i] ?? null;
     const isEmpty = !raw || raw.type === '_colpad' || raw.type === '_empty';
-    const emptyNode = (raw && raw.type === '_empty') ? raw : null;
+    const emptyNode = raw && raw.type === '_empty' ? raw : null;
     return { index: i, span: colSpans[i], child: isEmpty ? null : raw, emptyNode, isEmpty };
   });
 
@@ -211,11 +169,29 @@ const _ColumnsEditGrid: React.FC<{
   colSpans: number[];
   totalSpan: number;
   gridTemplate: string;
-  cells: { index: number; span: number; child: LayoutSection | null; emptyNode: LayoutSection | null; isEmpty: boolean }[];
+  cells: {
+    index: number;
+    span: number;
+    child: LayoutSection | null;
+    emptyNode: LayoutSection | null;
+    isEmpty: boolean;
+  }[];
   cumulativeSpans: number[];
   ALIGN_MAP: Record<string, string>;
-}> = ({ section, depth, colCount, gapValue, alignX, alignY, colSpans, totalSpan, gridTemplate, cells, cumulativeSpans, ALIGN_MAP }) => {
-
+}> = ({
+  section,
+  depth,
+  colCount,
+  gapValue,
+  alignX,
+  alignY,
+  colSpans,
+  totalSpan,
+  gridTemplate,
+  cells,
+  cumulativeSpans,
+  ALIGN_MAP,
+}) => {
   // ── Merge: two adjacent empty cells → one with combined span ─────────
   const handleMerge = useCallback(
     (leftIndex: number) => {
@@ -252,7 +228,7 @@ const _ColumnsEditGrid: React.FC<{
           {cells.map(({ index: i, child, isEmpty, emptyNode, span }) => {
             if (isEmpty) {
               // Use EmptySlotBlock for _empty nodes (new standard)
-              if (emptyNode) {
+              if (emptyNode && span === 1) {
                 return (
                   <div key={emptyNode.id} style={{ width: '100%', height: '100%', minHeight: 48 }}>
                     <EmptySlotBlock section={emptyNode} variant="col" />
@@ -261,17 +237,10 @@ const _ColumnsEditGrid: React.FC<{
               }
               // Fallback: ColCellDropZone for null children (legacy / after merge/split)
               return (
-                <ColCellDropZone
-                  key={`cell-empty-${i}`}
-                  columnsId={section.id}
-                  cellIndex={i}
-                  span={span}
-                />
+                <ColCellDropZone key={`cell-empty-${i}`} columnsId={section.id} cellIndex={i} span={span} />
               );
             }
-            return (
-              <ColCellSortable key={child!.id} child={child!} depth={depth} />
-            );
+            return <ColCellSortable key={child!.id} child={child!} depth={depth} />;
           })}
         </div>
 
@@ -285,7 +254,10 @@ const _ColumnsEditGrid: React.FC<{
               <button
                 key={`merge-${i}`}
                 data-editor-chrome
-                onClick={(e) => { e.stopPropagation(); handleMerge(i); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleMerge(i);
+                }}
                 title={`Merge columns (${colSpans[i]}fr + ${colSpans[i + 1]}fr = ${colSpans[i] + colSpans[i + 1]}fr)`}
                 style={{
                   position: 'absolute',
@@ -307,13 +279,11 @@ const _ColumnsEditGrid: React.FC<{
                 <Merge size={11} />
               </button>
             );
-          })
-        }
+          })}
       </div>
     </SortableContext>
   );
 };
-
 
 // ─── ColCellSortable ──────────────────────────────────────────────────────────
 /**
@@ -324,8 +294,9 @@ const ColCellSortable: React.FC<{
   child: LayoutSection;
   depth: number;
 }> = ({ child, depth }) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: child.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: child.id,
+  });
 
   return (
     <div
@@ -373,9 +344,7 @@ export const EmptySlotBlock: React.FC<{
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    window.dispatchEvent(
-      new CustomEvent('cms:fillEmptySlot', { detail: { slotId: section.id } }),
-    );
+    window.dispatchEvent(new CustomEvent('cms:fillEmptySlot', { detail: { slotId: section.id } }));
   };
 
   // Variant-based sizing
@@ -384,11 +353,11 @@ export const EmptySlotBlock: React.FC<{
 
   const sizeStyle: React.CSSProperties = isCompact
     ? {
-      minWidth: isHorizontalCompact ? 48 : '100%',
-      minHeight: isHorizontalCompact ? '100%' : 48,
-      width: isHorizontalCompact ? 48 : '100%',
-      flexShrink: 0,
-    }
+        minWidth: isHorizontalCompact ? 48 : '100%',
+        minHeight: isHorizontalCompact ? '100%' : 48,
+        width: isHorizontalCompact ? 48 : '100%',
+        flexShrink: 0,
+      }
     : { width: '100%', height: '100%', flexGrow: 1, minHeight: 40 };
 
   const baseClass = [
@@ -412,7 +381,10 @@ export const EmptySlotBlock: React.FC<{
           <span className="text-[10px] font-medium">Drop here</span>
         ) : (
           <>
-            <Plus size={isCompact ? 14 : 13} className="opacity-40 group-hover:opacity-100 transition-opacity" />
+            <Plus
+              size={isCompact ? 14 : 13}
+              className="opacity-40 group-hover:opacity-100 transition-opacity"
+            />
             {!isCompact && (
               <span className="text-[10px] font-medium opacity-0 group-hover:opacity-100 transition-opacity">
                 Add block
@@ -426,7 +398,10 @@ export const EmptySlotBlock: React.FC<{
       {!isCompact && (
         <button
           data-editor-chrome
-          onClick={(e) => { e.stopPropagation(); onRemoveSection(section.id); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemoveSection(section.id);
+          }}
           className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded opacity-0 group-hover:opacity-100 text-slate-600 hover:text-rose-400 hover:bg-rose-500/10 transition-all"
           title="Remove empty slot"
         >
@@ -436,7 +411,6 @@ export const EmptySlotBlock: React.FC<{
     </div>
   );
 };
-
 
 // ─── Container Drop Zone ──────────────────────────────────────────────────────
 /**
@@ -457,10 +431,11 @@ const ContainerDropZone: React.FC<{
   return (
     <div
       ref={setNodeRef}
-      className={`relative w-full transition-all duration-150 ${isOver && hasEmptySlot
+      className={`relative w-full transition-all duration-150 ${
+        isOver && hasEmptySlot
           ? 'bg-white/5 ring-1 ring-inset ring-[var(--color-border-hover)] rounded-lg'
           : ''
-        }`}
+      }`}
       style={{ minHeight: hasChildren ? undefined : 48 }}
     >
       <SortableContext
@@ -504,10 +479,16 @@ const InlineFieldPicker: React.FC<{
       if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) onClose();
     };
     const t = setTimeout(() => document.addEventListener('mousedown', handler), 50);
-    return () => { clearTimeout(t); document.removeEventListener('mousedown', handler); };
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('mousedown', handler);
+    };
   }, [onClose]);
 
-  const confirm = () => { onConfirm(val); onClose(); };
+  const confirm = () => {
+    onConfirm(val);
+    onClose();
+  };
 
   return (
     <div
@@ -544,7 +525,14 @@ const InlineFieldPicker: React.FC<{
         />
         {schema.type === 'image' && val && (
           <div className="h-20 rounded-lg overflow-hidden bg-white/5 border border-white/10">
-            <img src={val} alt="" className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+            <img
+              src={val}
+              alt=""
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+              }}
+            />
           </div>
         )}
         <button
@@ -583,7 +571,9 @@ function activateContentEditable(
     const sel = window.getSelection();
     sel?.removeAllRanges();
     sel?.addRange(range);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 
   let committed = false;
 
@@ -629,30 +619,33 @@ interface SectionRendererProps {
   isChild?: boolean;
   /** When true: render in production mode (no sortable, no editor chrome).
    *  Used by DragOverlay to clone the block without interactive features. */
-  isOverlay?: boolean;
   depth?: number;
   /** The parent layout type — used to pick the correct EmptySlotBlock variant */
   parentType?: string;
 }
 
-export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, isOverlay = false, depth = 0, parentType }) => {
-  const {
-    isEditorMode,
-    previewMode,
-    pointerMode,
-    selectedSectionIds,
-    onSectionSelect,
-    onFieldSelect,
-    onPropsChange,
-  } = useEditorContext();
-
-  // Overlay: render as pure production (no chrome, no sortable)
-  const effectiveEditorMode = isOverlay ? false : isEditorMode;
-  const effectivePreviewMode = isOverlay ? true : previewMode;
-
+export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, depth = 0, parentType }) => {
+  if (section.type === '_colpad') return null;
+  if (section.type === '_column') {
+    return (
+      <>
+        {section.children?.map(
+          (child) =>
+            child && (
+              <SectionRenderer
+                key={child.id}
+                section={child}
+                isChild
+                depth={depth + 1}
+                parentType={parentType}
+              />
+            ),
+        )}
+      </>
+    );
+  }
   // ── Empty slot: special rendering ─────────────────────────────────────────
   if (section.type === EMPTY_SLOT_TYPE) {
-    if (!effectiveEditorMode || effectivePreviewMode) return null;
     // Map parent type to EmptySlotBlock variant
     let variant: EmptySlotVariant = 'full';
     if (parentType === 'columns') variant = 'col';
@@ -663,34 +656,37 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, isOve
 
   // ── Columns block: special grid renderer — no _column wrappers ────────────
   if (section.type === 'columns') {
-    if (!effectiveEditorMode || effectivePreviewMode) {
-      return <ColumnsGridRenderer section={section} depth={depth} />;
-    }
     return <ColumnsEditorWrapper section={section} depth={depth} />;
   }
 
   // ── Rows block: special grid renderer ────────────
   if (section.type === 'rows') {
-    if (!effectiveEditorMode || effectivePreviewMode) {
-      return <RowsGridRenderer section={section} depth={depth} />;
-    }
     return <RowsEditorWrapper section={section} depth={depth} />;
   }
 
   // ── Flex block: flexbox renderer ────────────
   if (section.type === 'flex') {
-    if (!effectiveEditorMode || effectivePreviewMode) {
-      return <FlexGridRenderer section={section} depth={depth} />;
-    }
     return <FlexEditorWrapper section={section} depth={depth} />;
   }
 
+  return <EditableBlock section={section} depth={depth} />;
+};
+
+function EditableBlock({ section, depth }: { section: LayoutSection; depth: number }) {
+  const {
+    isEditorMode,
+    previewMode,
+    pointerMode,
+    selectedSectionIds,
+    onSectionSelect,
+    onFieldSelect,
+    onPropsChange,
+  } = useEditorContext();
   const Component = componentRegistry.resolve(section.type);
   const entry = componentRegistry.getEntry(section.type);
-  const isSelected = effectiveEditorMode && !effectivePreviewMode && selectedSectionIds.includes(section.id);
+  const isSelected = isEditorMode && !previewMode && selectedSectionIds.includes(section.id);
   const isContainer = entry?.isContainer ?? false;
   const passChildrenDirect = entry?.passChildrenDirect ?? false;
-
 
   // ── Refs ─────────────────────────────────────────────────────────────────
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -711,9 +707,8 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, isOve
   // ── Sortable ──────────────────────────────────────────────────────────────
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: section.id,
-    disabled: !effectiveEditorMode || effectivePreviewMode || pointerMode === 'select',
+    disabled: !isEditorMode || previewMode || pointerMode === 'select',
   });
-
 
   // ── Stable callback ───────────────────────────────────────────────────────
   const handleFieldChange = useCallback((fieldKey: string, newValue: unknown) => {
@@ -729,7 +724,10 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, isOve
       `[data-cms-field="${pendingEditField}"]`,
     ) as HTMLElement | null;
 
-    if (!el) { setPendingEditField(null); return; }
+    if (!el) {
+      setPendingEditField(null);
+      return;
+    }
 
     const schema = entry?.schema?.[pendingEditField];
     if (!schema || (schema.type !== 'string' && schema.type !== 'textarea')) {
@@ -761,51 +759,37 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, isOve
   const renderedChildren =
     (section.children?.length ?? 0) > 0 ? (
       <>
-        {section.children!.map((child) => (
-          <SectionRenderer
-            key={child.id}
-            section={child}
-            isRoot={false}
-            isChild={true}
-            depth={depth + 1}
-            parentType={section.type}
-          />
-        ))}
+        {section.children!.map(
+          (child) =>
+            child && (
+              <SectionRenderer
+                key={child.id}
+                section={child}
+                isRoot={false}
+                isChild={true}
+                depth={depth + 1}
+                parentType={section.type}
+              />
+            ),
+        )}
       </>
     ) : null;
 
   // ── How children are passed to the component ─────────────────────────────
   let childrenForComponent: React.ReactNode;
-  if (!effectiveEditorMode || !isContainer) {
+  if (!isEditorMode || !isContainer) {
     childrenForComponent = renderedChildren;
   } else if (passChildrenDirect) {
-
     childrenForComponent = (
-      <SortableContext items={(section.children ?? []).map((c) => c.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext
+        items={(section.children ?? []).map((c) => c.id)}
+        strategy={verticalListSortingStrategy}
+      >
         {renderedChildren}
       </SortableContext>
     );
   } else {
-    childrenForComponent = (
-      <ContainerDropZone
-        section={section}
-        renderedChildren={renderedChildren}
-      />
-    );
-  }
-
-  // ── Preview / Production render (no editor chrome) ───────────────────────
-  if (!effectiveEditorMode || effectivePreviewMode) {
-    return (
-      <div
-        id={section.name || section.id}
-        style={{ width: '100%', height: '100%', minWidth: 0 }}
-      >
-        <Component {...(section.props as Record<string, unknown>)} sectionId={section.name || section.id}>
-          {renderedChildren}
-        </Component>
-      </div>
-    );
+    childrenForComponent = <ContainerDropZone section={section} renderedChildren={renderedChildren} />;
   }
 
   // ── Editor mode ──────────────────────────────────────────────────────────
@@ -851,7 +835,6 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, isOve
     setFieldPicker(null);
   };
 
-
   const dragStyle = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -878,22 +861,36 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, isOve
     >
       {/* ── Selection ring ────────────────────────────────────────────── */}
       <div
-        className={`absolute inset-0 pointer-events-none rounded-sm transition-all duration-100 ${isSelected ? 'ring-2 ring-inset ring-[var(--color-text)] z-20' : ''
-          }`}
+        className={`absolute inset-0 pointer-events-none rounded-sm transition-all duration-100 ${
+          isSelected ? 'ring-2 ring-inset ring-[var(--color-text)] z-20' : ''
+        }`}
       />
 
       {/* ── Hover ring ─────────────────────────────────────────────────── */}
       {!isSelected && (
         <div
           className="cms-hover-ring absolute inset-0 pointer-events-none rounded-sm z-10"
-          style={{ boxShadow: 'inset 0 0 0 1px rgba(129,140,248,0.35)', opacity: 0, transition: 'opacity 0.1s' }}
+          style={{
+            boxShadow: 'inset 0 0 0 1px rgba(129,140,248,0.35)',
+            opacity: 0,
+            transition: 'opacity 0.1s',
+          }}
         />
       )}
 
       {/* ── The actual component ─────────────────────────────────────── */}
-      <Component {...(section.props as Record<string, unknown>)} sectionId={section.id}>
-        {childrenForComponent}
-      </Component>
+      {section.type === 'image' ? (
+        <EditableImage {...section.props} sectionId={section.id} />
+      ) : (
+        <Component
+          {...section.props}
+          sectionId={section.id}
+          isEditing
+          onTableChange={(tableData: unknown) => onPropsChange(section.id, { tableData })}
+        >
+          {childrenForComponent}
+        </Component>
+      )}
 
       {/* ── Inline field picker ──────────────────────────────────────── */}
       {fieldPicker && entry?.schema?.[fieldPicker.fieldKey] && (
@@ -907,7 +904,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, isOve
       )}
     </div>
   );
-};
+}
 
 // ─── ColumnsEditorWrapper ─────────────────────────────────────────────────────
 /**
@@ -926,13 +923,7 @@ const ColumnsEditorWrapper: React.FC<{
   section: LayoutSection;
   depth: number;
 }> = ({ section, depth }) => {
-  const {
-    isEditorMode,
-    previewMode,
-    pointerMode,
-    selectedSectionIds,
-    onSectionSelect,
-  } = useEditorContext();
+  const { isEditorMode, previewMode, pointerMode, selectedSectionIds, onSectionSelect } = useEditorContext();
 
   const isSelected = isEditorMode && !previewMode && selectedSectionIds.includes(section.id);
 
@@ -957,21 +948,30 @@ const ColumnsEditorWrapper: React.FC<{
       id={section.name || section.id}
       style={dragStyle}
       {...(isEditorMode && !previewMode && pointerMode !== 'select' ? { ...attributes, ...listeners } : {})}
-      className={`relative cms-block select-none touch-none${isDragging ? ' shadow-2xl shadow-black/20' : ''
-        }${isSelected ? ' z-10' : ''}`}
-      onClick={(e) => { e.stopPropagation(); onSectionSelect(section.id, pointerMode === 'select' || e.shiftKey || e.ctrlKey || e.metaKey); }}
+      className={`relative cms-block select-none touch-none${
+        isDragging ? ' shadow-2xl shadow-black/20' : ''
+      }${isSelected ? ' z-10' : ''}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSectionSelect(section.id, pointerMode === 'select' || e.shiftKey || e.ctrlKey || e.metaKey);
+      }}
     >
       {/* Selection ring */}
       <div
-        className={`absolute inset-0 pointer-events-none rounded-sm transition-all duration-100 ${isSelected ? 'ring-2 ring-inset ring-[var(--color-text)] z-20' : ''
-          }`}
+        className={`absolute inset-0 pointer-events-none rounded-sm transition-all duration-100 ${
+          isSelected ? 'ring-2 ring-inset ring-[var(--color-text)] z-20' : ''
+        }`}
       />
 
       {/* Hover ring */}
       {!isSelected && (
         <div
           className="cms-hover-ring absolute inset-0 pointer-events-none rounded-sm z-10"
-          style={{ boxShadow: 'inset 0 0 0 1px rgba(129,140,248,0.35)', opacity: 0, transition: 'opacity 0.1s' }}
+          style={{
+            boxShadow: 'inset 0 0 0 1px rgba(129,140,248,0.35)',
+            opacity: 0,
+            transition: 'opacity 0.1s',
+          }}
         />
       )}
 
@@ -980,5 +980,3 @@ const ColumnsEditorWrapper: React.FC<{
     </div>
   );
 };
-
-

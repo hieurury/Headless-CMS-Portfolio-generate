@@ -1,3 +1,4 @@
+import { blockCatalog, blockTypes } from '../../src/blocks/catalog';
 import { projectSourceTests } from './project-sources';
 import { ProjectsModule } from '../../src/projects/projects.module';
 import { collectionSchemaTests } from './collections-m2';
@@ -234,6 +235,39 @@ describe('M0 legacy contracts', () => {
       expect.arrayContaining(pages.map((page) => page.body._id)),
     );
     expect(updated?.pages).toHaveLength(links.length + 2);
+  });
+
+  it('M4: preserves old IDs, nested slots and all block types across save, reopen and public reads', async () => {
+    const path = site + '/pages/' + home;
+    const original = (
+      await http.get(path).set('Authorization', owner).expect(200)
+    ).body.layout;
+    expect(original).toEqual(layout);
+    const sections = blockTypes.map((type) => ({
+      id: 'saved-' + type,
+      type,
+      props: blockCatalog[type].defaultProps,
+      children:
+        type === 'columns'
+          ? [
+              { id: '_empty-1', type: '_empty', props: {}, children: [] },
+              ...original.sections,
+            ]
+          : [],
+    }));
+    const edited = { sections };
+    await http
+      .patch(path)
+      .set('Authorization', owner)
+      .send({ layout: edited })
+      .expect(200);
+    const reopened = await http
+      .get(api + '/projects/' + portfolio + '/pages/' + home)
+      .set('Authorization', owner)
+      .expect(200);
+    expect(reopened.body.layout).toEqual(edited);
+    const live = await http.get(hub + '/portfolio/home').expect(200);
+    expect(live.body.page.layout).toEqual(edited);
   });
 
   it('keeps physical names and indexed keys, including compound key order', async () => {

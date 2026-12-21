@@ -16,7 +16,7 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 | Sửa Collection và Entry | [content](../src/content), [bảng ánh xạ M1](M1_COLLECTIONS.md) | [client](../client/src/features/collections), [kiểm tra HTTP](../test/m0/legacy.e2e-spec.ts) |
 | Sửa nội dung động | [posttype](../src/posttype), [posts](../src/posts) | [postStore.ts](../client/src/features/posts/postStore.ts), [post.service.ts](../client/src/features/posts/post.service.ts) |
 | Kiểm tra trang công khai hoặc SEO | [public.controller.ts](../src/public/public.controller.ts), [public.service.ts](../src/public/public.service.ts) | [Trang public](../client/src/pages/public), [renderer](../client/src/core/renderer) |
-| Thay đổi layout hoặc AI | [components](../src/components), [ai](../src/ai) | [registry](../client/src/core/registry), [kiểu layout](../client/src/core/types/layout.types.ts) |
+| Thay đổi layout hoặc AI | [danh mục chung](../src/blocks/catalog.ts), [components](../src/components), [ai](../src/ai) | [M4](M4_BLOCKS_EDITOR.md), [registry](../client/src/core/registry), [kiểu layout](../client/src/core/types/layout.types.ts) |
 | Làm việc với media | [upload](../src/upload) | Các lệnh upload trong [client](../client/src/features/media) và nơi dùng URL, publicId |
 
 ## Mô hình dữ liệu hiện tại sau Phase 12

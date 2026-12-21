@@ -19,7 +19,6 @@ import { EditPostPage } from '../pages/dashboard/EditPostPage';
 import { MediaGalleryPage } from '../pages/dashboard/MediaGalleryPage';
 import { PortfolioPreviewPage } from '../pages/renderer/PortfolioPreviewPage';
 import { PostPreviewPage } from '../pages/renderer/PostPreviewPage';
-import { PageEditorPage } from '../pages/editor/PageEditorPage';
 import { PublicPortfolioPage } from '../pages/public/PublicPortfolioPage';
 import { PublicPortfolioHubPage } from '../pages/public/PublicPortfolioHubPage';
 
@@ -110,7 +109,7 @@ const router = createBrowserRouter([
       },
       {
         path: '/:username/dashboard/portfolios/:portfolioId/pages/:pageId/edit',
-        element: <PageEditorPage />,
+        lazy: async () => ({ Component: (await import('../pages/editor/PageEditorPage')).PageEditorPage }),
       },
       {
         path: '/:username/dashboard/portfolios/:portfolioId/posts/new',

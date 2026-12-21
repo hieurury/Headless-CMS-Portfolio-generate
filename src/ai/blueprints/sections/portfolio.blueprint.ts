@@ -28,7 +28,7 @@ export const portfolioBlueprint: SectionBlueprint = {
         Phù hợp nhất cho developer, designer, photographer.`,
       keyCharacteristics: [
         'container(section wrapper) → rows(2): heading section + columns(3, gap:lg)',
-        'Mỗi card: container(style:card hoặc glass, borderRadius:xl, padding:1.5rem)',
+        'Mỗi card: container(style:card hoặc glass, borderRadius:lg, padding:1.5rem)',
         'Bên trong card: rows → image(16/9) → heading(h3) → description(sm) → flex badges',
         'Cân nhắc giảm xuống columns(2) nếu content card nhiều chữ',
       ],

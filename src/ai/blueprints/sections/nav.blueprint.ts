@@ -24,7 +24,7 @@ export const navBlueprint: SectionBlueprint = {
       keyCharacteristics: [
         'columns(2) bên trong nav-bar-wrapper',
         'Cột trái: heading nhỏ (logo/tên, size:lg hoặc xl)',
-        'Cột phải: flex(row, justify:end, gap:lg) chứa links + 1 button (size:sm, variant:primary)',
+        'Cột phải: flex(row, justify:end, gap:lg) chứa links + 1 button (size:sm, variant:solid)',
         'alignX:right cho cột phải',
       ],
     },
