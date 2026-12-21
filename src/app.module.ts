@@ -27,7 +27,7 @@ import { PostsModule } from './posts/posts.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        uri: configService.get<string>('mongodbUri'),
+        uri: configService.getOrThrow<string>('mongodbUri'),
       }),
     }),
 

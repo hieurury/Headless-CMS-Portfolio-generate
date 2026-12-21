@@ -1,5 +1,5 @@
-import api from './api';
-import type { Page, PageLayout } from '../core/types/layout.types';
+import api from '../../services/api';
+import type { Page, PageLayout } from '../../core/types/layout.types';
 
 export const pageService = {
   getAll: async (portfolioId: string): Promise<Page[]> => {

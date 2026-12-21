@@ -1,10 +1,10 @@
-import api from './api';
+import api from '../../services/api';
 import type {
   AuthResponse,
   RegisterResponse,
   UnverifiedLoginResponse,
   User,
-} from '../core/types/layout.types';
+} from '../../core/types/layout.types';
 
 export const authService = {
   // ─── Registration flow ──────────────────────────────────────────────────────

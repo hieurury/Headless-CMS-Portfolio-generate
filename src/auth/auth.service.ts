@@ -40,15 +40,15 @@ export class AuthService {
 
   private signAccessToken(payload: JwtPayload): string {
     return this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('jwt.accessSecret'),
-      expiresIn: (this.configService.get<string>('jwt.accessExpiresIn') ?? '15m') as any,
+      secret: this.configService.getOrThrow<string>('jwt.accessSecret'),
+      expiresIn: (this.configService.getOrThrow<string>('jwt.accessExpiresIn')) as any,
     });
   }
 
   private signRefreshToken(payload: JwtPayload): string {
     return this.jwtService.sign(payload, {
-      secret: this.configService.get<string>('jwt.refreshSecret'),
-      expiresIn: (this.configService.get<string>('jwt.refreshExpiresIn') ?? '7d') as any,
+      secret: this.configService.getOrThrow<string>('jwt.refreshSecret'),
+      expiresIn: (this.configService.getOrThrow<string>('jwt.refreshExpiresIn')) as any,
     });
   }
 
@@ -137,11 +137,7 @@ export class AuthService {
     const expires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
     await this.accountsService.setVerificationCode(accountId, codeHash, expires);
 
-    this.logger.log(`Generated verification OTP [${otp}] for ${email}`);
-
-    this.mailService.sendOtpEmail(email, username, otp, 'verify-email').catch((err) => {
-      this.logger.error(`Failed to send verification OTP to ${email}: ${err?.message ?? err}`);
-    });
+    await this.mailService.sendOtpEmail(email, username, otp, 'verify-email');
   }
 
   // ─── Verify Email OTP ────────────────────────────────────────────────────────
@@ -255,11 +251,7 @@ export class AuthService {
       expires,
     );
 
-    this.logger.log(`Generated reset-password OTP [${otp}] for ${account.email}`);
-
-    this.mailService.sendOtpEmail(account.email, account.username, otp, 'reset-password').catch((err) => {
-      this.logger.error(`Failed to send reset-password OTP to ${account.email}: ${err?.message ?? err}`);
-    });
+    await this.mailService.sendOtpEmail(account.email, account.username, otp, 'reset-password');
   }
 
   // ─── Verify Reset OTP ────────────────────────────────────────────────────────
@@ -286,7 +278,7 @@ export class AuthService {
     const resetToken = this.jwtService.sign(
       { sub: (account._id as unknown as string).toString(), purpose: 'reset-password' },
       {
-        secret: this.configService.get<string>('jwt.refreshSecret'),
+        secret: this.configService.getOrThrow<string>('jwt.refreshSecret'),
         expiresIn: '15m' as any,
       },
     );
@@ -309,7 +301,7 @@ export class AuthService {
     let payload: { sub: string; purpose: string };
     try {
       payload = this.jwtService.verify(resetToken, {
-        secret: this.configService.get<string>('jwt.refreshSecret'),
+        secret: this.configService.getOrThrow<string>('jwt.refreshSecret'),
       });
     } catch {
       throw new BadRequestException('Invalid or expired reset token');
@@ -323,10 +315,7 @@ export class AuthService {
     if (!account) throw new BadRequestException('Account not found');
 
     const hashed = await bcrypt.hash(newPassword, 12);
-    account.password = hashed;
-    account.resetPasswordCode = undefined;
-    account.resetPasswordCodeExpires = undefined;
-    await account.save();
+    await this.accountsService.savePasswordReset(account, hashed);
 
     const { accessToken, refreshToken } = await this.issueTokens(account);
     return { accessToken, refreshToken, account };
@@ -401,12 +390,10 @@ export class AuthService {
       'Tài chính & Đầu tư',
     ];
 
-    try {
-      const dbInterests = await this.accountsService.getDistinctInterests();
-      const allSet = new Set([...defaultCategories, ...(dbInterests || [])]);
-      return Array.from(allSet).filter((c) => Boolean(c && typeof c === 'string' && c.trim().length > 0));
-    } catch {
-      return defaultCategories;
-    }
+    const dbInterests = await this.accountsService.getDistinctInterests();
+    const allSet = new Set([...defaultCategories, ...dbInterests]);
+    return Array.from(allSet).filter(
+      (category) => typeof category === 'string' && category.trim().length > 0,
+    );
   }
 }

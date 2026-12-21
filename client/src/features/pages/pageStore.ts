@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { Page, PageLayout } from '../core/types/layout.types';
-import { pageService } from '../services/page.service';
+import type { Page, PageLayout } from '../../core/types/layout.types';
+import { pageService } from './page.service';
 
 interface PageState {
   pages: Page[];

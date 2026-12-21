@@ -1,5 +1,9 @@
 import axios, { type AxiosRequestConfig } from 'axios';
 
+if (!import.meta.env.VITE_API_URL?.trim()) {
+  throw new Error('Missing VITE_API_URL');
+}
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   headers: { 'Content-Type': 'application/json' },

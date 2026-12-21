@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore } from '../../features/auth/authStore';
 import { User as UserIcon, LogOut, ChevronDown } from 'lucide-react';
 
 export const UserNavMenu: React.FC = () => {

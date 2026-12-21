@@ -1,5 +1,5 @@
-import api from './api';
-import type { MediaItem } from '../core/types/media.types';
+import api from '../../services/api';
+import type { MediaItem } from '../../core/types/media.types';
 
 export const mediaService = {
   /** Upload an image file to the server. Optional folder name. */

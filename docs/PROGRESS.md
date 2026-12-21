@@ -1,6 +1,36 @@
 # Tiến độ refactor
 
-**Đã triển khai đến Phase 2 · Portfolios. Bước tiếp theo là Phase 3 · Pages.**
+**Đã triển khai Phase 1–12 trên nhánh `codex/refactor-posttype-post`.** M0 là mốc lịch sử trên dữ liệu mẫu. M1–M7 còn ở [kế hoạch phát triển](DEVELOPMENT_PLAN.md). Code hiện vẫn dùng Posttype, Post và Portfolio. Chưa có migration, thay đổi quyền chia sẻ, merge hoặc deploy.
+
+## Tiếp tục ở đâu
+
+1. Rà [TD-01 và TD-14](TECHNICAL_DEBT.md) về quyền quản trị Post và dữ liệu trả ra công khai. Tách từng thay đổi quyền thành đợt riêng.
+2. Thực hiện M1 theo [kế hoạch](DEVELOPMENT_PLAN.md). Giữ Collection độc lập với Project như [kiến trúc đích](ARCHITECTURE.md#mo-hinh-dich). Không tự gán bài cho website đầu tiên.
+3. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
+
+## Nhật ký công việc
+
+| Tệp | Kết quả |
+| --- | --- |
+| [task-1](../task/task-1.md) | Phase 1–2 và kiểm kê M0 |
+| [task-2](../task/task-2.md) | Phase 3 · PagesRepository và PublishedPages |
+| [task-3](../task/task-3.md) | Phase 4 · Public, Explore, sitemap và metadata |
+| [task-4](../task/task-4.md) | Phase 5 · Client PostType, Post, form và upload |
+| [task-5](../task/task-5.md) | Phase 6 · Điều phối AI, context, prompt và diff |
+| [task-6](../task/task-6.md) | Phase 7 · Tài khoản, hồ sơ và Auth |
+| [task-7](../task/task-7.md) | Phase 8 · Registry và Components |
+| [task-8](../task/task-8.md) | Phase 9 · Media và Cloudinary |
+| [task-9](../task/task-9.md) | Phase 10 · Client theo feature, editor và renderer |
+| [task-10](../task/task-10.md) | Phase 11 · Cấu hình và type |
+| [task-11](../task/task-11.md) | Cấu hình thật, Docker và thay đổi cách xử lý lỗi theo yêu cầu mới |
+| [task-12](../task/task-12.md) | Phase 12 · Đối chiếu hành vi và technical debt |
+| [task-13](../task/task-13.md) | Thứ tự phát triển tiếp theo |
+
+## Kiểm tra sau refactor
+
+- Xem [task 11](../task/task-11.md) về kết nối thật. Không gửi email, tạo nội dung AI, upload hoặc xóa media thật trong lượt kiểm tra kết nối.
+- Xem [task 12](../task/task-12.md) về TypeScript, build và kiểm tra hàm AI. Chưa kiểm tra bằng trình duyệt hoặc chạy toàn bộ luồng nghiệp vụ trên dữ liệu thật.
+- [Kế hoạch gốc](REFACTOR_PLAN.md) giữ tiêu chí cũ để đối chiếu. Yêu cầu bổ sung về lỗi tích hợp và biến môi trường có hiệu lực sau Phase 11. Khi đọc nhật ký các phase trước, áp dụng quyết định mới nhất ở task 11.
 
 Nhánh bàn giao là `codex/refactor-posttype-post` trong `hieurury/Headless-CMS-Portfolio-generate`. Các mã dưới đây là mốc code. Khi tiếp tục trên fork hoặc sau khi squash, đối chiếu file và nội dung thay đổi nếu SHA khác.
 
@@ -12,20 +42,20 @@ Nhánh bàn giao là `codex/refactor-posttype-post` trong `hieurury/Headless-CMS
 | 2a | `9bcb0af` | Tách [PortfoliosRepository](../src/portfolios/portfolios.repository.ts), thống nhất kiểm tra slug, giữ phân quyền riêng cho quản trị và Pages. Chuyển cập nhật tham chiếu Page về Portfolios. |
 | 2b | `3ecc229` | Thêm [PublishedPortfolios](../src/portfolios/published-portfolios.ts), dùng chung tra cứu portfolio ở ba route public và giới hạn dữ liệu hồ sơ, sitemap theo nhu cầu đọc. |
 
-## Quyết định Phase 2
+## Quyết định tại thời điểm Phase 2
 
 - Giữ default danh mục ở `PortfoliosService.create`. Chưa cần tệp quy tắc ghi riêng chỉ cho một biểu thức.
 - Đưa phần giao tiếp giữa Pages và Portfolios vào Phase 2 để bỏ quyền ghi trực tiếp PortfolioModel từ Pages. `PagesService` vẫn quản lý truy vấn Page.
 - Giữ hai lệnh aggregate của Explore ở Public cho Phase 4. Các truy vấn portfolio công khai còn lại đã đi qua `PublishedPortfolios`.
 - Giữ quyền truy cập, DB schema, route, cấu trúc client và thứ tự ghi hiện tại. Xem [bảng hành vi](ARCHITECTURE.md) trước khi thay đổi.
 
-## Bàn giao Phase 3
-
-1. Kiểm tra nhánh đã có `requireForPages`, `PublishedPortfolios` và hai mốc code Phase 2.
-2. Đọc [kế hoạch Phase 3](REFACTOR_PLAN.md) cùng [PagesService](../src/pages/pages.service.ts) và [PublicService](../src/public/public.service.ts).
-3. Tách PagesRepository, sau đó PublishedPages. Giữ nguyên giới hạn truy cập theo portfolio và dùng lại hai thao tác thêm, gỡ tham chiếu của Phase 2.
-4. Đối chiếu navigation, trang gốc, layout, sitemap, thứ tự và lỗi. Xem [TD-13](TECHNICAL_DEBT.md) nếu cần thay đổi thứ tự ghi.
-
-## Mức xác minh
+## Phạm vi xác minh ở các mốc trước
 
 Phase 1 và 2 mới được rà qua mã nguồn, đối chiếu diff, nơi gọi và đăng ký provider. Chưa chạy build, kiểm thử, MongoDB, ứng dụng hoặc dịch vụ AI trong hai đợt này. Chưa xác minh hành vi runtime. Không có migration hay thay đổi cấu hình môi trường trong các commit trên.
+
+### M0 · Hành vi cũ trên dữ liệu mẫu
+
+- [Kiểm kê](M0_BASELINE.md) bao gồm tám model, collection vật lý, index, field, tham chiếu, route và layout. [Fixture](../test/m0/legacy-fixture.ts) có hai tài khoản, một chủ có hai website.
+- [Kiểm thử hồi quy](../test/m0/legacy.e2e-spec.ts) dùng MongoDB tạm, JWT thử nghiệm và cùng cấu hình HTTP với ứng dụng. Khai báo tường minh kiểu chuỗi của Post.status để Nest đọc được enum khi Jest nạp schema. Giữ nguyên giá trị enum và mặc định.
+- `npm run test:m0` đạt 15/15, gồm 10 ca tương thích và 5 ca ghi nhận hành vi cần xử lý riêng. Kiểm tra TypeScript không phát sinh file cho bộ M0 cũng đạt. Mongoose cảnh báo tùy chọn `new` trong cập nhật Post.
+- Chưa chạy toàn bộ test, build, frontend hay AI. Chưa đọc dữ liệu thật, chuyển dữ liệu, gán Project, sửa quyền hoặc đổi hợp đồng. Trước migration cần đối chiếu collection và index trên bản sao được cấp quyền.

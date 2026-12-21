@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { mediaService } from '../services/media.service';
-import type { MediaItem } from '../core/types/media.types';
+import { mediaService } from './media.service';
+import type { MediaItem } from '../../core/types/media.types';
 
 interface MediaState {
   items: MediaItem[];

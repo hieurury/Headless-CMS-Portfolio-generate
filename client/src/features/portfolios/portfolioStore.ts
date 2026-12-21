@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { Portfolio } from '../core/types/layout.types';
-import { portfolioService } from '../services/portfolio.service';
+import type { Portfolio } from '../../core/types/layout.types';
+import { portfolioService } from './portfolio.service';
 
 interface PortfolioState {
   portfolios: Portfolio[];

@@ -1,3 +1,5 @@
+import { ComponentsRepository } from './components.repository';
+import { ComponentRegistrySync } from './component-registry-sync';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import {
@@ -14,7 +16,7 @@ import { ComponentsController } from './components.controller';
     ]),
   ],
   controllers: [ComponentsController],
-  providers: [ComponentsService],
+  providers: [ComponentsService, ComponentsRepository, ComponentRegistrySync],
   exports: [ComponentsService],
 })
 export class ComponentsModule {}

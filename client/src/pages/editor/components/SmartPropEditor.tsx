@@ -20,7 +20,7 @@ import { ImageUploadField } from '../../../components/editor/ImageUploadField';
 import { LinkPickerField } from '../../../components/editor/LinkPickerField';
 import { localizeSchema } from '../../../core/utils/schemaTranslator';
 import { useUIStore } from '../../../store/uiStore';
-import { usePageStore } from '../../../store/pageStore';
+import { usePageStore } from '../../../features/pages/pageStore';
 import { t } from '../../../i18n';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

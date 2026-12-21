@@ -1,3 +1,4 @@
+import { geminiModel } from '../../../config/gemini';
 import { BaseAgent, ChatMessage } from '../base.agent';
 import { layoutSystemPrompt } from './system-prompt';
 import { agentRegistry } from '../registry/agent.registry';
@@ -18,20 +19,28 @@ export class LayoutArchitectAgent extends BaseAgent {
   readonly role = 'Chuyên gia thiết kế Layout Portfolio';
   readonly description =
     'Tạo hoặc chỉnh sửa cấu trúc cây JSON gồm 12 khối block UI (nav-bar-wrapper, container, columns, rows, flex, heading, description, button, link, icon, image, badge). Dùng khi cần tạo layout mới hoàn toàn hoặc sửa cấu trúc block (thêm/xoá section, đổi layout columns sang rows, v.v.)';
-  readonly model = process.env.LAYOUT_GEMINI_MODEL || process.env.SUB_GEMINI_MODEL || 'gemini-3.1-flash-lite';
+  get model() {
+    return geminiModel();
+  }
   readonly systemPrompt = layoutSystemPrompt;
 
   get tools(): any[] {
     return []; // Không cần tool ngoài — chỉ dùng LLM thuần
   }
 
-  override async run(prompt: string, history: ChatMessage[] = []): Promise<any> {
-    const model = this.getModelInstance().withStructuredOutput(RootLayoutSchema);
+  override async run(
+    prompt: string,
+    history: ChatMessage[] = [],
+  ): Promise<any> {
+    const model =
+      this.getModelInstance().withStructuredOutput(RootLayoutSchema);
 
     const messages = [
       new SystemMessage(this.systemPrompt),
       ...history.map((m) =>
-        m.role === 'user' ? new HumanMessage(m.content) : new SystemMessage(m.content)
+        m.role === 'user'
+          ? new HumanMessage(m.content)
+          : new SystemMessage(m.content),
       ),
       new HumanMessage(prompt),
     ];

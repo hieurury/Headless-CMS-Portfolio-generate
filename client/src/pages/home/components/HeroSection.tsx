@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { useUIStore } from '../../../store/uiStore';
-import { useAuthStore } from '../../../store/authStore';
+import { useAuthStore } from '../../../features/auth/authStore';
 import { t } from '../../../i18n';
 import { ArrowRight, Sparkles, Layers, Code, Globe2 } from 'lucide-react';
 

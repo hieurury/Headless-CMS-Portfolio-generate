@@ -1,3 +1,5 @@
+import { PagesRepository } from './pages.repository';
+import { PublishedPages } from './published-pages';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Page, PageSchema } from './schemas/page.schema';
@@ -11,6 +13,7 @@ import { PagesController } from './pages.controller';
     MongooseModule.forFeature([{ name: Page.name, schema: PageSchema }]),
   ],
   controllers: [PagesController],
-  providers: [PagesService],
+  providers: [PagesService, PagesRepository, PublishedPages],
+  exports: [PublishedPages],
 })
 export class PagesModule {}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { usePortfolioStore } from '../../../store/portfolioStore';
+import { usePortfolioStore } from '../../../features/portfolios/portfolioStore';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import { Save, Loader2, Globe, Sparkles } from 'lucide-react';

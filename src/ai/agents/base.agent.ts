@@ -1,3 +1,4 @@
+import { geminiApiKey } from '../../config/gemini';
 import 'dotenv/config';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 
@@ -36,8 +37,8 @@ export abstract class BaseAgent {
   /** Khởi tạo ChatGoogleGenerativeAI model instance */
   getModelInstance(): ChatGoogleGenerativeAI {
     return new ChatGoogleGenerativeAI({
-      model: this.model || process.env.SUB_GEMINI_MODEL || process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
-      apiKey: process.env.GEMINI_API_KEY,
+      model: this.model,
+      apiKey: geminiApiKey(),
       temperature: 0.7,
     });
   }
@@ -51,7 +52,9 @@ export abstract class BaseAgent {
       name: this.name,
       role: this.role,
       description: this.description,
-      tools: this.tools.map((t: any) => t.name ?? 'unknown').filter((n) => n !== 'unknown'),
+      tools: this.tools
+        .map((t: any) => t.name ?? 'unknown')
+        .filter((n) => n !== 'unknown'),
     };
   }
 

@@ -1,3 +1,7 @@
+import { PortfolioDiscovery } from './portfolio-discovery';
+import { SitemapService } from './sitemap.service';
+import { MetadataService } from './metadata.service';
+import { publicFrontendUrl } from './public-url';
 import { Controller, Get, Param, Query, Header } from '@nestjs/common';
 import { PublicService } from './public.service';
 
@@ -10,7 +14,12 @@ import { PublicService } from './public.service';
  */
 @Controller('public')
 export class PublicController {
-  constructor(private readonly publicService: PublicService) {}
+  constructor(
+    private readonly publicService: PublicService,
+    private readonly discovery: PortfolioDiscovery,
+    private readonly sitemap: SitemapService,
+    private readonly metadata: MetadataService,
+  ) {}
 
   /**
    * GET /api/v1/public?q=keyword&page=1&limit=12
@@ -24,7 +33,7 @@ export class PublicController {
     @Query('excludeUsername') excludeUsername?: string,
     @Query('category') category?: string,
   ) {
-    return this.publicService.listAllPublished(
+    return this.discovery.listAllPublished(
       q,
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 12,
@@ -40,15 +49,23 @@ export class PublicController {
   @Header('Content-Type', 'application/xml')
   @Header('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400')
   async getSitemap() {
-    const data = await this.publicService.getSitemapData();
-    const frontendUrl = (
-      process.env.FRONTEND_URL || 'https://cms.hieurury.id.vn'
-    ).replace(/\/$/, '');
+    const data = await this.sitemap.getSitemapData();
+    const frontendUrl = publicFrontendUrl();
     const now = new Date().toISOString();
 
     const staticUrls = [
-      { loc: `${frontendUrl}/`, changefreq: 'weekly', priority: '1.0', lastmod: now },
-      { loc: `${frontendUrl}/explore`, changefreq: 'daily', priority: '0.9', lastmod: now },
+      {
+        loc: `${frontendUrl}/`,
+        changefreq: 'weekly',
+        priority: '1.0',
+        lastmod: now,
+      },
+      {
+        loc: `${frontendUrl}/explore`,
+        changefreq: 'daily',
+        priority: '0.9',
+        lastmod: now,
+      },
     ];
 
     const staticXml = staticUrls
@@ -90,9 +107,7 @@ export class PublicController {
   @Header('Content-Type', 'text/plain')
   @Header('Cache-Control', 's-maxage=86400, stale-while-revalidate')
   getRobotsTxt() {
-    const frontendUrl = (
-      process.env.FRONTEND_URL || 'https://cms.hieurury.id.vn'
-    ).replace(/\/$/, '');
+    const frontendUrl = publicFrontendUrl();
     return `User-agent: *
 Allow: /
 
@@ -119,7 +134,7 @@ Sitemap: ${frontendUrl}/sitemap.xml
     if (!path) {
       path = '/';
     }
-    return this.publicService.getMetadataByPath(path);
+    return this.metadata.getMetadataByPath(path);
   }
 
   /**

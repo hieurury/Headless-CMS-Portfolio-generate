@@ -3,7 +3,6 @@ import {
   Catch,
   ArgumentsHost,
   HttpException,
-  HttpStatus,
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
@@ -21,14 +20,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
-    const status = exception.getStatus
-      ? exception.getStatus()
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status = exception.getStatus();
 
     const exceptionResponse = exception.getResponse();
     const message =
       typeof exceptionResponse === 'object' && 'message' in exceptionResponse
-        ? (exceptionResponse as Record<string, unknown>).message
+        ? exceptionResponse.message
         : exception.message;
 
     this.logger.error(

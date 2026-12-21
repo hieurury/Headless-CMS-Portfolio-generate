@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { User } from '../core/types/layout.types';
-import { authService } from '../services/auth.service';
-import { usePortfolioStore } from './portfolioStore';
-import { usePageStore } from './pageStore';
+import type { User } from '../../core/types/layout.types';
+import { authService } from './auth.service';
+import { usePortfolioStore } from '../portfolios/portfolioStore';
+import { usePageStore } from '../pages/pageStore';
 
 interface AuthState {
   user: User | null;

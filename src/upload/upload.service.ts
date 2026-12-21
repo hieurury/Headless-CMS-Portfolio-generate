@@ -1,28 +1,17 @@
+import { CloudinaryProvider } from './cloudinary.provider';
+import { MediaRepository } from './media.repository';
 import {
   Injectable,
-  BadRequestException,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
-import { Media, MEDIA_TYPE, MediaDocument } from './schema/media.schema';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-
+import { MEDIA_TYPE, MediaDocument } from './schema/media.schema';
 @Injectable()
 export class UploadService {
   constructor(
-    private readonly config: ConfigService,
-    @InjectModel(Media.name) private readonly mediaModel: Model<MediaDocument>,
-  ) {
-    cloudinary.config({
-      cloud_name: this.config.get<string>('CLOUDINARY_CLOUD_NAME'),
-      api_key: this.config.get<string>('CLOUDINARY_API_KEY'),
-      api_secret: this.config.get<string>('CLOUDINARY_API_SECRET'),
-    });
-  }
-
+    private readonly cloud: CloudinaryProvider,
+    private readonly media: MediaRepository,
+  ) {}
   // ─── Upload ───────────────────────────────────────────────────────────────
 
   async uploadImage(
@@ -32,8 +21,7 @@ export class UploadService {
   ): Promise<MediaDocument> {
     const uploaded = await this.uploadToCloudinary(file.buffer, folder);
 
-    return this.mediaModel.create({
-      userId: new Types.ObjectId(userId),
+    return this.media.create(userId, {
       folder,
       url: uploaded.url,
       publicId: uploaded.publicId,
@@ -50,34 +38,26 @@ export class UploadService {
     userId: string,
     folder?: string,
   ): Promise<MediaDocument[]> {
-    const filter: Record<string, unknown> = {
-      userId: new Types.ObjectId(userId),
-    };
-    if (folder) filter.folder = folder;
-    return this.mediaModel.find(filter).sort({ createdAt: -1 }).exec();
+    return this.media.getMediaByUser(userId, folder);
   }
 
   /** Return unique folder names owned by the user */
   async getFoldersByUser(userId: string): Promise<string[]> {
-    const folders = await this.mediaModel
-      .distinct('folder', { userId: new Types.ObjectId(userId) })
-      .exec();
+    const folders = await this.media.listFolders(userId);
     return folders.filter((f) => f && f !== 'Uncategorized');
   }
 
   // ─── Delete ───────────────────────────────────────────────────────────────
 
   async deleteMedia(mediaId: string, userId: string): Promise<void> {
-    const media = await this.mediaModel.findById(mediaId).exec();
+    const media = await this.media.findById(mediaId);
     if (!media) throw new NotFoundException('Media not found');
     if (media.userId.toString() !== userId) {
       throw new ForbiddenException('You do not own this media');
     }
 
-    // Remove from Cloudinary first; ignore "not found" errors gracefully
-    await cloudinary.uploader.destroy(media.publicId).catch(() => null);
-
-    await this.mediaModel.findByIdAndDelete(mediaId).exec();
+    await this.cloud.destroy(media.publicId);
+    await this.media.remove(mediaId);
   }
 
   // ─── Internal helpers ─────────────────────────────────────────────────────
@@ -86,30 +66,8 @@ export class UploadService {
     buffer: Buffer,
     folder = 'cms-portfolio',
   ): Promise<{ url: string; publicId: string }> {
-    return new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          folder,
-          resource_type: 'image',
-          quality: 'auto',
-          fetch_format: 'auto',
-        },
-        (error, result: UploadApiResponse | undefined) => {
-          if (error || !result) {
-            reject(
-              new BadRequestException(
-                error?.message ?? 'Cloudinary upload failed',
-              ),
-            );
-            return;
-          }
-          resolve({ url: result.secure_url, publicId: result.public_id });
-        },
-      );
-      stream.end(buffer);
-    });
+    return this.cloud.upload(buffer, folder);
   }
-
   /** @deprecated Use uploadToCloudinary instead */
   async uploadImageToCloudinary(
     buffer: Buffer,

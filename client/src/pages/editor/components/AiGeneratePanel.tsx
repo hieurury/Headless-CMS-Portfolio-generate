@@ -9,9 +9,10 @@ import {
   GitBranch,
 } from 'lucide-react';
 import { useUIStore } from '../../../store/uiStore';
-import { usePortfolioStore } from '../../../store/portfolioStore';
+import { usePortfolioStore } from '../../../features/portfolios/portfolioStore';
 import { t } from '../../../i18n';
-import { aiService, type AiMode, type LayoutDiff } from '../../../services/ai.service';
+import { aiService } from '../../../features/ai/ai.service';
+import type { AiMode, LayoutDiff } from '../../../features/ai/types';
 import type { PageLayout } from '../../../core/types/layout.types';
 
 // ─── Styled Foly Text Helper ──────────────────────────────────────────────────

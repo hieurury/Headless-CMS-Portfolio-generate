@@ -1,11 +1,15 @@
 import { create } from 'zustand';
-import { postService, postTypeService } from '../services/post.service';
-import type { Post, PostType, CreatePostPayload, CreatePostTypePayload } from '../services/post.service';
+import { postService } from './post.service';
+import type { Post, CreatePostPayload } from './types';
+import {
+  createPostTypeSlice,
+  initialPostTypes,
+  type PostTypeSlice,
+} from '../posttypes/postTypeSlice';
 
-interface PostStore {
+// Keep the shared request status and atomic reset used by the editor and preview.
+interface PostStore extends PostTypeSlice {
   posts: Post[];
-  postTypes: PostType[];
-  currentPostType: PostType | null;
   currentPost: Post | null;
   isLoading: boolean;
   error: string | null;
@@ -17,20 +21,12 @@ interface PostStore {
   updatePost: (id: string, data: Partial<CreatePostPayload>) => Promise<void>;
   removePost: (id: string) => Promise<void>;
 
-  // PostTypes
-  fetchPostTypes: () => Promise<void>;
-  fetchPostTypeById: (id: string) => Promise<void>;
-  createPostType: (data: CreatePostTypePayload) => Promise<PostType>;
-  removePostType: (id: string) => Promise<void>;
-  setCurrentPostType: (pt: PostType | null) => void;
-
   reset: () => void;
 }
 
-export const usePostStore = create<PostStore>((set) => ({
+export const usePostStore = create<PostStore>((set, get, store) => ({
+  ...createPostTypeSlice(set, get, store),
   posts: [],
-  postTypes: [],
-  currentPostType: null,
   currentPost: null,
   isLoading: false,
   error: null,
@@ -74,46 +70,10 @@ export const usePostStore = create<PostStore>((set) => ({
     await postService.remove(id);
     set((state) => ({ posts: state.posts.filter((p) => p._id !== id) }));
   },
-
-  // ── PostTypes ──────────────────────────────────────────────────────────────
-
-  fetchPostTypes: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      const postTypes = await postTypeService.getAll();
-      set({ postTypes, isLoading: false });
-    } catch {
-      set({ error: 'Failed to load post types', isLoading: false });
-    }
-  },
-
-  fetchPostTypeById: async (id) => {
-    try {
-      const pt = await postTypeService.getById(id);
-      set({ currentPostType: pt });
-    } catch {
-      set({ error: 'Failed to load post type' });
-    }
-  },
-
-  setCurrentPostType: (pt) => set({ currentPostType: pt }),
-
-  createPostType: async (data) => {
-    const pt = await postTypeService.create(data);
-    set((state) => ({ postTypes: [pt, ...state.postTypes] }));
-    return pt;
-  },
-
-  removePostType: async (id) => {
-    await postTypeService.remove(id);
-    set((state) => ({ postTypes: state.postTypes.filter((p) => p._id !== id) }));
-  },
-
   reset: () =>
     set({
       posts: [],
-      postTypes: [],
-      currentPostType: null,
+      ...initialPostTypes,
       currentPost: null,
       isLoading: false,
       error: null,

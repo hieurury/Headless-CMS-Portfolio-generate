@@ -1,12 +1,14 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useAuthStore } from '../../store/authStore';
-import { usePortfolioStore } from '../../store/portfolioStore';
+import { useAuthStore } from '../../features/auth/authStore';
+import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
 import { useUIStore } from '../../store/uiStore';
-import { postService, type Post } from '../../services/post.service';
-import { mediaService } from '../../services/media.service';
-import { authService } from '../../services/auth.service';
-import { publicService, type UserPublicProfile } from '../../services/public.service';
+import { postService } from '../../features/posts/post.service';
+import type { Post } from '../../features/posts/types';
+import { mediaService } from '../../features/media/media.service';
+import { authService } from '../../features/auth/auth.service';
+import { publicService } from '../../features/public/public.service';
+import type { UserPublicProfile } from '../../features/public/types';
 import { UserNavMenu } from '../../components/common/UserNavMenu';
 import {
   Globe,

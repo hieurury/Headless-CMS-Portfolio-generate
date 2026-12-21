@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useUIStore } from '../../store/uiStore';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore } from '../../features/auth/authStore';
 import { t } from '../../i18n';
 import {
   LayoutGrid,

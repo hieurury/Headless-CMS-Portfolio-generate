@@ -1,3 +1,4 @@
+import { geminiModel, geminiApiKey } from '../../../config/gemini';
 import 'dotenv/config';
 import { createAgent } from 'langchain';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
@@ -23,14 +24,16 @@ export type ChatMessage = {
  */
 export class AdministratorAgent {
   readonly name = 'administrator';
-  readonly model = process.env.ADMIN_GEMINI_MODEL || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  get model() {
+    return geminiModel();
+  }
 
   private getModelInstance(): ChatGoogleGenerativeAI {
     return new ChatGoogleGenerativeAI({
-      model: process.env.ADMIN_GEMINI_MODEL || process.env.GEMINI_MODEL || this.model,
-      apiKey: process.env.GEMINI_API_KEY,
+      model: this.model,
+      apiKey: geminiApiKey(),
       temperature: 0.3,
-      json: true
+      json: true,
     });
   }
 
@@ -61,7 +64,10 @@ export class AdministratorAgent {
    * Stream Administrator — yield raw LangChain events.
    * Service layer intercept 'on_tool_end' của call_agent để lấy kết quả.
    */
-  async *streamRun(prompt: string, history: ChatMessage[] = []): AsyncGenerator<any> {
+  async *streamRun(
+    prompt: string,
+    history: ChatMessage[] = [],
+  ): AsyncGenerator<any> {
     const agentInstance = createAgent({
       model: this.getModelInstance(),
       tools: this.getTools(),
@@ -75,7 +81,9 @@ export class AdministratorAgent {
       ],
     };
 
-    for await (const event of (agentInstance as any).streamEvents(input, { version: 'v2' })) {
+    for await (const event of (agentInstance as any).streamEvents(input, {
+      version: 'v2',
+    })) {
       yield event;
     }
   }

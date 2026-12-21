@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { usePortfolioStore } from '../../store/portfolioStore';
-import { usePageStore } from '../../store/pageStore';
+import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
+import { usePageStore } from '../../features/pages/pageStore';
 import { useUIStore } from '../../store/uiStore';
-import { usePostStore } from '../../store/postStore';
+import { usePostStore } from '../../features/posts/postStore';
 import { CATEGORY_LABELS } from '../../core/types/layout.types';
 import { UserNavMenu } from '../../components/common/UserNavMenu';
 import { CategoryPicker } from '../../components/common/CategoryPicker';
@@ -14,7 +14,7 @@ import {
   Folder, Briefcase, Code, Palette, Laptop, Camera, Book, Video, Image as ImageIcon, Sun, Moon,
   Layers, Tag, AlignLeft, Settings, X, GripVertical,
 } from 'lucide-react';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore } from '../../features/auth/authStore';
 import { useAlertStore } from '../../store/alertStore';
 
 const ICONS = [
@@ -37,7 +37,13 @@ export const PortfolioDetailPage: React.FC = () => {
   const { pages, fetchAll, create, remove, update, isLoading } = usePageStore();
   const { theme, language, toggleTheme, toggleLanguage } = useUIStore();
   const { user } = useAuthStore();
-  const { postTypes, posts, fetchPostTypes, fetchPosts, removePost, createPostType, removePostType } = usePostStore();
+  const postTypes = usePostStore((state) => state.postTypes);
+  const posts = usePostStore((state) => state.posts);
+  const fetchPostTypes = usePostStore((state) => state.fetchPostTypes);
+  const fetchPosts = usePostStore((state) => state.fetchPosts);
+  const removePost = usePostStore((state) => state.removePost);
+  const createPostType = usePostStore((state) => state.createPostType);
+  const removePostType = usePostStore((state) => state.removePostType);
   const { showConfirm } = useAlertStore();
   const [activeTab, setActiveTab] = useState<'pages' | 'posts'>('pages');
   const [showCreate, setShowCreate] = useState(false);

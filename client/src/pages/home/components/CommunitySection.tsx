@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import { ExternalLink, Globe, Loader2, FileText } from 'lucide-react';
-import { publicService } from '../../../services/public.service';
+import { publicService } from '../../../features/public/public.service';
 import { CATEGORY_LABELS } from '../../../core/types/layout.types';
 
 gsap.registerPlugin(ScrollTrigger);

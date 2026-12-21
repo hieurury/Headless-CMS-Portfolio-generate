@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { PageLayout } from '../types/layout.types';
-import { SectionRenderer, isDropId, fromDropId, EMPTY_SLOT_TYPE, COL_CELL_PREFIX, FLEX_CELL_PREFIX } from './SectionRenderer';
+import { SectionRenderer } from './SectionRenderer';
+import { isDropId, fromDropId, EMPTY_SLOT_TYPE, COL_CELL_PREFIX, FLEX_CELL_PREFIX } from './dropTargets';
 import { useEditorContext } from '../context/EditorContext';
 import {
   DndContext,

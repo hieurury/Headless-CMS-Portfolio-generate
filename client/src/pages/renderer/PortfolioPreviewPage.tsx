@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { usePageStore } from '../../store/pageStore';
-import { useAuthStore } from '../../store/authStore';
+import { usePageStore } from '../../features/pages/pageStore';
+import { useAuthStore } from '../../features/auth/authStore';
 import { PageRenderer } from '../../core/renderer/PageRenderer';
 import { ArrowLeft, Loader2, Code2 } from 'lucide-react';
 

@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
-import { aiService, type AiMode } from '../../../services/ai.service';
+import { aiService } from '../../../features/ai/ai.service';
+import type { AiMode } from '../../../features/ai/types';
 import type { PageLayout } from '../../../core/types/layout.types';
 
 // ─── Styled Foly Text Helper ──────────────────────────────────────────────────

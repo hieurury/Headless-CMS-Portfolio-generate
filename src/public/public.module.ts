@@ -1,3 +1,6 @@
+import { PortfolioDiscovery } from './portfolio-discovery';
+import { SitemapService } from './sitemap.service';
+import { MetadataService } from './metadata.service';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PublicController } from './public.controller';
@@ -7,7 +10,7 @@ import {
   Portfolio,
   PortfolioSchema,
 } from '../portfolios/schemas/portfolio.schema';
-import { Page, PageSchema } from '../pages/schemas/page.schema';
+import { PagesModule } from '../pages/pages.module';
 import { PostsModule } from '../posts/posts.module';
 import { PosttypeModule } from '../posttype/posttype.module';
 import { AccountsModule } from '../accounts/accounts.module';
@@ -16,16 +19,21 @@ import { AccountsModule } from '../accounts/accounts.module';
   imports: [
     AccountsModule,
     PortfoliosModule,
+    PagesModule,
     PostsModule,
     // Register the referenced model for populate('postTypeId') on public posts.
     PosttypeModule,
     MongooseModule.forFeature([
       // The discovery aggregation still joins portfolios, profiles, pages and posts.
       { name: Portfolio.name, schema: PortfolioSchema },
-      { name: Page.name, schema: PageSchema },
     ]),
   ],
   controllers: [PublicController],
-  providers: [PublicService],
+  providers: [
+    PublicService,
+    PortfolioDiscovery,
+    SitemapService,
+    MetadataService,
+  ],
 })
 export class PublicModule {}

@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Globe, FileText, Hash, ChevronDown, Check, Loader2 } from 'lucide-react';
-import { usePageStore } from '../../store/pageStore';
+import { usePageStore } from '../../features/pages/pageStore';
 import type { Page, LayoutSection } from '../../core/types/layout.types';
 import { useUIStore } from '../../store/uiStore';
-import { pageService } from '../../services/page.service';
+import { pageService } from '../../features/pages/page.service';
 import { useEditorContext } from '../../core/context/EditorContext';
 
 type LinkType = 'url' | 'page' | 'inner';

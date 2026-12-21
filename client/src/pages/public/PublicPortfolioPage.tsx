@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, NavLink } from 'react-router-dom';
 import { PageRenderer } from '../../core/renderer/PageRenderer';
-import { publicService, type PublicPageResponse } from '../../services/public.service';
+import { publicService } from '../../features/public/public.service';
+import type { PublicPageResponse } from '../../features/public/types';
 import type { PageLayout } from '../../core/types/layout.types';
 import { Loader2, Lock, LayoutGrid, ChevronRight, X, Users, Compass } from 'lucide-react';
 import { SeoHelmet } from '../../core/renderer/SeoHelmet';

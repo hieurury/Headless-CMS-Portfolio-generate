@@ -10,7 +10,7 @@ import type { FieldSchema } from '../../../core/types/registry.types';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import { LinkPickerField } from '../../../components/editor/LinkPickerField';
-import { usePageStore } from '../../../store/pageStore';
+import { usePageStore } from '../../../features/pages/pageStore';
 
 interface InlineFieldEditorProps {
   /** The field schema to determine what editor widget to show */

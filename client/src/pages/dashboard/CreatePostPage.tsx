@@ -1,127 +1,14 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { usePostStore } from "../../store/postStore";
-import { useAuthStore } from "../../store/authStore";
-import type { PostType } from "../../services/post.service";
-import { uploadService } from "../../services/post.service";
-import MyEditor from "../editor/components/BlockNote";
+import { usePostStore } from "../../features/posts/postStore";
+import { useAuthStore } from "../../features/auth/authStore";
+import { FieldInput, FIELD_ICONS, CoverImageUpload } from '../../features/posts/PostFields';
+import { postFields } from '../../features/posts/postForm';
 import { PostStatusDropdown, type PostStatusOption } from "../../components/common/PostStatusDropdown";
 import {
   ArrowLeft, Loader2, Save, ChevronRight, Tag,
-  AlignLeft, Hash, Type, Link as LinkIcon, Calendar,
-  List, FileImage, Upload, X, Star, Clock, AlignLeft as ExcerptIcon,
+  Type, Star, Clock, AlignLeft as ExcerptIcon,
 } from "lucide-react";
-
-const FIELD_ICONS: Record<string, React.ReactNode> = {
-  text: <Type size={14} />,
-  textarea: <AlignLeft size={14} />,
-  markdown: <AlignLeft size={14} />,
-  number: <Hash size={14} />,
-  url: <LinkIcon size={14} />,
-  date: <Calendar size={14} />,
-  select: <List size={14} />,
-  image: <FileImage size={14} />,
-};
-
-// Image Upload Field
-interface ImageFieldProps { value: string | undefined; onChange: (url: string) => void; fieldId: string; }
-const ImageField: React.FC<ImageFieldProps> = ({ value, onChange, fieldId }) => {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const handleFile = async (file: File) => {
-    setUploading(true); setError(null);
-    try { const { url } = await uploadService.uploadImage(file); onChange(url); }
-    catch { setError("Upload failed."); }
-    finally { setUploading(false); }
-  };
-  return (
-    <div>
-      <input ref={inputRef} id={fieldId} type="file" accept="image/*" className="hidden"
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
-      {value ? (
-        <div className="relative group/img rounded-lg overflow-hidden border border-[var(--color-border)]">
-          <img src={value} alt="Uploaded" className="w-full h-40 object-cover" />
-          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-2">
-            <button type="button" onClick={() => inputRef.current?.click()} className="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs">Change</button>
-            <button type="button" onClick={() => onChange("")} className="p-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-white"><X size={14} /></button>
-          </div>
-        </div>
-      ) : (
-        <div onClick={() => inputRef.current?.click()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f?.type.startsWith("image/")) handleFile(f); }} onDragOver={(e) => e.preventDefault()}
-          className="flex flex-col items-center justify-center gap-2 h-32 rounded-lg border border-dashed border-[var(--color-border)] hover:border-[var(--color-text-muted)] cursor-pointer transition-all text-[var(--color-text-faint)] hover:text-[var(--color-text-muted)]">
-          {uploading ? <Loader2 size={20} className="animate-spin" /> : <><Upload size={18} /><span className="text-xs">Click or drag image here</span></>}
-        </div>
-      )}
-      {error && <p className="text-xs text-red-400 mt-1">{error}</p>}
-    </div>
-  );
-};
-
-// Cover Image Upload
-interface CoverImageProps { value: string; onChange: (url: string) => void; }
-const CoverImageUpload: React.FC<CoverImageProps> = ({ value, onChange }) => {
-  const [uploading, setUploading] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const handleFile = async (file: File) => {
-    setUploading(true);
-    try { const { url } = await uploadService.uploadImage(file); onChange(url); }
-    finally { setUploading(false); }
-  };
-  return (
-    <div className="relative mb-2">
-      <input ref={inputRef} type="file" accept="image/*" className="hidden"
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
-      {value ? (
-        <div className="relative group/cover rounded-xl overflow-hidden h-52 border border-[var(--color-border)]">
-          <img src={value} alt="Cover" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/cover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-            <button type="button" onClick={() => inputRef.current?.click()} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm"><Upload size={14} /> Change Cover</button>
-            <button type="button" onClick={() => onChange("")} className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-white"><X size={14} /></button>
-          </div>
-          {uploading && <div className="absolute inset-0 flex items-center justify-center bg-black/50"><Loader2 size={28} className="animate-spin text-white" /></div>}
-        </div>
-      ) : (
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading} className="flex items-center gap-2 text-sm text-[var(--color-text-faint)] hover:text-[var(--color-text-muted)] transition-colors">
-          {uploading ? <Loader2 size={15} className="animate-spin" /> : <FileImage size={15} />} Add cover image
-        </button>
-      )}
-    </div>
-  );
-};
-
-// Field Input Renderer
-interface FieldInputProps { field: PostType["customFieldsSchema"][number]; value: any; onChange: (val: any) => void; }
-const FieldInput: React.FC<FieldInputProps> = ({ field, value, onChange }) => {
-  const base = "w-full px-3 py-2.5 rounded-lg bg-transparent border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all text-sm";
-  switch (field.type) {
-    case "markdown":
-      return (
-        <div className="rounded-lg overflow-hidden border border-[var(--color-border)]">
-          <MyEditor value={value} onChange={onChange} />
-        </div>
-      );
-    case "image":
-      return <ImageField fieldId={`field-${field.name}`} value={value} onChange={onChange} />;
-    case "textarea":
-      return <textarea id={`field-${field.name}`} value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder={`Enter ${field.label}...`} rows={4} className={`${base} resize-none`} />;
-    case "number":
-      return <input id={`field-${field.name}`} type="number" value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="0" className={base} />;
-    case "url":
-      return <input id={`field-${field.name}`} type="url" value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder="https://" className={base} />;
-    case "date":
-      return <input id={`field-${field.name}`} type="date" value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={base} />;
-    case "select":
-      return (
-        <select id={`field-${field.name}`} value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={`${base} cursor-pointer bg-[var(--color-surface)] [&>option]:bg-[#18181b] [&>option]:text-white`}>
-          <option value="">Select {field.label}...</option>
-          {(field.options ?? []).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-        </select>
-      );
-    default:
-      return <input id={`field-${field.name}`} type="text" value={value ?? ""} onChange={(e) => onChange(e.target.value)} placeholder={`Enter ${field.label}...`} className={base} />;
-  }
-};
 
 // Main Component
 export const CreatePostPage: React.FC = () => {
@@ -130,7 +17,9 @@ export const CreatePostPage: React.FC = () => {
   const postTypeId = searchParams.get("postTypeId") ?? "";
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const { createPost, fetchPostTypeById, currentPostType } = usePostStore();
+  const createPost = usePostStore((state) => state.createPost);
+  const fetchPostTypeById = usePostStore((state) => state.fetchPostTypeById);
+  const currentPostType = usePostStore((state) => state.currentPostType);
   const [title, setTitle] = useState("");
   const [coverImage, setCoverImage] = useState("");
   const [status, setStatus] = useState<PostStatusOption>("draft");
@@ -150,18 +39,8 @@ export const CreatePostPage: React.FC = () => {
     if (!title.trim()) return;
     setSaving(true); setError(null);
     try {
-      const payload: any = {
-        title: title.trim(),
-        postTypeId,
-        coverImage: coverImage || undefined,
-        customFieldsData,
-        status,
-        tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
-        excerpt: excerpt.trim() || undefined,
-        isFeatured,
-        publishedAt: status === "scheduled" && publishedAt ? publishedAt : undefined,
-      };
-      await createPost(payload);
+      const payload = postFields({ title, coverImage, customFieldsData, status, tags, excerpt, isFeatured, publishedAt });
+      await createPost({ ...payload, postTypeId });
       navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}`);
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || "Failed to create post";

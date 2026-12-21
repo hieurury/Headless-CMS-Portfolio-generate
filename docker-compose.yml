@@ -1,4 +1,29 @@
 services:
+  mongo:
+    image: mongo:8.0
+    profiles: [local]
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:27017:27017'
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME
+      - MONGO_INITDB_ROOT_PASSWORD
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        test -n "$$MONGO_INITDB_ROOT_USERNAME" && test -n "$$MONGO_INITDB_ROOT_PASSWORD" || exit 1
+        exec docker-entrypoint.sh mongod
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - cms-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   # ─── NestJS API ────────────────────────────────────────────────────────────
   api:
     build:
@@ -8,20 +33,13 @@ services:
     container_name: headless-cms-api
     restart: unless-stopped
     ports:
-      - '${PORT:-3000}:3000'
+      - '${PORT}:3000'
     environment:
       - NODE_ENV=production
-      - PORT=${PORT:-3000}
-      - MONGODB_URI=${MONGODB_URI}
-      - JWT_SECRET=${JWT_SECRET}
-      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-7d}
-      - AI_TOKEN=${AI_TOKEN}
-      - AI_MODEL=${AI_MODEL:-gpt-4o-mini}
-      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
-      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
-      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
+      - PORT=3000
     env_file:
-      - .env.production
+      - path: .env.production
+        required: false
     networks:
       - cms-network
     healthcheck:
@@ -40,6 +58,8 @@ services:
   client:
     build:
       context: ./client
+      args:
+        - VITE_API_URL
       dockerfile: Dockerfile
       target: production
     container_name: headless-cms-client
@@ -54,3 +74,6 @@ services:
 networks:
   cms-network:
     driver: bridge
+
+volumes:
+  mongo-data:

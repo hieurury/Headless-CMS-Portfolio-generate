@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore } from '../../features/auth/authStore';
 import { useUIStore } from '../../store/uiStore';
 import { useAlertStore } from '../../store/alertStore';
 import { t, translateError } from '../../i18n';

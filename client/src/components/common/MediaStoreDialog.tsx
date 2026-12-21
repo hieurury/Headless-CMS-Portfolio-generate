@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useMediaStore } from '../../store/mediaStore';
+import { useMediaStore } from '../../features/media/mediaStore';
 import type { MediaItem } from '../../core/types/media.types';
 import {
     X,

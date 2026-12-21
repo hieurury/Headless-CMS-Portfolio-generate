@@ -1,3 +1,5 @@
+import { AccountsRepository } from './accounts.repository';
+import { UserProfilesRepository } from './user-profiles.repository';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Account, AccountSchema } from './schemas/account.schema';
@@ -11,7 +13,7 @@ import { AccountsService } from './accounts.service';
       { name: UserProfile.name, schema: UserProfileSchema },
     ]),
   ],
-  providers: [AccountsService],
-  exports: [AccountsService, MongooseModule],
+  providers: [AccountsService, AccountsRepository, UserProfilesRepository],
+  exports: [AccountsService],
 })
 export class AccountsModule {}

@@ -3,7 +3,7 @@ import { X, Check, Loader2, RotateCcw, ChevronDown, Plus, Trash2 } from 'lucide-
 import clsx from 'clsx';
 import { t } from '../../../i18n';
 import { useUIStore } from '../../../store/uiStore';
-import { usePageStore } from '../../../store/pageStore';
+import { usePageStore } from '../../../features/pages/pageStore';
 import type {
   PageLayoutSettings,
   PortfolioColors,

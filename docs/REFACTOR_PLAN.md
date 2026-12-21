@@ -1,6 +1,40 @@
-# Kế hoạch refactor Headless CMS
+# Kế hoạch refactor Headless CMS và phát triển nền tảng no-code
 
-Mục tiêu là gom các quyết định về cùng một nghiệp vụ về module sở hữu nó. Chia từng phase thành các thay đổi có thể review riêng. Trạng thái thực tế và commit nằm trong [PROGRESS.md](PROGRESS.md). Các vấn đề kéo theo thay đổi hành vi nằm trong [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md).
+**Đích sản phẩm** là một Headless CMS có thể dùng độc lập và một Web Builder cho phép người dùng tự định nghĩa giao diện, dữ liệu và hành vi. Một Collection có thể cấp nội dung cho nhiều Project. Xem [mô hình và bảng đổi tên](ARCHITECTURE.md#mo-hinh-dich).
+
+## Cách đọc kế hoạch
+
+- **Phase 1–12** giữ số thứ tự để tra cứu các commit cũ. Đây là các đợt tổ chức lại code, giữ nguyên hành vi, API, schema, index, quyền truy cập và layout. Nhật ký từng phase nằm trong [task](../task).
+- **M0–M7** dưới đây là các mốc chuyển đổi mô hình và phát triển tính năng. Mỗi mốc có thể chia thành nhiều thay đổi độc lập. Việc đổi hợp đồng, sửa hành vi, chuyển dữ liệu và phát hành cần phạm vi riêng.
+- Xem [tiến độ thực tế](PROGRESS.md) trước khi chọn việc. Không cần đợi xong cả 12 phase mới dùng tên mới. Khi làm một phase có liên quan, đối chiếu tên đích trước khi tách thêm file hoặc tạo kiểu dùng chung. Giữ tên cũ ở nơi còn phục vụ tương thích.
+
+## Lộ trình chuyển đổi mô hình
+
+M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. Client dùng kiểu Post cũ cho tới khi M1 có bộ chuyển đổi.
+
+| Mốc | Công việc | Điều kiện nghiệm thu |
+| --- | --- | --- |
+| M0 | Ghi nhận hành vi hiện tại bằng kiểm thử hồi quy. Kiểm kê tên model, collection MongoDB, trường, index, tham chiếu, route và layout. Tách việc sửa quyền và xóa dữ liệu theo [TD-01, TD-04 và TD-13](TECHNICAL_DEBT.md). | Có bộ dữ liệu mẫu gồm hai tài khoản, một tài khoản có hai website. Phân biệt rõ hành vi cần giữ, lỗi đã biết và kết quả mong muốn sau khi sửa. |
+| M1 | Chuyển `Posttype` thành `CollectionDefinition`, `Post` thành `Entry`. Tách ánh xạ Blog cũ khỏi kiểu dữ liệu chung. Giữ lại phần repository, quy tắc ghi và truy vấn đã tách ở Phase 1. | Đọc và ghi lại được bài cũ, giữ ID, slug, trường riêng và trạng thái. Một Entry thuộc Collection khác không bắt buộc có trường Blog. |
+| M2 | Hỗ trợ `FieldDefinition` đệ quy, kiểm tra dữ liệu phía server và sinh form theo schema. | Tạo được object chứa mảng object, báo lỗi đúng đường dẫn phần tử sai, giữ số 0 và boolean false. Đọc được schema phẳng cũ. |
+| M3 | Chuyển `Portfolio` thành `Project`. Tách quản lý Collection khỏi màn hình Portfolio. Thêm kết nối `ProjectDataSource` cho Collection nội bộ và quy tắc cấp quyền. | Hai Project dùng chung một Collection với hai phạm vi hiển thị khác nhau. Gỡ một kết nối vẫn giữ Entry và website còn lại. Project mới chưa kết nối không tự nhận bài của chủ tài khoản. |
+| M4 | Hợp nhất định nghĩa block dùng chung cho editor, backend và AI. Tách editor khỏi runtime, tách thao tác chỉnh sửa, trạng thái và lịch sử. Phối hợp Phase 8 và 10. | Mở lại layout cũ, giữ ID và cây con. Preview và trang công khai dựng cùng nội dung. Undo/redo và kéo thả vẫn hoạt động. |
+| M5 | Tách bản nháp, lịch sử phiên bản và bản xuất bản. Xác định rõ dữ liệu nào đọc trực tiếp, dữ liệu nào được cố định theo phiên bản. | Lưu bản nháp không thay đổi trang khách đang xem. Có thể quay về bản đã phát hành trước và kiểm tra lại quyền đọc. |
+| M6 | Thêm Query, Binding, danh sách lặp và trang chi tiết động. Hỗ trợ cả tạo dữ liệu trước và thiết kế trước. | Một mẫu trang hiển thị được nhiều Entry. Có thể chuyển một thẻ tĩnh thành danh sách động mà vẫn giữ nội dung ban đầu. |
+| M7 | Thêm biến, sự kiện, điều kiện, thao tác giao diện và dữ liệu. Sau đó thêm trình gỡ lỗi trực quan. | Chạy thử được luồng quiz, theo dõi từng bước và giá trị biến. Phát hiện tham chiếu hỏng, giới hạn số bước và kiểm tra quyền khi ghi. |
+
+<a id="tuong-thich"></a>
+
+### Chuyển đổi dữ liệu và tương thích
+
+1. **Trước khi đổi tên**, kiểm kê tên collection vật lý thực tế. Giữ ánh xạ tường minh trong Mongoose và rà các chuỗi `ref`, `populate`, `$lookup.from`. Đổi tên lớp TypeScript có thể ảnh hưởng tên mà Mongoose suy ra.
+2. **Tại ranh giới API**, giữ route, DTO, response và mã lỗi cũ qua bộ chuyển đổi. Kiểm tra cả client, đường dẫn công khai, metadata, sitemap và Explore. Đổi URL hoặc ngừng hỗ trợ hợp đồng cũ là quyết định riêng.
+3. **Với nội dung cũ**, giữ liên kết Post → PostType. Liệt kê website đang đọc nội dung theo tác giả để chủ sở hữu xác nhận phạm vi chia sẻ. Không tự gán bài cho portfolio đầu tiên hoặc tự cấp quyền mới cho mọi Project. Giữ đường đọc cũ trong thời gian đối chiếu.
+4. **Trước migration riêng**, chạy thử trên bản sao, so số bản ghi, ID, giá trị, liên kết, URL và quyền hiển thị trước/sau. Báo riêng bản ghi mồ côi hoặc ánh xạ mơ hồ. Xác minh cách khôi phục trước khi chuyển luồng đọc. Roadmap này không thực hiện migration, merge hay deploy.
+
+## Các đợt refactor giữ hành vi
+
+Các tiêu chí dưới đây mô tả phạm vi gốc. Sau Phase 11, yêu cầu dùng dịch vụ thật đã thay đổi cách xử lý lỗi tích hợp. Xem [quyết định bổ sung](../task/task-11.md) trước khi dùng M0 để đánh giá hành vi mới.
 
 ## Phase 1 · PostType và Post
 
@@ -24,9 +58,9 @@ Mục tiêu là gom các quyết định về cùng một nghiệp vụ về mod
 
 ## Phase 3 · Pages
 
-Phần liên kết với Portfolios đã có từ Phase 2. Bắt đầu với truy vấn Page còn ở [PagesService](../src/pages/pages.service.ts) và [PublicService](../src/public/public.service.ts).
+Xem [PagesRepository](../src/pages/pages.repository.ts) cho quản trị và [PublishedPages](../src/pages/published-pages.ts) cho truy vấn công khai.
 
-1. **Chốt hành vi.** Đối chiếu [PagesController](../src/pages/pages.controller.ts), [PageSchema](../src/pages/schemas/page.schema.ts), DTO và [client](../client/src/services/page.service.ts). Liệt kê thao tác đọc, ghi và trường trả về ở từng route.
+1. **Chốt hành vi.** Đối chiếu [PagesController](../src/pages/pages.controller.ts), [PageSchema](../src/pages/schemas/page.schema.ts), DTO và [client](../client/src/features/pages/page.service.ts). Liệt kê thao tác đọc, ghi và trường trả về ở từng route.
 2. **Tách PagesRepository.** Gom truy vấn theo portfolio, tìm theo cặp page ID và portfolio ID, kiểm tra trùng slug có loại trừ ID hiện tại, lưu document và xóa. Giữ `order` rồi `createdAt` tăng dần.
 3. **Giữ quyền truy cập trong luồng quản trị.** Mọi thao tác đi qua `requireForPages` trước khi truy vấn Page. Dùng `addPage` và `removePage` đã có. Bảo toàn lỗi 404 của portfolio, 404 của page và 409 của slug.
 4. **Rà quy tắc ghi.** Giữ fallback `layout = { sections: [] }` khi tạo và cách PATCH xử lý field vắng mặt. Chỉ tách `page-write.ts` nếu việc chuẩn bị dữ liệu đủ phức tạp.
@@ -47,9 +81,9 @@ Phần liên kết với Portfolios đã có từ Phase 2. Bắt đầu với tr
 
 ## Phase 5 · Client PostType và Post
 
-1. Từ [post.service.ts](../client/src/services/post.service.ts), tách API PostType và upload. Chuyển các type dùng chung ra khỏi module gọi HTTP.
+1. Từ [post.service.ts](../client/src/features/posts/post.service.ts), tách API PostType và upload. Chuyển các type dùng chung ra khỏi module gọi HTTP.
 2. Chuyển tính thời gian đọc và trích xuất văn bản thành hàm thuần. Giữ cả hai dạng dữ liệu BlockNote và `sections`.
-3. Tách state PostType khỏi [postStore.ts](../client/src/store/postStore.ts). Rà loading, error, reset và thứ tự fetch ở từng nơi dùng trước khi đổi selector.
+3. Tách state PostType khỏi [postStore.ts](../client/src/features/posts/postStore.ts). Rà loading, error, reset và thứ tự fetch ở từng nơi dùng trước khi đổi selector.
 4. Đối chiếu CreatePostPage, EditPostPage, PortfolioDetailPage, ProfilePage và PostPreviewPage. Tái sử dụng các phần form, custom field và xử lý ảnh thực sự giống nhau.
 
 **Điều kiện hoàn thành** — Không còn import cũ bị bỏ sót. Route, payload, trải nghiệm nhập liệu, hiển thị và xử lý lỗi giữ nguyên.
@@ -64,7 +98,7 @@ Phần liên kết với Portfolios đã có từ Phase 2. Bắt đầu với tr
 
 **Điều kiện hoàn thành** — Mỗi nhánh vẫn dựng cùng request và xử lý cùng cấu trúc kết quả. Ghi riêng phần đã rà bằng code và phần đã gọi nhà cung cấp thực tế.
 
-## Các phase mở rộng dự kiến
+## Các phase mở rộng
 
 | Phase | Thứ tự thực hiện | Dấu hiệu hoàn thành |
 | --- | --- | --- |

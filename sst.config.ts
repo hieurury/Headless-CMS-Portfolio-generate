@@ -12,7 +12,33 @@ export default $config({
   async run() {
     const gcp = await import("@pulumi/gcp");
     const project = "n8nproject-461516";
-    const imageTag = process.env.IMAGE_TAG || "latest";
+    const imageTag = process.env.IMAGE_TAG;
+    if (!imageTag) throw new Error("Missing IMAGE_TAG");
+    const apiKeys = [
+      "MONGODB_URI",
+      "JWT_ACCESS_SECRET",
+      "JWT_REFRESH_SECRET",
+      "JWT_ACCESS_EXPIRES_IN",
+      "JWT_REFRESH_EXPIRES_IN",
+      "SMTP_HOST",
+      "SMTP_PORT",
+      "SMTP_FROM",
+      "SMTP_USERNAME",
+      "SMTP_PASSWORD",
+      "SMTP_AUTH",
+      "SMTP_STARTTLS",
+      "FRONTEND_URL",
+      "CLOUDINARY_CLOUD_NAME",
+      "CLOUDINARY_API_KEY",
+      "CLOUDINARY_API_SECRET",
+      "GEMINI_API_KEY",
+      "GEMINI_MODEL",
+    ];
+    const apiEnv = apiKeys.map((name) => {
+      const value = process.env[name];
+      if (!value?.trim()) throw new Error(`Missing ${name}`);
+      return { name, value };
+    });
     const myService = new gcp.cloudrunv2.Service("MyBackendService", {
       location: "asia-southeast1", // Region Singapore
       project: project,
@@ -31,19 +57,7 @@ export default $config({
           ports: { containerPort: 3000 },
           envs: [
             { name: "NODE_ENV", value: $app.stage },
-            { name: "MONGODB_URI", value: process.env.MONGODB_URI },
-            { name: "JWT_SECRET", value: process.env.JWT_SECRET },
-            { name: "AI_TOKEN", value: process.env.AI_TOKEN },
-            { name: "AI_MODEL", value: process.env.AI_MODEL },
-            { name: "CLOUDINARY_CLOUD_NAME", value: process.env.CLOUDINARY_CLOUD_NAME },
-            { name: "CLOUDINARY_API_KEY", value: process.env.CLOUDINARY_API_KEY },
-            { name: "CLOUDINARY_API_SECRET", value: process.env.CLOUDINARY_API_SECRET },
-            { name: "GEMINI_API_KEY", value: process.env.GEMINI_API_KEY },
-            { name: "GEMINI_MODEL", value: process.env.GEMINI_MODEL || process.env.AI_MODEL || "gemini-3.5-flash-lite" },
-            { name: "SUB_GEMINI_MODEL", value: process.env.SUB_GEMINI_MODEL || "gemini-3.1-flash-lite" },
-            { name: "GMAIL_USER", value: process.env.GMAIL_USER },
-            { name: "GMAIL_APP_PASSWORD", value: process.env.GMAIL_APP_PASSWORD },
-            { name: "MAIL_FROM_NAME", value: process.env.MAIL_FROM_NAME }
+            ...apiEnv,
           ],
         }],
       },

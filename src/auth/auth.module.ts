@@ -17,10 +17,11 @@ import { MailModule } from '../mail/mail.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('jwt.accessSecret'),
+        secret: configService.getOrThrow<string>('jwt.accessSecret'),
         signOptions: {
-          expiresIn: (configService.get<string>('jwt.accessExpiresIn') ??
-            '15m') as any,
+          expiresIn: configService.getOrThrow<string>(
+            'jwt.accessExpiresIn',
+          ) as any,
         },
       }),
     }),

@@ -1,9 +1,6 @@
 import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
-import { Logger } from '@nestjs/common';
 import { agentRegistry } from '../../agents/registry/agent.registry';
-
-const logger = new Logger('CallAgentTool');
 
 /**
  * call_agent — Tool để Administrator giao nhiệm vụ cho một Sub-Agent cụ thể.
@@ -34,7 +31,7 @@ export const callAgentTool = tool(
       const result = await agent.run(fullPrompt, []);
 
       // withStructuredOutput returns a plain JS object directly.
-      // Fallback: handle string / messages array for non-structured agents.
+      // Other agents expose the response as LangChain messages.
       if (result && typeof result === 'object' && !Array.isArray(result) && !result.messages) {
         return JSON.stringify(result);
       }
@@ -50,13 +47,8 @@ export const callAgentTool = tool(
       }
 
       return JSON.stringify(result);
-    } catch (err: any) {
-      // Surface the exact error so we can see it in NestJS logs.
-      logger.error(`[call_agent] Agent "${agentName}" threw an error:`);
-      logger.error(`  Message : ${err?.message}`);
-      logger.error(`  Status  : ${err?.status ?? err?.statusCode ?? 'N/A'}`);
-      logger.error(`  Details : ${JSON.stringify(err?.error ?? err?.response ?? {})}`);
-      return JSON.stringify({ error: `Agent "${agentName}" gặp lỗi: ${err?.message}` });
+    } catch {
+      throw new Error(`Agent "${agentName}" failed`);
     }
   },
   {

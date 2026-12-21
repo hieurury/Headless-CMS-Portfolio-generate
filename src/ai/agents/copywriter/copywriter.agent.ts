@@ -1,3 +1,4 @@
+import { geminiModel } from '../../../config/gemini';
 import { BaseAgent, ChatMessage } from '../base.agent';
 import { copywriterSystemPrompt } from './system-prompt';
 import { agentRegistry } from '../registry/agent.registry';
@@ -19,10 +20,9 @@ export class ContentCopywriterAgent extends BaseAgent {
   readonly role = 'Chuyên gia sáng tạo nội dung Portfolio';
   readonly description =
     'Viết nội dung văn bản chất lượng cao cho từng phần của portfolio: tiêu đề hấp dẫn, bio chuyên nghiệp, mô tả dự án, danh sách kỹ năng, CTA. Dùng khi user muốn cải thiện nội dung text, viết lại phần giới thiệu, hoặc tạo nội dung theo ngành nghề cụ thể.';
-  readonly model =
-    process.env.COPYWRITER_GEMINI_MODEL ||
-    process.env.SUB_GEMINI_MODEL ||
-    'gemini-2.0-flash';
+  get model() {
+    return geminiModel();
+  }
   readonly systemPrompt = copywriterSystemPrompt;
 
   get tools(): any[] {
@@ -33,7 +33,10 @@ export class ContentCopywriterAgent extends BaseAgent {
    * Override run() để dùng withStructuredOutput với CopywriterOutputSchema.
    * Đảm bảo AI luôn trả về đúng format — reject hoàn toàn JSON sai cấu trúc.
    */
-  override async run(prompt: string, history: ChatMessage[] = []): Promise<any> {
+  override async run(
+    prompt: string,
+    history: ChatMessage[] = [],
+  ): Promise<any> {
     const model = this.getModelInstance().withStructuredOutput(
       CopywriterOutputSchema,
     );

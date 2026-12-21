@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { publicService, type PublicPortfolioCard } from '../../services/public.service';
-import { useAuthStore } from '../../store/authStore';
+import { publicService } from '../../features/public/public.service';
+import type { PublicPortfolioCard } from '../../features/public/types';
+import { useAuthStore } from '../../features/auth/authStore';
 import { useUIStore } from '../../store/uiStore';
 import { useI18n } from '../../hooks/useI18n';
 import { UserNavMenu } from '../../components/common/UserNavMenu';

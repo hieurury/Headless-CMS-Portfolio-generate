@@ -3,9 +3,8 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { Page, PageDocument } from './schemas/page.schema';
+import { PagesRepository } from './pages.repository';
+import type { PageDocument } from './schemas/page.schema';
 import { PortfoliosService } from '../portfolios/portfolios.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
@@ -13,7 +12,7 @@ import { UpdatePageDto } from './dto/update-page.dto';
 @Injectable()
 export class PagesService {
   constructor(
-    @InjectModel(Page.name) private readonly pageModel: Model<PageDocument>,
+    private readonly pages: PagesRepository,
     private readonly portfolios: PortfoliosService,
   ) {}
 
@@ -26,23 +25,11 @@ export class PagesService {
       portfolioId,
       ownerId,
     );
-    const portfolioOid = new Types.ObjectId(portfolioId);
-
-    const existing = await this.pageModel
-      .findOne({ portfolio: portfolioOid, slug: dto.slug })
-      .exec();
-    if (existing) {
-      throw new ConflictException(
-        `A page with slug "${dto.slug}" already exists in this portfolio`,
-      );
-    }
-
-    const page = await new this.pageModel({
+    await this.requireAvailableSlug(portfolioId, dto.slug);
+    const page = await this.pages.create(portfolioId, {
       ...dto,
       layout: dto.layout ?? { sections: [] },
-      portfolio: portfolioOid,
-    }).save();
-
+    });
     await portfolio.addPage(page._id);
 
     return page;
@@ -50,10 +37,7 @@ export class PagesService {
 
   async findAll(portfolioId: string, ownerId: string): Promise<PageDocument[]> {
     await this.portfolios.requireForPages(portfolioId, ownerId);
-    return this.pageModel
-      .find({ portfolio: new Types.ObjectId(portfolioId) })
-      .sort({ order: 1, createdAt: 1 })
-      .exec();
+    return this.pages.list(portfolioId);
   }
 
   async findOne(
@@ -69,12 +53,7 @@ export class PagesService {
     portfolioId: string,
     pageId: string,
   ): Promise<PageDocument> {
-    const page = await this.pageModel
-      .findOne({
-        _id: new Types.ObjectId(pageId),
-        portfolio: new Types.ObjectId(portfolioId),
-      })
-      .exec();
+    const page = await this.pages.findInPortfolio(portfolioId, pageId);
     if (!page) {
       throw new NotFoundException(`Page "${pageId}" not found`);
     }
@@ -89,26 +68,22 @@ export class PagesService {
   ): Promise<PageDocument> {
     const page = await this.findOne(portfolioId, pageId, ownerId);
 
-    // Check slug conflict if changing slug
     if (dto.slug && dto.slug !== page.slug) {
-      const conflict = await this.pageModel
-        .findOne({
-          portfolio: new Types.ObjectId(portfolioId),
-          slug: dto.slug,
-          _id: { $ne: new Types.ObjectId(pageId) },
-        })
-        .exec();
-      if (conflict) {
-        throw new ConflictException(
-          `A page with slug "${dto.slug}" already exists in this portfolio`,
-        );
-      }
+      await this.requireAvailableSlug(portfolioId, dto.slug, pageId);
     }
-
-    Object.assign(page, dto);
-    return page.save();
+    return this.pages.update(page, dto);
   }
-
+  private async requireAvailableSlug(
+    portfolioId: string,
+    slug: string,
+    excludeId?: string,
+  ) {
+    if (await this.pages.slugExists(portfolioId, slug, excludeId)) {
+      throw new ConflictException(
+        `A page with slug "${slug}" already exists in this portfolio`,
+      );
+    }
+  }
   async remove(
     portfolioId: string,
     pageId: string,
@@ -120,7 +95,7 @@ export class PagesService {
     );
     const page = await this.findInPortfolio(portfolioId, pageId);
     await portfolio.removePage(page._id);
-    await this.pageModel.findByIdAndDelete(pageId).exec();
+    await this.pages.remove(pageId);
     return { deleted: true };
   }
 }

@@ -1,44 +1,24 @@
-import {
-  Injectable,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { Account, AccountDocument } from './schemas/account.schema';
-import { UserProfile, UserProfileDocument } from './schemas/user-profile.schema';
+import { AccountsRepository } from './accounts.repository';
+import { UserProfilesRepository } from './user-profiles.repository';
+import { Injectable, ConflictException } from '@nestjs/common';
+import { AccountDocument } from './schemas/account.schema';
+import { UserProfileDocument } from './schemas/user-profile.schema';
 
 const USERNAME_REGEX = /^[a-z0-9][a-z0-9_-]{2,29}$/;
 
 @Injectable()
 export class AccountsService {
   constructor(
-    @InjectModel(Account.name) private accountModel: Model<AccountDocument>,
-    @InjectModel(UserProfile.name) private profileModel: Model<UserProfileDocument>,
+    private readonly accounts: AccountsRepository,
+    private readonly profiles: UserProfilesRepository,
   ) {}
-
-  // ─── Create ──────────────────────────────────────────────────────────────────
-
-  /** Create Account + UserProfile atomically */
   async create(data: {
     email: string;
     password: string;
     username: string;
   }): Promise<{ account: AccountDocument; profile: UserProfileDocument }> {
-    const account = new this.accountModel({
-      email: data.email,
-      password: data.password,
-      username: data.username,
-    });
-    const savedAccount = await account.save();
-
-    const profile = new this.profileModel({
-      accountId: savedAccount._id,
-      username: data.username,
-      email: data.email,
-    });
-    const savedProfile = await profile.save();
-
+    const savedAccount = await this.accounts.create(data);
+    const savedProfile = await this.profiles.create(savedAccount._id, data);
     return { account: savedAccount, profile: savedProfile };
   }
 
@@ -46,43 +26,38 @@ export class AccountsService {
 
   async findByEmail(email: string): Promise<AccountDocument | null> {
     if (!email) return null;
-    return this.accountModel.findOne({ email: email.trim().toLowerCase() }).exec();
+
+    return this.accounts.findByEmail(email.trim().toLowerCase());
   }
 
   async findByIdentifier(identifier: string): Promise<AccountDocument | null> {
     if (!identifier) return null;
     const cleanId = identifier.trim().toLowerCase();
-    // Try to find by email first, then username
-    return this.accountModel.findOne({
-      $or: [{ email: cleanId }, { username: cleanId }],
-    }).exec();
+
+    return this.accounts.findByIdentifier(cleanId);
   }
 
   async findById(id: string): Promise<AccountDocument | null> {
-    return this.accountModel.findById(id).exec();
+    return this.accounts.findById(id);
   }
 
   async findByUsername(username: string): Promise<AccountDocument | null> {
     if (!username) return null;
-    return this.accountModel
-      .findOne({ username: username.trim().toLowerCase() })
-      .exec();
-  }
 
-  /** Get public profile by username — safe to return in API responses */
-  async getPublicProfile(username: string): Promise<UserProfileDocument | null> {
-    return this.profileModel
-      .findOne({ username: username.trim().toLowerCase() })
-      .exec();
+    return this.accounts.findByUsername(username.trim().toLowerCase());
   }
-
-  /** Get profile by accountId */
-  async getProfileByAccountId(accountId: string): Promise<UserProfileDocument | null> {
-    return this.profileModel
-      .findOne({ accountId: new Types.ObjectId(accountId) })
-      .exec();
+  findPublicProfile(username: string) {
+    return this.profiles.findPublicProfile(username.toLowerCase());
   }
-
+  listForSitemap() {
+    return this.profiles.listForSitemap();
+  }
+  getPublicProfile(username: string) {
+    return this.profiles.getPublicProfile(username.trim().toLowerCase());
+  }
+  getProfileByAccountId(accountId: string) {
+    return this.profiles.getProfileByAccountId(accountId);
+  }
   // ─── Username availability ──────────────────────────────────────────────────
 
   /**
@@ -103,14 +78,10 @@ export class AccountsService {
       };
     }
 
-    const query: Record<string, unknown> = {
-      username: username.toLowerCase(),
-    };
-    if (excludeAccountId) {
-      query['accountId'] = { $ne: new Types.ObjectId(excludeAccountId) };
-    }
-
-    const existing = await this.profileModel.findOne(query).exec();
+    const existing = await this.profiles.findConflict(
+      username.toLowerCase(),
+      excludeAccountId,
+    );
     if (existing) {
       return { available: false, reason: 'Username is already taken' };
     }
@@ -118,56 +89,21 @@ export class AccountsService {
     return { available: true };
   }
 
-  // ─── OTP Management ──────────────────────────────────────────────────────────
-
-  async setVerificationCode(
-    accountId: string,
-    codeHash: string,
-    expires: Date,
-  ): Promise<void> {
-    await this.accountModel
-      .findByIdAndUpdate(accountId, {
-        verificationCode: codeHash,
-        verificationCodeExpires: expires,
-      })
-      .exec();
+  setVerificationCode(accountId: string, codeHash: string, expires: Date) {
+    return this.accounts.setVerificationCode(accountId, codeHash, expires);
   }
-
-  async activateAccount(accountId: string): Promise<void> {
-    await this.accountModel
-      .findByIdAndUpdate(accountId, {
-        isEmailVerified: true,
-        isActive: true,
-        verificationCode: undefined,
-        verificationCodeExpires: undefined,
-      })
-      .exec();
+  activateAccount(accountId: string) {
+    return this.accounts.activateAccount(accountId);
   }
-
-  async setResetPasswordCode(
-    accountId: string,
-    codeHash: string,
-    expires: Date,
-  ): Promise<void> {
-    await this.accountModel
-      .findByIdAndUpdate(accountId, {
-        resetPasswordCode: codeHash,
-        resetPasswordCodeExpires: expires,
-      })
-      .exec();
+  setResetPasswordCode(accountId: string, codeHash: string, expires: Date) {
+    return this.accounts.setResetPasswordCode(accountId, codeHash, expires);
   }
-
-  // ─── Token Management ────────────────────────────────────────────────────────
-
-  async updateRefreshToken(
-    accountId: string,
-    hashedToken: string | null,
-  ): Promise<void> {
-    await this.accountModel
-      .findByIdAndUpdate(accountId, { refreshToken: hashedToken })
-      .exec();
+  updateRefreshToken(accountId: string, hashedToken: string | null) {
+    return this.accounts.updateRefreshToken(accountId, hashedToken);
   }
-
+  savePasswordReset(account: AccountDocument, hashed: string) {
+    return this.accounts.savePasswordReset(account, hashed);
+  }
   // ─── Profile Update ──────────────────────────────────────────────────────────
 
   async updateProfile(
@@ -187,29 +123,21 @@ export class AccountsService {
     if (data.username) {
       const check = await this.checkUsername(data.username, accountId);
       if (!check.available) {
-        throw new ConflictException(check.reason ?? 'Username is already taken');
+        throw new ConflictException(
+          check.reason ?? 'Username is already taken',
+        );
       }
-      await this.accountModel
-        .findByIdAndUpdate(accountId, { username: data.username })
-        .exec();
+
+      await this.accounts.updateUsername(accountId, data.username);
     }
 
     const update = Object.fromEntries(
       Object.entries(data).filter(([, v]) => v !== undefined),
     );
 
-    return this.profileModel
-      .findOneAndUpdate(
-        { accountId: new Types.ObjectId(accountId) },
-        update,
-        { returnDocument: 'after' },
-      )
-      .exec();
+    return this.profiles.update(accountId, update);
   }
-
-  // ─── Distinct interests ───────────────────────────────────────────────────────
-
-  async getDistinctInterests(): Promise<string[]> {
-    return this.profileModel.distinct('interests').exec();
+  getDistinctInterests() {
+    return this.profiles.getDistinctInterests();
   }
 }

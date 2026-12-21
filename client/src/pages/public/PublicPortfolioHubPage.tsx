@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { publicService, type PublicPortfolioHub } from '../../services/public.service';
+import { publicService } from '../../features/public/public.service';
+import type { PublicPortfolioHub } from '../../features/public/types';
 import { useUIStore } from '../../store/uiStore';
 import { useI18n } from '../../hooks/useI18n';
 import { Loader2, Lock, FileText, ArrowRight, Globe, Users, Sun, Moon, Folder, Briefcase, Code, Palette, Laptop, Camera, Book, Video, Image as ImageIcon, ChevronLeft } from 'lucide-react';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore } from '../../features/auth/authStore';
 import { UserNavMenu } from '../../components/common/UserNavMenu';
 import { SeoHelmet } from '../../core/renderer/SeoHelmet';
 

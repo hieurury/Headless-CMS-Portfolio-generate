@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { publicService, type PublicPostResponse } from '../../services/public.service';
+import { publicService } from '../../features/public/public.service';
+import type { PublicPostResponse } from '../../features/public/types';
 import { Loader2, Lock, LayoutGrid, Calendar, Tag } from 'lucide-react';
 import { SeoHelmet } from '../../core/renderer/SeoHelmet';
 import { useI18n } from '../../hooks/useI18n';

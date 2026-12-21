@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { verifyEmailTemplate } from './templates/verify-email.template';
@@ -6,61 +6,55 @@ import { resetPasswordTemplate } from './templates/reset-password.template';
 import { otpTemplate, OtpPurpose } from './templates/otp.template';
 
 @Injectable()
-export class MailService {
+export class MailService implements OnModuleInit {
   private readonly logger = new Logger(MailService.name);
   private readonly transporter: nodemailer.Transporter;
   private readonly fromAddress: string;
-  private readonly fromName: string;
+  private readonly fromName = 'Ruryfo CMS';
 
-  constructor(private readonly configService: ConfigService) {
-    const user = (this.configService.get<string>('email.user') ?? '').trim();
-    const rawAppPassword = this.configService.get<string>('email.appPassword') ?? '';
-    this.fromName = this.configService.get<string>('email.fromName') ?? 'Ruryfo CMS';
-    this.fromAddress = user;
-
-    // Sanitize app password to strip all whitespace/spaces
-    const cleanPassword = rawAppPassword.replace(/\s+/g, '');
-
+  constructor(configService: ConfigService) {
+    const startTls = configService.getOrThrow<boolean>('email.startTls');
+    this.fromAddress = configService.getOrThrow<string>('email.from');
     this.transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
+      host: configService.getOrThrow<string>('email.host'),
+      port: configService.getOrThrow<number>('email.port'),
+      secure: !startTls,
+      requireTLS: startTls,
       auth: {
-        user,
-        pass: cleanPassword,
+        user: configService.getOrThrow<string>('email.user'),
+        pass: configService.getOrThrow<string>('email.password'),
       },
     });
+  }
 
-    if (user && cleanPassword) {
-      this.transporter.verify((err) => {
-        if (err) {
-          this.logger.error(`[MailService] SMTP Connection Error: ${err.message}`);
-        } else {
-          this.logger.log(`[MailService] SMTP connection established & verified for ${user}`);
-        }
-      });
-    } else {
-      this.logger.warn('[MailService] Missing Gmail credentials (GMAIL_USER or GMAIL_APP_PASSWORD)');
-    }
+  async onModuleInit() {
+    await this.transporter.verify();
   }
 
   // ─── Generic send ────────────────────────────────────────────────────────────
 
   /**
-   * Low-level method to send any email with multipart HTML and plain text fallback.
+   * Low-level method to send any email with HTML and plain text.
    */
-  async sendMail(to: string, subject: string, html: string, text?: string): Promise<void> {
+  async sendMail(
+    to: string,
+    subject: string,
+    html: string,
+    text?: string,
+  ): Promise<void> {
     try {
       const info = await this.transporter.sendMail({
-        from: `"${this.fromName}" <${this.fromAddress}>`,
+        from: this.fromAddress,
         to: to.trim().toLowerCase(),
         subject,
-        text: text || subject,
+        text,
         html,
       });
-      this.logger.log(`Email delivered to SMTP for ${to} (MessageId: ${info.messageId}) — subject: "${subject}"`);
+      this.logger.log(`SMTP accepted message ${info.messageId}`);
     } catch (error) {
-      this.logger.error(`Failed to send email to ${to}: ${error?.message ?? error}`);
+      this.logger.error(
+        `Failed to send email to ${to}: ${error?.message ?? error}`,
+      );
       throw error;
     }
   }
@@ -70,19 +64,37 @@ export class MailService {
   /**
    * Send email verification link to a newly registered user.
    */
-  async sendVerifyEmail(to: string, name: string, verifyUrl: string): Promise<void> {
+  async sendVerifyEmail(
+    to: string,
+    name: string,
+    verifyUrl: string,
+  ): Promise<void> {
     const html = verifyEmailTemplate(name, verifyUrl, this.fromName);
     const text = `Xin chào ${name},\n\nCảm ơn bạn đã đăng ký tài khoản tại ${this.fromName}.\nVui lòng truy cập đường link sau để xác thực email của bạn:\n${verifyUrl}\n\nLink có hiệu lực trong 24 giờ.`;
-    await this.sendMail(to, `[${this.fromName}] Xác thực địa chỉ Email`, html, text);
+    await this.sendMail(
+      to,
+      `[${this.fromName}] Xác thực địa chỉ Email`,
+      html,
+      text,
+    );
   }
 
   /**
    * Send a password reset link to the user.
    */
-  async sendResetPasswordEmail(to: string, name: string, resetUrl: string): Promise<void> {
+  async sendResetPasswordEmail(
+    to: string,
+    name: string,
+    resetUrl: string,
+  ): Promise<void> {
     const html = resetPasswordTemplate(name, resetUrl, this.fromName);
     const text = `Xin chào ${name},\n\nChúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản tại ${this.fromName}.\nVui lòng truy cập đường link sau để đặt lại mật khẩu:\n${resetUrl}\n\nLink có hiệu lực trong 1 giờ. Nếu bạn không yêu cầu, vui lòng bỏ qua email này.`;
-    await this.sendMail(to, `[${this.fromName}] Yêu cầu đặt lại mật khẩu`, html, text);
+    await this.sendMail(
+      to,
+      `[${this.fromName}] Yêu cầu đặt lại mật khẩu`,
+      html,
+      text,
+    );
   }
 
   /**

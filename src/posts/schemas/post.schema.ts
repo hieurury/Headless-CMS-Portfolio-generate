@@ -42,7 +42,12 @@ export class Post extends Document {
   tags: string[];
 
   // Trạng thái bài viết
-  @Prop({ required: true, enum: POST_STATUS, default: POST_STATUS.DRAFT })
+  @Prop({
+    type: String,
+    required: true,
+    enum: POST_STATUS,
+    default: POST_STATUS.DRAFT,
+  })
   status: POST_STATUS;
 
   // Metadata cho SEO (Tùy chọn)

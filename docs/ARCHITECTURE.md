@@ -1,6 +1,6 @@
 # Kiến trúc Headless CMS
 
-Backend là một ứng dụng NestJS gồm các module theo nghiệp vụ. Mỗi thay đổi cần giữ được hành vi mà controller và client đang dựa vào. [Kế hoạch](REFACTOR_PLAN.md) mô tả phần chưa chuyển đổi.
+Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
 
 ## Trách nhiệm trong một module
 
@@ -15,12 +15,13 @@ Backend là một ứng dụng NestJS gồm các module theo nghiệp vụ. Mỗ
 
 Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc lập. Với Portfolio, fallback danh mục chỉ có một dòng nên nằm ở `create`. Với Post, tạo slug và xác định ngày xuất bản có nhiều nhánh nên nằm ở `post-write.ts`.
 
-## Quan hệ giữa các module sau Phase 2
+## Quan hệ giữa các module sau Phase 12
 
 ```mermaid
 flowchart LR
   PosttypeModule --> PostsModule
   PagesModule --> PortfoliosModule
+  PublicModule --> PagesModule
   PublicModule --> PortfoliosModule
   PublicModule --> PostsModule
   PublicModule --> PosttypeModule
@@ -29,7 +30,24 @@ flowchart LR
 
 - **PostType và Post.** Chỉ khi xóa được loại bài của tác giả mới gọi `PostsService.removeByPostType`. Public cần model Posttype trên cùng kết nối để `populate('postTypeId')`. Xem [ghi chú Phase 1](refactor-posttype-post.md).
 - **Portfolios và Pages.** Portfolios export `PortfoliosService` và `PublishedPortfolios`. Repository là nội bộ. Pages giữ đăng ký model Page. Portfolios tham chiếu tên model `Page` để populate, nên không cần import ngược PagesModule.
-- **Public.** Các route portfolio, page và post dùng chung `resolvePublishedPortfolio`. Public còn dùng PortfolioModel cho hai lệnh aggregate của Explore. PageModel vẫn phục vụ navigation, chi tiết trang và sitemap. Xem Phase 3 và 4 trước khi bỏ đăng ký model.
+- **Public.** Profile, hub, page và post qua PublicService. PagesModule cung cấp [PublishedPages](../src/pages/published-pages.ts). Chỉ [PortfolioDiscovery](../src/public/portfolio-discovery.ts) truy vấn PortfolioModel ở Public để lọc, đếm và phân trang Explore.
+- **Tài khoản.** Auth dùng AccountsService. AccountsRepository ghi Account, UserProfilesRepository ghi UserProfile và cung cấp hai truy vấn public. Đổi username vẫn ghi tuần tự hai document.
+- **Components và Media.** ComponentRegistrySync gọi ComponentsRepository khi khởi động. UploadService kiểm tra quyền, gọi CloudinaryProvider và MediaRepository. Không tự chạy đồng bộ registry trên cơ sở dữ liệu thật để kiểm tra refactor.
+- **AI.** AiService điều phối agent, tool và lịch sử. Tách quyết định route, prompt, sơ đồ cây, chuẩn hóa và so sánh thành hàm riêng. Xem [các nhánh](../task/task-5.md) và [quy tắc không thay thế dịch vụ](../task/task-11.md).
+- **Client.** [features](../client/src/features) chứa API, type và state theo nghiệp vụ. Phần PostType là một slice của store Post để giữ loading, lỗi và reset. Router, bộ render, registry và i18n vẫn ở vị trí dùng chung.
+
+### Sitemap lấy URL từ đâu
+
+Khi nhận GET `/api/v1/public/sitemap.xml`, [PublicController](../src/public/public.controller.ts) gọi [SitemapService](../src/public/sitemap.service.ts). Đây là một lớp trong cùng ứng dụng Nest. Bốn dependency được truyền qua constructor, không cần chạy thêm server.
+
+| Nguồn | Dữ liệu SitemapService sử dụng |
+| --- | --- |
+| AccountsService | Username và thời gian cập nhật hồ sơ, ánh xạ accountId sang username |
+| PublishedPortfolios | Chủ sở hữu, slug và thời gian cập nhật website công khai |
+| PublishedPages | Slug trang đã xuất bản trong website. Trang gốc được chuẩn hóa thành home |
+| PublishedPosts | Slug bài và mốc thời gian theo truy vấn cũ. Xem TD-02 về bài bị thiếu |
+
+SitemapService trả danh sách đường dẫn, lastmod và cờ isPage. Controller thêm URL tĩnh, gắn tên miền và xuất XML. [MetadataService](../src/public/metadata.service.ts) xử lý thẻ chia sẻ riêng, vẫn có tác dụng tăng view khi đọc bài. Khi lấy layout, PublishedPages kiểm tra lại portfolio và cờ xuất bản. Nếu trang biến mất hoặc bị ẩn sau khi đọc navigation, API trả 404.
 
 ## Hợp đồng Portfolio cần giữ
 
@@ -51,3 +69,97 @@ flowchart LR
 ## Khác biệt giữa các luồng đọc
 
 Truy vấn quản trị có thể trả về Mongoose document với dữ liệu populate. Truy vấn public chọn các field cần thiết với `lean()` khi chỉ đọc. Riêng `PublishedPosts.openBySlug` còn ghi lượt xem. Khi dùng lại cho metadata, phải tính đến tác động này. Các vấn đề đã biết nằm trong [technical debt](TECHNICAL_DEBT.md).
+
+<a id="mo-hinh-dich"></a>
+
+## Mô hình đích của nền tảng no-code
+
+**Collection độc lập với Project. Entry thuộc một Collection. Page thuộc một Project.** Một Entry có thể xuất hiện ở nhiều website qua kết nối do người quản lý cấu hình. Gỡ kết nối hoặc xóa Project phải giữ nguyên nội dung dùng chung.
+
+Giữ một backend NestJS tổ chức theo module nghiệp vụ (Modular Monolith). Áp dụng Clean Architecture ở phần có quy tắc độc lập như kiểm tra schema, quyền đọc dữ liệu và thực thi workflow. Module sở hữu dữ liệu phụ trách ghi. Headless CMS có thể phục vụ ứng dụng bên ngoài qua API. Web Builder cũng có thể xuất bản một trang tĩnh chưa kết nối dữ liệu.
+
+```mermaid
+erDiagram
+    Workspace ||--o{ Collection : owns
+    Workspace ||--o{ Project : owns
+    Collection ||--o{ Entry : contains
+    Project ||--o{ Page : contains
+    Project ||--o{ ProjectDataSource : configures
+    Collection ||--o{ ProjectDataSource : supplies
+    ProjectDataSource ||--o{ Query : supports
+    Page ||--o{ BlockNode : contains
+    BlockNode ||--o{ Binding : uses
+    Query ||--o{ Binding : supplies
+```
+
+Sơ đồ mô tả quan hệ logic cho nguồn Collection nội bộ. Ban đầu có thể dùng Account hiện tại làm phạm vi sở hữu cá nhân. Workspace là phạm vi dùng chung khi có cộng tác. Việc tạo bảng hoặc collection vật lý cho từng khái niệm sẽ được quyết định khi triển khai.
+
+### Từ điển chuyển đổi
+
+| Tên hiện tại | Tên đích | Trách nhiệm |
+| --- | --- | --- |
+| `Posttype` / `PostType` | `CollectionDefinition` trong code, **Collection** trên giao diện | Định nghĩa một tập dữ liệu. Phân biệt với collection vật lý của MongoDB. |
+| `Post` | `Entry` | Một bản ghi có dữ liệu hợp lệ theo Collection. |
+| `customFieldsSchema` / `customFieldsData` | `fields` / `data` | Định nghĩa trường nằm trên Collection, giá trị nằm trên Entry. |
+| `postTypeId` | `collectionId` | Xác định Collection của Entry. |
+| `authorId` | `createdBy` | Ghi nhận người tạo. Tách riêng quyền sở hữu và tác giả hiển thị nếu hai vai trò khác nhau. |
+| `POST_STATUS` | `EntryStatus` | Quản lý trạng thái nội dung, giữ ánh xạ các giá trị cũ. |
+| `Portfolio` / `PortfolioMeta` | `Project` / `ProjectSettings` | Website hoặc ứng dụng, kèm cấu hình theme, SEO và phát hành. |
+| `LayoutSection` / `PageLayout` | `BlockNode` / `PageDefinition` | Một nút và cấu trúc cây của trang. Duy trì khả năng đọc `layout.sections` cũ. |
+| `ComponentDefinition` / `ComponentRegistry` | `BlockDefinition` / `BlockRegistry` | Chia sẻ định nghĩa thuộc tính, mặc định và quy tắc lồng block. React đảm nhiệm hiển thị. |
+
+**Blog là một mẫu Collection.** Các trường tiêu đề, slug, ảnh bìa, mô tả, thẻ, SEO, bố cục và thông tin đọc bài cần được bảo toàn khi ánh xạ Blog cũ. Không bắt buộc Collection như Questions hay Employees phải có các trường này. Lượt xem thuộc nghiệp vụ thống kê. Xem [kế hoạch tương thích](REFACTOR_PLAN.md#tuong-thich).
+
+### Schema lồng nhau
+
+Mỗi trường có ID ổn định, khóa dữ liệu và nhãn hiển thị. Đổi nhãn giữ nguyên liên kết. Đổi khóa, đổi kiểu hoặc xóa trường cần xem trước ảnh hưởng lên Entry, Query và Binding. Ví dụ TypeScript dưới đây minh họa kiểu đệ quy, chỉ liệt kê một số loại trường.
+
+```typescript
+interface FieldDefinition {
+  id: string;
+  key: string;
+  label: string;
+  required?: boolean;
+  schema: ValueSchema;
+}
+
+type ValueSchema =
+  | { type: 'text'; maxLength?: number }
+  | { type: 'number'; min?: number; max?: number }
+  | { type: 'boolean' }
+  | { type: 'object'; fields: FieldDefinition[] }
+  | { type: 'array'; items: ValueSchema }
+  | { type: 'json' }
+  | { type: 'relation'; targetCollectionId: string; multiple: boolean };
+```
+
+- Dùng `object` cho nhóm trường có cấu trúc, `array` cho danh sách phần tử cùng schema, `json` cho dữ liệu JSON tự do và `relation` cho tham chiếu đến Entry độc lập.
+- Chẳng hạn `skills` là mảng object có hai trường `name` và `level`. Form sinh từ schema và backend cùng xử lý cấu trúc lồng nhau. Khi phần tử thứ hai vượt mức cho phép, lỗi trỏ đến `skills[1].level`.
+- Schema do người dùng tạo khi ứng dụng đang chạy. Backend kiểm tra khóa trùng, kiểu, ràng buộc từng trường, quyền truy cập bản ghi liên quan, độ sâu và kích thước. TypeScript chỉ hỗ trợ kiểm tra lúc phát triển.
+
+### Từ dữ liệu tới giao diện
+
+| Khái niệm | Quyết định | Ví dụ |
+| --- | --- | --- |
+| Import | Sao chép dữ liệu vào Collection | Nhập một lần 20 dòng Excel thành 20 Entry. |
+| Data Source | Project được lấy dữ liệu từ đâu và trong phạm vi nào? | Kết nối Collection Works có sẵn, không nhân bản Entry. |
+| Query | Lấy những bản ghi nào trong phạm vi được cấp? | Lọc `featured = true`, sắp mới nhất trước, lấy 6 mục. |
+| Binding | Thuộc tính nào nhận giá trị nào? | `Heading.text` lấy từ `item.title`, `Image.src` lấy từ `item.thumbnail`. |
+| Workflow | Khi có sự kiện thì ứng dụng làm gì? | Khi bấm nút, cập nhật biến, xét điều kiện và chuyển trang. |
+
+**Ví dụ một tác giả có hai website**
+
+1. Tạo Collection Works gồm `title`, `slug`, `thumbnail`, `featured` và `internalNote`. Thêm bốn Entry đã xuất bản, hai mục nổi bật và một Entry nháp bổ sung.
+2. Project Portfolio kết nối Works và dùng Query lọc hai mục nổi bật. Project CV kết nối cùng Collection để hiển thị cả bốn mục đã xuất bản theo thời gian. Cả hai chỉ được đọc các trường công khai.
+3. Trong Portfolio, gắn Query vào danh sách lặp. Mỗi thẻ lấy tên và ảnh từ Entry hiện tại. Trang động `/works/:slug` dùng cùng phạm vi cấp quyền để tra một Entry và dựng trang từ một mẫu.
+4. Nếu chỉ dùng `featured` để lọc danh sách, khách vẫn có thể mở trực tiếp bài đã xuất bản khác được phép đọc. Nếu yêu cầu ẩn hẳn các bài đó, đặt giới hạn ở chính sách truy cập của nguồn và áp dụng cho cả trang chi tiết, sitemap, Explore và metadata.
+5. Gỡ kết nối khỏi Portfolio. CV vẫn dùng được bốn Entry. Không Project nào nhận được `internalNote` hoặc bản nháp qua đường đọc công khai.
+
+Quyền quản trị nội dung, quyền của Project và quyền người xem là các quyết định riêng. Backend kiểm tra chúng trước khi trả dữ liệu hoặc thực hiện thao tác ghi. Việc tạo kết nối không tự công khai cả Collection. Nguồn đầu tiên là Collection nội bộ. REST API và các nguồn ngoài là hướng mở rộng.
+
+### Hai cách bắt đầu trong editor
+
+- **Tạo dữ liệu trước.** Chọn Collection có sẵn, tạo danh sách và nối các trường vào block. Giao diện cơ bản có thể tạo sẵn kết nối và Query sau khi người dùng chọn phạm vi.
+- **Thiết kế trước.** Chọn một thẻ tĩnh, xem trước các trường được suy ra rồi xác nhận tạo Collection. Nội dung gốc trở thành Entry đầu tiên. Editor biến thẻ thành mẫu lặp và cho xem thử với từng Entry.
+
+Editor quản lý lựa chọn, kéo thả và undo/redo. Runtime dựng trang, giải quyết Binding và chạy Workflow. Bản nháp và bản xuất bản có vòng đời riêng. Trình gỡ lỗi dự kiến hiển thị nguồn giá trị của block và biến trước, sau từng bước thực thi.

@@ -1,5 +1,5 @@
-import api from './api';
-import type { Portfolio } from '../core/types/layout.types';
+import api from '../../services/api';
+import type { Portfolio } from '../../core/types/layout.types';
 
 export const portfolioService = {
   getAll: async (): Promise<Portfolio[]> => {

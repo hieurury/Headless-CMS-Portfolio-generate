@@ -4,7 +4,7 @@ import { ComponentCategory } from '../schemas/component.schema';
  * Built-in Component Registry — Minimal block set.
  *
  * Only the following blocks are registered:
- *   Layout : nav-bar-wrapper, columns, container
+ *   Layout : nav-bar-wrapper, columns, rows, container
  *   Atomic : heading, link, button, icon
  *
  * All other blocks (navbar, text, badge, image, divider, spacer, card, row,

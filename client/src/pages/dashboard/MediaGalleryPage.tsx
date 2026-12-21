@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMediaStore } from '../../store/mediaStore';
-import { useAuthStore } from '../../store/authStore';
+import { useMediaStore } from '../../features/media/mediaStore';
+import { useAuthStore } from '../../features/auth/authStore';
 import { useUIStore } from '../../store/uiStore';
 import { useAlertStore } from '../../store/alertStore';
 import { t as tStore } from '../../i18n';

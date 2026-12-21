@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { usePostStore } from '../../store/postStore';
-import { useAuthStore } from '../../store/authStore';
+import { usePostStore } from '../../features/posts/postStore';
+import { useAuthStore } from '../../features/auth/authStore';
 import { ArrowLeft, Loader2, Calendar, Tag } from 'lucide-react';
 import MDEditor from '@uiw/react-md-editor';
 import MyEditor from '../editor/components/BlockNote';
@@ -13,7 +13,12 @@ import MyEditor from '../editor/components/BlockNote';
 export const PostPreviewPage: React.FC = () => {
   const { portfolioId, postId } = useParams<{ portfolioId: string; postId: string }>();
   const { user } = useAuthStore();
-  const { currentPost, currentPostType, fetchPostById, fetchPostTypeById, isLoading, error } = usePostStore();
+  const currentPost = usePostStore((state) => state.currentPost);
+  const currentPostType = usePostStore((state) => state.currentPostType);
+  const fetchPostById = usePostStore((state) => state.fetchPostById);
+  const fetchPostTypeById = usePostStore((state) => state.fetchPostTypeById);
+  const isLoading = usePostStore((state) => state.isLoading);
+  const error = usePostStore((state) => state.error);
 
   useEffect(() => {
     if (postId) {

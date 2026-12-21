@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useUIStore } from '../../../store/uiStore';
-import { useAuthStore } from '../../../store/authStore';
+import { useAuthStore } from '../../../features/auth/authStore';
 import { t } from '../../../i18n';
 
 gsap.registerPlugin(ScrollTrigger);
