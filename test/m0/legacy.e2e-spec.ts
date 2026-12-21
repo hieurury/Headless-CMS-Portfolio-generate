@@ -1,6 +1,7 @@
 import { blockCatalog, blockTypes } from '../../src/blocks/catalog';
 import { projectSourceTests } from './project-sources';
 import { pageDraftTests } from './page-drafts';
+import { dynamicPageTests } from './dynamic-pages';
 import { ProjectsModule } from '../../src/projects/projects.module';
 import { collectionSchemaTests } from './collections-m2';
 import { ContentModule } from '../../src/content/content.module';
@@ -1016,6 +1017,14 @@ describe('M0 legacy contracts', () => {
     projectSourceTests(() => http, owner, other));
 
   describe('M5 page drafts', () => pageDraftTests(() => http, owner, other));
+
+  describe('M6 dynamic pages', () =>
+    dynamicPageTests(
+      () => http,
+      owner,
+      other,
+      () => db,
+    ));
 
   it('TD-02/03: sitemap and Explore agree with legacy hubs for ObjectId authors', async () => {
     const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);

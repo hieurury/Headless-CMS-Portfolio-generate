@@ -1,3 +1,5 @@
+import type { BlockQuery } from '../../blocks/query';
+import type { DetailRoute } from '../../dynamic/layout-contract';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
 import type {
@@ -15,8 +17,11 @@ export type PageDocument = Page & Document & { __v?: number };
  */
 export class LayoutSection {
   id: string;
+  name?: string;
   type: string;
   props: Record<string, unknown>;
+  query?: BlockQuery;
+  bindings?: Record<string, string>;
   children: LayoutSection[];
 }
 
@@ -147,6 +152,10 @@ export class Page {
   // Keep nested settings intact, including keys from layouts saved by older editors.
   @Prop({ type: Object, default: () => ({}) })
   meta?: PageMeta;
+
+  // Derived from the published template, never supplied by clients.
+  @Prop({ type: Object })
+  detailRoute?: DetailRoute;
 
   /** Latest owner-only snapshot. Public reads select only the live fields. */
   @Prop({ type: Object })

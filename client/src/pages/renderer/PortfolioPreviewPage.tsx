@@ -4,15 +4,14 @@ import { PageSurface } from '../../core/renderer/PageSurface';
 import { getEditablePage } from '../../features/pages/page.service';
 import { usePageStore } from '../../features/pages/pageStore';
 import { useAuthStore } from '../../features/auth/authStore';
-import { PageRenderer } from '../../core/renderer/PageRenderer';
+import { DynamicPreview } from '../../features/dynamic/DynamicPreview';
 import { ArrowLeft, Loader2, Code2 } from 'lucide-react';
 
 /**
  * PortfolioPreviewPage — the runtime renderer in action.
  *
  * 1. Fetches the page JSON from the API
- * 2. Passes layout to PageRenderer
- * 3. PageRenderer → SectionRenderer → ComponentRegistry → React Component
+ * 2. Resolves bindings under current Project permissions and renders the owner snapshot.
  *
  * This is a full-screen preview of how the portfolio will look.
  */
@@ -94,7 +93,7 @@ export const PortfolioPreviewPage: React.FC = () => {
 
       {/* Runtime Renderer — the core of Phase 2 */}
       <PageSurface meta={page.meta}>
-        <PageRenderer layout={page.layout} />
+        <DynamicPreview projectId={page.portfolio} layout={page.layout} />
       </PageSurface>
     </div>
   );

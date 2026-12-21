@@ -39,6 +39,7 @@ export class PortfoliosRepository {
     id: string,
     revision: number,
     sources: ProjectDataSource[],
+    session?: ClientSession,
   ): Promise<PortfolioDocument | null> {
     const version =
       revision === 0
@@ -48,7 +49,7 @@ export class PortfoliosRepository {
       .findOneAndUpdate(
         { _id: id, owner: new Types.ObjectId(owner), ...version },
         { $set: { sourcePolicy: { revision: revision + 1, sources } } },
-        { returnDocument: 'after' },
+        { returnDocument: 'after', session },
       )
       .select('+sourcePolicy')
       .exec();

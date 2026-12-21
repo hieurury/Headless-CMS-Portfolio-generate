@@ -1,3 +1,4 @@
+import { inspectLayout } from '../dynamic/layout-contract';
 import { BadRequestException } from '@nestjs/common';
 import { normalizeSlug } from '../public/public-url';
 import type { UpdatePageDto } from './dto/update-page.dto';
@@ -23,9 +24,7 @@ export function validateContent(dto: UpdatePageDto) {
   if (dto.title !== undefined && !dto.title.trim()) {
     throw new BadRequestException('Page title cannot be blank');
   }
-  if (dto.layout !== undefined && !Array.isArray(dto.layout.sections)) {
-    throw new BadRequestException('Page layout must contain a sections array');
-  }
+  if (dto.layout !== undefined) inspectLayout(dto.layout, dto.slug);
 }
 
 function record(value: unknown): value is Record<string, unknown> {

@@ -18,6 +18,7 @@ import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import clsx from 'clsx';
 import { HEADER_H } from './editorDimensions';
+import { Database } from 'lucide-react';
 
 interface ToolbarProps {
   portfolioId?: string;
@@ -30,6 +31,7 @@ interface ToolbarProps {
   showAiPanel: boolean;
   onToggleAi: () => void;
   onAdd: () => void;
+  onData: () => void;
   onSettings: () => void;
   onSave: () => void;
   isDirty: boolean;
@@ -52,6 +54,7 @@ export function EditorToolbar({
   showAiPanel,
   onToggleAi,
   onAdd,
+  onData,
   onSettings,
   onSave,
   isDirty,
@@ -143,6 +146,16 @@ export function EditorToolbar({
         className="flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[var(--color-text)]/10 text-[var(--color-text)] hover:bg-[var(--color-text)]/20 text-xs font-medium transition-all"
       >
         <Plus size={11} /> {tr.topbar.add}
+      </button>
+
+      <button
+        type="button"
+        onClick={onData}
+        disabled={busy}
+        className="flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[var(--color-surface-2)] text-xs font-medium hover:bg-[var(--color-text)]/15"
+      >
+        <Database size={13} />
+        {language === 'vi' ? 'Dữ liệu' : 'Data'}
       </button>
 
       {/* Save Button */}

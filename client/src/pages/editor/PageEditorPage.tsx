@@ -40,6 +40,7 @@ import { buildSection } from '../../features/editor/sections';
 
 import { SeoSettingsPanel } from './components/SeoSettingsPanel';
 import { EditorToolbar } from './components/EditorToolbar';
+import { DynamicDialog } from '../../features/dynamic/DynamicDialog';
 import { EditorSidebars, type LeftTab } from './components/EditorSidebars';
 
 export function PageEditorPage() {
@@ -83,6 +84,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
 
   // ── Page Settings Modal state ───────────────────────────────────────
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showData, setShowData] = useState(false);
 
   const rightScrollRef = useRef<HTMLDivElement>(null);
 
@@ -131,7 +133,12 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       setShowSettingsModal(false);
     },
   });
-  useEditorShortcuts({ disabled: showSettingsModal || !!operation, handleSave, handleUndo, handleRedo });
+  useEditorShortcuts({
+    disabled: showSettingsModal || showData || !!operation,
+    handleSave,
+    handleUndo,
+    handleRedo,
+  });
 
   const initializedPageId = useRef<string | null>(null);
 
@@ -452,6 +459,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
               onToggleAi={() => setShowAiPanel((p) => !p)}
               onAdd={() => openAddPanel()}
               onSettings={() => setShowSettingsModal(true)}
+              onData={() => setShowData(true)}
               onSave={handleSave}
               isDirty={isDirty}
               operation={operation}
@@ -506,6 +514,23 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       </EditorSplitView>
 
       {/* Page Settings Modal */}
+      {showData && (
+        <DynamicDialog
+          projectId={portfolioId}
+          pageId={pageId}
+          pageSlug={page.slug}
+          layout={draftLayout}
+          selectedId={selectedId}
+          onClose={() => setShowData(false)}
+          onApply={(id, apply) => {
+            updateLayout(apply);
+            setSelectedId(id);
+            setSelectedFieldKey(null);
+            setShowLeftPanel(true);
+            setShowData(false);
+          }}
+        />
+      )}
       {showSettingsModal && (
         <PageSettingsModal
           page={page}

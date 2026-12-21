@@ -9,6 +9,7 @@
 !src/blocks/catalog.ts
 !src/blocks/types.ts
 !src/blocks/rules.ts
+!src/blocks/query.ts
 !src/blocks/definitions/*.ts
 **/.env*
 **/node_modules

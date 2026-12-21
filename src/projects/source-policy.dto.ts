@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 
 const id = /^[0-9a-f]{24}$/;
+export const MAX_PROJECT_SOURCES = 100;
 class SourceInput {
   @Type(() => Object)
   @Matches(id)
@@ -61,7 +62,7 @@ export class SourcePolicyDto {
   confirmLegacy?: boolean;
 
   @IsArray()
-  @ArrayMaxSize(100)
+  @ArrayMaxSize(MAX_PROJECT_SOURCES)
   @IsObject({ each: true })
   @ArrayUnique((s: SourceInput) => s?.collectionId)
   @ValidateNested({ each: true })

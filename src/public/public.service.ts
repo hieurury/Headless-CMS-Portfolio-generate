@@ -1,3 +1,4 @@
+import { DynamicLayouts } from '../dynamic/dynamic-layouts';
 import { PublishedEntries } from '../content/published-entries';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PublishedPages } from '../pages/published-pages';
@@ -8,6 +9,7 @@ import { normalizeSlug } from './public-url';
 @Injectable()
 export class PublicService {
   constructor(
+    private readonly dynamic: DynamicLayouts,
     private readonly entries: PublishedEntries,
     private readonly publishedPages: PublishedPages,
     private readonly publishedPortfolios: PublishedPortfolios,
@@ -140,13 +142,12 @@ export class PublicService {
     username: string,
     portfolioSlug: string,
     pageSlug: string,
+    entrySlug?: string,
   ) {
-    const { profile, portfolio } = await this.resolvePublishedPortfolio(
-      username,
-      portfolioSlug,
-    );
+    const { accountId, profile, portfolio } =
+      await this.resolvePublishedPortfolio(username, portfolioSlug);
 
-    const allPages = await this.publishedPages.navigation(portfolio._id);
+    const allPages = await this.publishedPages.navigation(portfolio._id, true);
 
     const normalizedPageSlug = normalizeSlug(pageSlug);
     const page = allPages.find(
@@ -167,6 +168,9 @@ export class PublicService {
         `Page "${pageSlug}" not found or is not published`,
       );
 
+    const { layout, title } = await this.dynamic
+      .forProject(String(accountId), portfolio.sourcePolicy)
+      .render(fullPage.layout, { pages: allPages, entrySlug });
     return {
       portfolio: {
         title: portfolio.title,
@@ -178,16 +182,18 @@ export class PublicService {
       },
       page: {
         _id: fullPage._id,
-        title: fullPage.title,
+        title: title ?? fullPage.title,
         slug: fullPage.slug,
-        layout: fullPage.layout,
+        layout,
         meta: fullPage.meta,
       },
-      allPages: allPages.map((p) => ({
-        title: p.title,
-        slug: p.slug,
-        urlSlug: normalizeSlug(p.slug),
-      })),
+      allPages: allPages
+        .filter((p) => !p.detailRoute)
+        .map((p) => ({
+          title: p.title,
+          slug: p.slug,
+          urlSlug: normalizeSlug(p.slug),
+        })),
     };
   }
 

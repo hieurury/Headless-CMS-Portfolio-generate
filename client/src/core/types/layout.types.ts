@@ -3,7 +3,12 @@
  * These are the runtime contracts between CMS data and the renderer.
  */
 
+import type {BlockQuery} from '../../../../src/blocks/query';
+export type {BlockQuery};
+
 export interface LayoutSection {
+  query?: BlockQuery;
+  bindings?: Record<string, string>;
   id: string;
   type: string; // Maps to ComponentRegistry key (e.g. 'hero', 'navbar')
   name?: string; // Anchor/class name for scroll-link targeting (e.g. 'hero', 'about')

@@ -3,7 +3,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Page, PageDocument } from './schemas/page.schema';
 type NavigationPage = Pick<PageDocument, '_id' | 'title' | 'slug' | 'order'>;
-type SitemapPage = Pick<Page, 'slug'> & { createdAt?: Date; updatedAt?: Date };
+type SitemapPage = Pick<Page, 'slug' | 'detailRoute'> & {
+  createdAt?: Date;
+  updatedAt?: Date;
+};
 @Injectable()
 export class PublishedPages {
   constructor(
@@ -19,14 +22,16 @@ export class PublishedPages {
   }
   list(portfolio: Types.ObjectId) {
     return this.ordered(portfolio)
+      .where({ detailRoute: { $exists: false } })
       .select('_id title slug order meta')
       .lean<(NavigationPage & Pick<Page, 'meta'>)[]>()
       .exec();
   }
-  navigation(portfolio: Types.ObjectId) {
+  navigation(portfolio: Types.ObjectId, includeTemplates = false) {
     return this.ordered(portfolio)
-      .select('_id title slug order')
-      .lean<NavigationPage[]>()
+      .where(includeTemplates ? {} : { detailRoute: { $exists: false } })
+      .select('_id title slug order detailRoute')
+      .lean<(NavigationPage & Pick<Page, 'detailRoute'>)[]>()
       .exec();
   }
   readLayout(portfolio: Types.ObjectId, pageId: Types.ObjectId) {
@@ -42,7 +47,7 @@ export class PublishedPages {
   listForSitemap(portfolio: Types.ObjectId) {
     return this.model
       .find({ portfolio, isPublished: true })
-      .select('slug updatedAt createdAt')
+      .select('slug updatedAt createdAt detailRoute')
       .lean<SitemapPage[]>()
       .exec();
   }

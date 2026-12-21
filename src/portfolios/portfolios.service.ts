@@ -32,8 +32,9 @@ export class PortfoliosService {
     id: string,
     revision: number,
     sources: ProjectDataSource[],
+    session?: ClientSession,
   ): Promise<PortfolioDocument | null> {
-    return this.portfolios.saveSources(owner, id, revision, sources);
+    return this.portfolios.saveSources(owner, id, revision, sources, session);
   }
 
   findAllByOwner(ownerId: string): Promise<PortfolioDocument[]> {

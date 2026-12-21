@@ -1,4 +1,5 @@
 import type { PageLayout } from '../../core/types/layout.types';
+import { validTree } from '../dynamic/model.ts';
 
 export type LayoutUpdate = (layout: PageLayout) => PageLayout;
 type Action =
@@ -15,6 +16,7 @@ export function createHistory(layout: PageLayout) {
     saved: layout,
     time: 0,
     group: undefined as string | undefined,
+    rejected: 0,
   };
 }
 
@@ -26,6 +28,8 @@ export function historyReducer(state: ReturnType<typeof createHistory>, action: 
     case 'edit': {
       const next = action.apply(present);
       if (next === present) return state;
+      // Pasting, moving and template insertion must respect the same scope as the data dialog.
+      if (!validTree(next)) return { ...state, rejected: state.rejected + 1 };
       const merge = action.group && action.group === state.group && action.time - state.time < 1000;
       return {
         ...state,

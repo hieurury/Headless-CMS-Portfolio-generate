@@ -187,12 +187,21 @@ Sitemap: ${frontendUrl}/sitemap.xml
    * GET /api/v1/public/user/:username/:portfolioSlug/:pageSlug
    * Returns the full layout JSON + all page navigation for the renderer.
    */
-  @Get('user/:username/:portfolioSlug/:pageSlug')
+  @Get([
+    'user/:username/:portfolioSlug/:pageSlug',
+    'user/:username/:portfolioSlug/:pageSlug/:entrySlug',
+  ])
   findPage(
     @Param('username') username: string,
     @Param('portfolioSlug') portfolioSlug: string,
     @Param('pageSlug') pageSlug: string,
+    @Param('entrySlug') entrySlug?: string,
   ) {
-    return this.publicService.findPublicPage(username, portfolioSlug, pageSlug);
+    return this.publicService.findPublicPage(
+      username,
+      portfolioSlug,
+      pageSlug,
+      entrySlug,
+    );
   }
 }

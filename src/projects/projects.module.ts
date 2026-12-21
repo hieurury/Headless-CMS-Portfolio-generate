@@ -1,3 +1,7 @@
+import { DynamicModule } from '../dynamic/dynamic.module';
+import { ProjectCardController } from './project-card.controller';
+import { ProjectCardService } from './project-card.service';
+import { ProjectPreviewController } from './project-preview.controller';
 import { ProjectPagesController } from './project-pages.controller';
 import { Module } from '@nestjs/common';
 import { PagesModule } from '../pages/pages.module';
@@ -7,8 +11,13 @@ import { ProjectsController } from './projects.controller';
 import { ProjectsService } from './projects.service';
 
 @Module({
-  imports: [PagesModule, PortfoliosModule, ContentModule],
-  controllers: [ProjectsController, ProjectPagesController],
-  providers: [ProjectsService],
+  imports: [DynamicModule, PagesModule, PortfoliosModule, ContentModule],
+  controllers: [
+    ProjectsController,
+    ProjectPagesController,
+    ProjectPreviewController,
+    ProjectCardController,
+  ],
+  providers: [ProjectsService, ProjectCardService],
 })
 export class ProjectsModule {}

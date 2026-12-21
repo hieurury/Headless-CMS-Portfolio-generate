@@ -1,3 +1,4 @@
+import { DynamicModule } from '../dynamic/dynamic.module';
 import { ContentModule } from '../content/content.module';
 import { PortfolioDiscovery } from './portfolio-discovery';
 import { SitemapService } from './sitemap.service';
@@ -18,6 +19,7 @@ import { AccountsModule } from '../accounts/accounts.module';
 
 @Module({
   imports: [
+    DynamicModule,
     ContentModule,
     AccountsModule,
     PortfoliosModule,

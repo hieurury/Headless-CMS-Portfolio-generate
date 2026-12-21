@@ -1,7 +1,7 @@
 import { EntryStatus } from './content.types';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, type ClientSession } from 'mongoose';
 import { CollectionRecord, EntryRecord } from './content.schema';
 import type {
   CollectionDefinition,
@@ -82,9 +82,12 @@ export class ContentRepository {
     createdBy: string,
     input: CreateCollectionDto,
     fields: FieldDefinition[],
+    session?: ClientSession,
   ) {
     return collection(
-      await this.definitions.create({ ...input, fields, createdBy }),
+      await new this.definitions({ ...input, fields, createdBy }).save({
+        session,
+      }),
     );
   }
 
@@ -154,15 +157,16 @@ export class ContentRepository {
     createdBy: string,
     collectionId: string,
     input: EntryInput,
+    session?: ClientSession,
   ) {
     return entry(
-      await this.records.create({
+      await new this.records({
         createdBy,
         collectionId,
         status: input.status,
         publishedAt: input.publishedAt,
         data: input.data ?? {},
-      }),
+      }).save({ session }),
     );
   }
 

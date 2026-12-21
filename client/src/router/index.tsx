@@ -30,10 +30,7 @@ import { NotFoundPage } from '../pages/error/NotFoundPage';
 // ─── Static path segments that must NOT be caught by /:username ───────────────
 // These are reserved paths that take priority over dynamic username routes.
 
-
 // ─── Route Guards ──────────────────────────────────────────────────────────
-
-
 
 const PublicRoute: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuthStore();
@@ -58,18 +55,20 @@ const StrictDashboardGuard: React.FC = () => {
   React.useEffect(() => {
     if (isAuthenticated && (!user || !user.username)) {
       logout();
-      useAuthStore.setState({ error: 'Phiên đăng nhập không hợp lệ hoặc dữ liệu cũ. Vui lòng đăng nhập lại.' });
+      useAuthStore.setState({
+        error: 'Phiên đăng nhập không hợp lệ hoặc dữ liệu cũ. Vui lòng đăng nhập lại.',
+      });
     }
   }, [isAuthenticated, user, logout]);
 
   if (!isAuthenticated || !user || !user.username) {
     return <Navigate to="/login" replace />;
   }
-  
+
   if (user.username !== username) {
     return <Navigate to={`/${user.username}/dashboard`} replace />;
   }
-  
+
   return <Outlet />;
 };
 
@@ -127,7 +126,9 @@ const router = createBrowserRouter([
       },
       {
         path: '/:username/dashboard/collections/projects/:projectId?',
-        lazy: async () => ({ Component: (await import('../features/collections/ProjectSourcesPage')).default }),
+        lazy: async () => ({
+          Component: (await import('../features/collections/ProjectSourcesPage')).default,
+        }),
       },
       {
         path: '/:username/dashboard/collections/blog',
@@ -163,7 +164,7 @@ const router = createBrowserRouter([
     element: <PublicPostPage />,
   },
   {
-    path: '/:username/:portfolioSlug/:pageSlug',
+    path: '/:username/:portfolioSlug/:pageSlug/:entrySlug?',
     element: <PublicPortfolioPage />,
   },
 

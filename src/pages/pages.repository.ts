@@ -1,3 +1,4 @@
+import { inspectLayout } from '../dynamic/layout-contract';
 import type { ClientSession, UpdateQuery } from 'mongoose';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -34,6 +35,9 @@ export class PagesRepository {
   ): Promise<PageDocument> {
     return new this.model({
       ...data,
+      detailRoute: data.layout
+        ? inspectLayout(data.layout, data.slug).detail
+        : undefined,
       portfolio: new Types.ObjectId(portfolioId),
     }).save({ session });
   }
@@ -61,11 +65,17 @@ export class PagesRepository {
     return this.write(page, { $unset: { draft: 1 } }, false);
   }
   publish(page: PageDocument) {
+    const snapshot = page.draft ?? page;
+    const { detail } = inspectLayout(snapshot.layout, snapshot.slug);
     return this.write(
       page,
       {
-        $set: { ...page.draft, isPublished: true },
-        $unset: { draft: 1 },
+        $set: {
+          ...page.draft,
+          isPublished: true,
+          ...(detail && { detailRoute: detail }),
+        },
+        $unset: { draft: 1, ...(!detail && { detailRoute: 1 as const }) },
       },
       true,
     );

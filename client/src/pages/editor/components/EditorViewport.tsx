@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import { EditorCanvas } from '../../../core/renderer/EditorCanvas';
-import { PageRenderer } from '../../../core/renderer/PageRenderer';
+import { DynamicPreview } from '../../../features/dynamic/DynamicPreview';
 import { useEditorContext } from '../../../core/context/EditorContext';
 import type { Page, PageLayout } from '../../../core/types/layout.types';
 import { MarqueeSelection } from './MarqueeSelection';
@@ -120,7 +120,11 @@ export function EditorViewport({
           />
         ) : (
           <PageSurface meta={page?.meta}>
-            {previewMode ? <PageRenderer layout={draftLayout} /> : <EditorCanvas layout={draftLayout} />}
+            {previewMode ? (
+              <DynamicPreview projectId={portfolioId} layout={draftLayout} />
+            ) : (
+              <EditorCanvas layout={draftLayout} />
+            )}
           </PageSurface>
         )}
       </div>

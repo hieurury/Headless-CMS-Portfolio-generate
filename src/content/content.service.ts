@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { isObjectIdOrHexString } from 'mongoose';
+import { isObjectIdOrHexString, type ClientSession } from 'mongoose';
 import { BlogAdapter } from './blog.adapter';
 import { ContentRepository } from './content.repository';
 import type {
@@ -40,10 +40,32 @@ export class ContentService {
     return this.blog.get(owner, id);
   }
 
-  async create(owner: string, input: CreateCollectionDto) {
+  async create(
+    owner: string,
+    input: CreateCollectionDto,
+    session?: ClientSession,
+  ) {
     const { fields, targets } = buildFields(input.fields);
     for (const [id, path] of targets) await this.requireTarget(owner, id, path);
-    return this.custom.create(owner, input, fields);
+    return this.custom.create(owner, input, fields, session);
+  }
+
+  async createWithFirstEntry(
+    owner: string,
+    input: CreateCollectionDto,
+    first: EntryInput,
+    session: ClientSession,
+  ) {
+    const definition = await this.create(owner, input, session);
+    // The new collection is not visible to readers outside this transaction.
+    await this.validate(owner, definition, first, true);
+    const entry = await this.custom.createEntry(
+      owner,
+      definition.id,
+      first,
+      session,
+    );
+    return { definition, entry };
   }
 
   private async requireTarget(owner: string, id: string, path: string) {

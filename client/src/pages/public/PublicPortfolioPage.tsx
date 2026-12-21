@@ -11,15 +11,16 @@ import { useI18n } from '../../hooks/useI18n';
 /**
  * PublicPortfolioPage — the public-facing runtime renderer.
  *
- * Route: /p/:portfolioSlug/:pageSlug
+ * Route: /:username/:portfolioSlug/:pageSlug/:entrySlug?
  * No authentication required.
  * Renders the JSON layout with a top page-navigation bar.
  */
 export const PublicPortfolioPage: React.FC = () => {
-  const { username, portfolioSlug, pageSlug } = useParams<{
+  const { username, portfolioSlug, pageSlug, entrySlug } = useParams<{
     username: string;
     portfolioSlug: string;
     pageSlug: string;
+    entrySlug?: string;
   }>();
   const [data, setData] = useState<PublicPageResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -34,7 +35,7 @@ export const PublicPortfolioPage: React.FC = () => {
       setIsLoading(true);
       setError(null);
       try {
-        const result = await publicService.getPage(username, portfolioSlug, pageSlug);
+        const result = await publicService.getPage(username, portfolioSlug, pageSlug, entrySlug);
         if (active) setData(result);
       } catch {
         if (active) setError('This page is not available or has not been published.');
@@ -46,7 +47,7 @@ export const PublicPortfolioPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [username, portfolioSlug, pageSlug]);
+  }, [username, portfolioSlug, pageSlug, entrySlug]);
 
   if (isLoading) {
     return (
@@ -93,6 +94,7 @@ export const PublicPortfolioPage: React.FC = () => {
       description: site.description,
       ...site.meta?.seo,
       ...data.page.meta?.seo,
+      ...(entrySlug && { title: data.page.meta?.seo?.title || data.page.title }),
     },
   };
 

@@ -72,15 +72,18 @@ export class MetadataService {
     }
 
     // A page URL must resolve to a published page, even for social crawlers.
-    if (parts.length === 3) {
+    if (parts.length === 3 || parts.length === 4) {
       const { page, portfolio } = await this.publicService.findPublicPage(
         username,
         portfolioSlug,
         parts[2],
+        parts[3],
       );
       const seo = { ...portfolio.meta?.seo, ...page.meta?.seo };
       return {
-        title: seo.title || page.title,
+        title: parts[3]
+          ? page.meta?.seo?.title || page.title
+          : seo.title || page.title,
         description: seo.description ?? portfolio.description ?? '',
         image: seo.ogImage ?? '',
         url: `${frontendUrl}${path}`,

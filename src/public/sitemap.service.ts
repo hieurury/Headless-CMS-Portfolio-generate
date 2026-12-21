@@ -1,3 +1,4 @@
+import { DynamicLayouts } from '../dynamic/dynamic-layouts';
 import { Injectable } from '@nestjs/common';
 import { PublishedPages } from '../pages/published-pages';
 import { PublishedPortfolios } from '../portfolios/published-portfolios';
@@ -7,6 +8,7 @@ import { normalizeSlug } from './public-url';
 @Injectable()
 export class SitemapService {
   constructor(
+    private readonly dynamic: DynamicLayouts,
     private readonly publishedPages: PublishedPages,
     private readonly publishedPortfolios: PublishedPortfolios,
     private readonly publishedPosts: PublishedPosts,
@@ -59,7 +61,17 @@ export class SitemapService {
       // Pages
       const pages = await this.publishedPages.listForSitemap(p._id);
 
+      const renderer = this.dynamic.forProject(String(p.owner), p.sourcePolicy);
       for (const page of pages) {
+        if (page.detailRoute) {
+          for (const slug of await renderer.slugs(page.detailRoute)) {
+            data.push({
+              urlPath: `/${username}/${p.slug}/${normalizeSlug(page.slug)}/${encodeURIComponent(slug)}`,
+              isPage: true,
+            });
+          }
+          continue;
+        }
         data.push({
           urlPath: `/${username}/${p.slug}/${normalizeSlug(page.slug)}`,
           lastmod: page.updatedAt,

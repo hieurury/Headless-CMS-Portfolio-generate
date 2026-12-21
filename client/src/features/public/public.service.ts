@@ -46,19 +46,17 @@ export const publicService = {
     username: string,
     portfolioSlug: string,
     pageUrlSlug: string,
+    entrySlug?: string,
   ): Promise<PublicPageResponse> => {
     const res = await api.get<PublicPageResponse>(
-      `/public/user/${username}/${portfolioSlug}/${pageUrlSlug}`,
+      `/public/user/${username}/${portfolioSlug}/${encodeURIComponent(pageUrlSlug)}` +
+        (entrySlug === undefined ? '' : '/' + encodeURIComponent(entrySlug)),
     );
     return res.data;
   },
 
   /** Get a public post */
-  getPost: async (
-    username: string,
-    portfolioSlug: string,
-    postSlug: string,
-  ): Promise<PublicPostResponse> => {
+  getPost: async (username: string, portfolioSlug: string, postSlug: string): Promise<PublicPostResponse> => {
     const res = await api.get<PublicPostResponse>(
       `/public/user/${username}/${portfolioSlug}/post/${postSlug}`,
     );

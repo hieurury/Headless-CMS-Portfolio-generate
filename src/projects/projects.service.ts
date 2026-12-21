@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { isObjectIdOrHexString } from 'mongoose';
+import { isObjectIdOrHexString, type ClientSession } from 'mongoose';
 import { PortfoliosService } from '../portfolios/portfolios.service';
 import type { PortfolioDocument } from '../portfolios/schemas/portfolio.schema';
 import { ContentService } from '../content/content.service';
@@ -83,7 +83,11 @@ export class ProjectsService {
     return record;
   }
 
-  async replace(owner: string, id: string, input: SourcePolicyDto) {
+  async editableSources(
+    owner: string,
+    id: string,
+    input: Pick<SourcePolicyDto, 'revision' | 'confirmLegacy'>,
+  ) {
     const current = await this.get(owner, id);
     if (current.revision !== input.revision)
       throw new ConflictException('Reload project before editing sources');
@@ -91,6 +95,11 @@ export class ProjectsService {
       throw new ConflictException(
         'Confirm replacement of legacy author access',
       );
+    return current.sources;
+  }
+
+  async replace(owner: string, id: string, input: SourcePolicyDto) {
+    await this.editableSources(owner, id, input);
     const sources: ProjectDataSource[] = [];
     for (const source of input.sources) {
       const type = await this.content.get(owner, source.collectionId);
@@ -119,11 +128,22 @@ export class ProjectsService {
         throw new BadRequestException('Unexpected source filter');
       sources.push(grant);
     }
+    return this.commitSources(owner, id, input.revision, sources);
+  }
+
+  async commitSources(
+    owner: string,
+    id: string,
+    revision: number,
+    sources: ProjectDataSource[],
+    session?: ClientSession,
+  ) {
     const saved = await this.portfolios.saveSources(
       owner,
       id,
-      input.revision,
+      revision,
       sources,
+      session,
     );
     if (!saved)
       throw new ConflictException('Reload project before editing sources');

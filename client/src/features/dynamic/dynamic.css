@@ -1,0 +1,139 @@
+.dynamic-dialog {
+  margin: auto;
+  width: min(640px, calc(100vw - 32px));
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: 0 24px 90px #0003;
+  font-size: 13px;
+}
+.dynamic-dialog::backdrop {
+  background: #0009;
+}
+.dynamic-dialog header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+.dynamic-dialog h2 {
+  font-size: 16px;
+  font-weight: 600;
+  flex: 1;
+}
+.dynamic-dialog h3 {
+  font-weight: 600;
+  margin-top: 5px;
+}
+.dynamic-dialog button {
+  cursor: pointer;
+  padding: 6px;
+}
+.dynamic-dialog button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.dynamic-body,
+.dynamic-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dynamic-body {
+  padding: 22px;
+}
+.dynamic-modes,
+.dynamic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.dynamic-modes {
+  border-bottom: 1px solid var(--color-border);
+}
+.dynamic-modes button {
+  padding: 10px 0;
+  color: var(--color-text-muted);
+}
+.dynamic-modes [aria-pressed='true'] {
+  color: var(--color-text);
+  border-bottom: 2px solid currentColor;
+}
+.dynamic-dialog label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dynamic-dialog small,
+.dynamic-dialog p {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.dynamic-dialog input:not([type='checkbox']),
+.dynamic-dialog select {
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  padding: 8px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  min-width: 0;
+  width: 100%;
+}
+.dynamic-dialog .dynamic-binding,
+.dynamic-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.dynamic-field p {
+  grid-column: 1/-1;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.dynamic-dialog .dynamic-check,
+.dynamic-field label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.dynamic-dialog [type='checkbox'] {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.dynamic-dialog .dynamic-primary {
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-weight: 600;
+  border-radius: 5px;
+  padding: 11px 14px;
+}
+.dynamic-dialog .dynamic-detach {
+  justify-self: start;
+  text-decoration: underline;
+  padding: 0;
+}
+.dynamic-dialog [role='alert'] {
+  color: #e34a4a;
+}
+@media (max-width: 500px) {
+  .dynamic-dialog .dynamic-binding,
+  .dynamic-field,
+  .dynamic-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

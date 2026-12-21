@@ -20,7 +20,7 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | M3 | Chuyển `Portfolio` thành `Project`. Tách quản lý Collection khỏi màn hình Portfolio. Thêm kết nối `ProjectDataSource` cho Collection nội bộ và quy tắc cấp quyền. | Hai Project dùng chung một Collection với hai phạm vi hiển thị khác nhau. Gỡ một kết nối vẫn giữ Entry và website còn lại. Project mới chưa kết nối không tự nhận bài của chủ tài khoản. |
 | M4 | Hợp nhất định nghĩa block dùng chung cho editor, backend và AI. Tách editor khỏi runtime, tách thao tác chỉnh sửa, trạng thái và lịch sử. Phối hợp Phase 8 và 10. | Mở lại layout cũ, giữ ID và cây con. Preview và trang công khai dựng cùng nội dung. Undo/redo và kéo thả vẫn hoạt động. |
 | [M5 rút gọn](M5_PAGE_DRAFTS.md) | Lưu nháp, xuất bản và hủy nháp từng trang, bao gồm SEO, URL và thiết lập giao diện. Hoãn lịch sử phiên bản và release. | Khách chỉ xem nội dung đã chốt. Hủy nháp không làm gián đoạn website. |
-| M6 | Thêm Query, Binding, danh sách lặp và trang chi tiết động. Hỗ trợ cả tạo dữ liệu trước và thiết kế trước. | Một mẫu trang hiển thị được nhiều Entry. Có thể chuyển một thẻ tĩnh thành danh sách động mà vẫn giữ nội dung ban đầu. |
+| [M6](M6_DYNAMIC_CONTENT.md) | Thêm Query, Binding, danh sách lặp và trang chi tiết động. Hỗ trợ cả tạo dữ liệu trước và thiết kế trước. | Một mẫu trang hiển thị được nhiều Entry. Có thể chuyển một thẻ tĩnh thành danh sách động mà vẫn giữ nội dung ban đầu. |
 | M7 | Thêm biến, sự kiện, điều kiện, thao tác giao diện và dữ liệu. Sau đó thêm trình gỡ lỗi trực quan. | Chạy thử được luồng quiz, theo dõi từng bước và giá trị biến. Phát hiện tham chiếu hỏng, giới hạn số bước và kiểm tra quyền khi ghi. |
 
 <a id="tuong-thich"></a>

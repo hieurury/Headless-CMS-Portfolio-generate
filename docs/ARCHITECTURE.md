@@ -1,6 +1,6 @@
 # Kiến trúc Headless CMS
 
-Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M5. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
+Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M6. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
 
 ## Trách nhiệm trong một module
 
@@ -15,10 +15,13 @@ Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp v�
 
 Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc lập. Với Post, tạo slug và xác định ngày xuất bản có nhiều nhánh nên nằm ở `post-write.ts`.
 
-## Quan hệ giữa các module sau M5
+## Quan hệ giữa các module sau M6
 
 ```mermaid
 flowchart LR
+  ProjectsModule --> DynamicModule
+  PublicModule --> DynamicModule
+  DynamicModule --> ContentModule
   ProjectsModule --> ContentModule
   ProjectsModule --> PortfoliosModule
   ProjectsModule --> PagesModule
@@ -43,6 +46,7 @@ flowchart LR
 - **Public.** Profile, hub, page và post qua PublicService. PagesModule cung cấp [PublishedPages](../src/pages/published-pages.ts). Chỉ [PortfolioDiscovery](../src/public/portfolio-discovery.ts) truy vấn PortfolioModel ở Public để lọc, đếm và phân trang Explore.
 - **Tài khoản.** Auth dùng AccountsService. AccountsRepository ghi Account, UserProfilesRepository ghi UserProfile và cung cấp hai truy vấn public. Đổi username vẫn ghi tuần tự hai document.
 - **Nháp trang.** [M5](M5_PAGE_DRAFTS.md) thêm một snapshot tùy chọn vào Pages. PagesService quản lý cả hai nhóm API. PublishedPages chỉ chọn trường gốc đã công khai. Editor và hai trang xem dùng chung PageSurface.
+- **Trang động.** [DynamicModule](../src/dynamic/dynamic.module.ts) dùng PublishedEntries của ContentModule để đọc dữ liệu đã cấp cho Project. ProjectPreviewController và PublicService dùng chung DynamicLayouts. SitemapService tra từng slug hợp lệ theo cùng quyền. Pages lưu cấu hình trong layout và chốt `detailRoute` cùng bản xuất bản. [ProjectCardService](../src/projects/project-card.service.ts) gọi ContentService và ProjectsService trong cùng giao dịch để tạo Collection, xuất bản Entry và cấp quyền sau khi chủ Project xác nhận. Xem [M6](M6_DYNAMIC_CONTENT.md).
 - **Block và editor.** [Danh mục dùng chung](../src/blocks/catalog.ts) cấp metadata cho Components, AI và registry React. [M4](M4_BLOCKS_EDITOR.md) tách lệnh và lịch sử trong `features/editor` khỏi `PageRenderer` dùng chung cho preview và trang công khai. Editor giữ lịch sử theo phiên. Block React nhận thuộc tính từ bên gọi. Chỉ các công cụ chỉnh sửa đọc `EditorContext`. ERD không đổi.
 - **Components và Media.** ComponentRegistrySync gọi ComponentsRepository khi khởi động. UploadService kiểm tra quyền, gọi CloudinaryProvider và MediaRepository. Không tự chạy đồng bộ registry trên cơ sở dữ liệu thật để kiểm tra refactor.
 - **AI.** AiService điều phối agent, tool và lịch sử. Tách quyết định route, prompt, sơ đồ cây, chuẩn hóa và so sánh thành hàm riêng. Xem [các nhánh](../task/task-5.md) và [quy tắc không thay thế dịch vụ](../task/task-11.md).
@@ -134,6 +138,7 @@ erDiagram
         object layout
         object meta
         object draft
+        object detailRoute
         boolean isPublished
     }
     media {
@@ -182,7 +187,7 @@ erDiagram
 - Blog lưu trong `posttypes` và `posts`. Cả hai thuộc tài khoản. **Post chưa có trường portfolio.** [M3](M3_PROJECT_SOURCES.md) truy vấn bài qua nguồn của từng Project, giữ liên kết Post → Posttype.
 - [M2](M2_SCHEMA_FORMS.md) lưu cây trường trong `collection_definitions.fields` và giá trị trong `entries.data`. Object và mảng nằm ngay trong document. Nét đứt thể hiện trường relation tùy chọn với ID nằm trong data. Đích có thể là Entry custom hoặc bài Blog cùng chủ sở hữu.
 - `componentdefinitions` là danh mục loại block. Layout dùng khóa type, không lưu khóa ngoại ObjectId đến danh mục. Một số schema cũ ghi `ref: 'User'` cho ID tài khoản. Sơ đồ thể hiện quan hệ nghiệp vụ với accounts.
-- [Kiểm tra MongoDB](../test/m0/legacy.e2e-spec.ts) đối chiếu tên collection và index. Sơ đồ mô tả schema của code hiện tại. Project dùng document portfolios. Hai nét đứt từ portfolios thể hiện nguồn Blog và custom được nhúng trong `sourcePolicy.sources[]`. Workspace, Query và Binding bên dưới thuộc kế hoạch phát triển.
+- [Kiểm tra MongoDB](../test/m0/legacy.e2e-spec.ts) đối chiếu tên collection và index. Sơ đồ mô tả schema của code hiện tại. Project dùng document portfolios. Hai nét đứt từ portfolios thể hiện nguồn Blog và custom được nhúng trong `sourcePolicy.sources[]`. Query và Binding được nhúng trong cây block của layout và của bản nháp. `detailRoute` chỉ mô tả mẫu chi tiết đã xuất bản. Workspace vẫn thuộc kế hoạch phát triển.
 
 ### ERD chi tiết · Quyền đọc theo Project
 
