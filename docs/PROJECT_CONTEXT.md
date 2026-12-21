@@ -42,4 +42,4 @@ Headless CMS cho phép tác giả thiết kế portfolio, quản lý các trang,
 
 ## Phát hành
 
-[Workflow CI/CD](../.github/workflows/cicd.yml) theo dõi push lên `main` và có bước triển khai Cloud Run. [SST](../sst.config.ts) nhận IMAGE_TAG là SHA và yêu cầu các secret của API theo tên mới. Cloud Run cấp PORT, SST đặt NODE_ENV theo stage. Kiểm tra cấu hình môi trường triển khai trước khi merge. Không có bước cấp secret GitHub tự động từ file local.
+Đã vô hiệu hóa [workflow Cloud Run](../.github/workflows/cicd.yml.disabled) và tắt triển khai Git trong [cấu hình Vercel](../client/vercel.json) trên nhánh refactor. Không chạy deploy hoặc đồng bộ secret. Các nhánh khác vẫn sử dụng cấu hình ở chính nhánh đó.

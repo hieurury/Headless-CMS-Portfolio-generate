@@ -12,6 +12,7 @@
 
 | Tệp | Kết quả |
 | --- | --- |
+| [task-14](../task/task-14.md) | Lưu mốc refactor và tắt triển khai tự động |
 | [task-1](../task/task-1.md) | Phase 1–2 và kiểm kê M0 |
 | [task-2](../task/task-2.md) | Phase 3 · PagesRepository và PublishedPages |
 | [task-3](../task/task-3.md) | Phase 4 · Public, Explore, sitemap và metadata |
