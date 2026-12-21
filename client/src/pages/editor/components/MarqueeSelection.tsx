@@ -58,9 +58,8 @@ export const MarqueeSelection: React.FC<MarqueeSelectionProps> = ({
         );
 
         if (intersects) {
-          if (block.id) {
-            selectedIds.push(block.id);
-          }
+          const id = block.getAttribute('data-block-id');
+          if (id) selectedIds.push(id);
         }
       }
       

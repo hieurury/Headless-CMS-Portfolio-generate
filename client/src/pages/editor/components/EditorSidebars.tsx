@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
-import { Layers, Globe, Settings, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Layers, Globe, Settings, X, Lock } from 'lucide-react';
 import { componentRegistry } from '../../../core/registry/ComponentRegistry';
 import { useEditorContext } from '../../../core/context/EditorContext';
 import { findParent, findSectionById } from '../../../core/utils/layoutUtils';
@@ -17,8 +17,6 @@ interface SidebarProps {
   seoPanel: ReactNode;
   showLeftPanel: boolean;
   showRightPanel: boolean;
-  onToggleLeft: () => void;
-  onToggleRight: () => void;
   leftTab: LeftTab;
   setLeftTab: (tab: LeftTab) => void;
   onAdd: () => void;
@@ -31,8 +29,6 @@ export function EditorSidebars({
   seoPanel,
   showLeftPanel,
   showRightPanel,
-  onToggleLeft,
-  onToggleRight,
   leftTab,
   setLeftTab,
   onAdd,
@@ -40,6 +36,7 @@ export function EditorSidebars({
   rightScrollRef,
 }: SidebarProps) {
   const {
+    isLocked,
     sections,
     selectedSectionId: selectedId,
     selectedSectionIds: selectedIds,
@@ -55,36 +52,14 @@ export function EditorSidebars({
     onNameChange,
   } = useEditorContext();
   const selectedSection = selectedId ? findSectionById(sections, selectedId) : null;
-  const tr = t(useUIStore((state) => state.language)).editor;
+  const language = useUIStore((state) => state.language);
+  const tr = t(language).editor;
+  const vi = language === 'vi';
   return (
     <div
-      className="flex flex-1 min-h-0 overflow-hidden relative"
+      className="workbench-body flex flex-1 min-h-0 overflow-hidden relative"
       style={{ height: `calc(100dvh - ${HEADER_H}px)` }}
     >
-      {/* Left panel toggle button */}
-      <button
-        onClick={onToggleLeft}
-        title={tr.topbar.toggleLeftPanel}
-        className="absolute left-0 top-1/2 z-50 p-2 drop-shadow-md text-[var(--color-text-faint)] hover:text-[var(--color-text)] transition-all flex items-center justify-center cursor-pointer"
-        style={{
-          transform: `translateY(-50%) translateX(${showLeftPanel ? LAYERS_WIDTH + 'px' : '0'})`,
-        }}
-      >
-        {showLeftPanel ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
-      </button>
-
-      {/* Right panel toggle button */}
-      <button
-        onClick={onToggleRight}
-        title={tr.topbar.toggleRightPanel}
-        className="absolute right-0 top-1/2 z-50 p-2 drop-shadow-md text-[var(--color-text-faint)] hover:text-[var(--color-text)] transition-all flex items-center justify-center cursor-pointer"
-        style={{
-          transform: `translateY(-50%) translateX(${showRightPanel ? -PROPERTIES_WIDTH + 'px' : '0'})`,
-        }}
-      >
-        {showRightPanel ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
-      </button>
-
       {/* LEFT: Layers / SEO */}
       {showLeftPanel && (
         <aside
@@ -113,7 +88,12 @@ export function EditorSidebars({
             ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2">
+          <div
+            className={clsx(
+              'flex-1 overflow-y-auto overscroll-contain',
+              leftTab === 'sections' ? 'p-1.5' : 'p-3',
+            )}
+          >
             {leftTab === 'sections' && (
               <LayersPanel
                 sections={sections}
@@ -131,9 +111,13 @@ export function EditorSidebars({
             {leftTab === 'settings' && seoPanel}
           </div>
 
-          <div className="px-3 py-2 border-t border-[var(--color-border)] text-xs text-slate-700 shrink-0 flex justify-between">
-            <span>{sections.length} top-level</span>
-            <span>{componentRegistry.getTypes().length} types</span>
+          <div className="px-3 py-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)] shrink-0 flex justify-between">
+            <span>
+              {sections.length} {vi ? 'lớp gốc' : 'root layers'}
+            </span>
+            <span>
+              {componentRegistry.getTypes().length} {vi ? 'loại block' : 'block types'}
+            </span>
           </div>
         </aside>
       )}
@@ -165,6 +149,7 @@ export function EditorSidebars({
               <span className="text-xs text-[var(--color-text-faint)]">{tr.selectionPanel.noSelection}</span>
             )}
             <button
+              title={vi ? 'Bỏ chọn' : 'Clear selection'}
               onClick={onClearSelection}
               className="p-1 rounded text-[var(--color-text-faint)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-all shrink-0"
             >
@@ -174,16 +159,30 @@ export function EditorSidebars({
 
           <div ref={rightScrollRef} className="flex-1 overflow-y-auto overscroll-contain p-4">
             {selectedSection ? (
-              <SmartPropEditor
-                key={selectedSection.id}
-                sectionId={selectedSection.id}
-                sectionName={selectedSection.name}
-                sectionType={selectedSection.type}
-                props={selectedSection.props || {}}
-                focusFieldKey={selectedFieldKey}
-                onChange={(newProps) => onPropsChange(selectedSection.id, newProps)}
-                onNameChange={(name) => onNameChange(selectedSection.id, name)}
-              />
+              <div>
+                {isLocked(selectedSection.id) && (
+                  <p className="flex items-center gap-2 text-xs mb-3">
+                    <Lock size={13} />
+                    {vi ? 'Mở khóa trong bảng Lớp để sửa' : 'Unlock in Layers to edit'}
+                  </p>
+                )}
+                <div
+                  inert={isLocked(selectedSection.id)}
+                  className={isLocked(selectedSection.id) ? 'opacity-60' : ''}
+                >
+                  <SmartPropEditor
+                    bindings={selectedSection.bindings}
+                    key={selectedSection.id}
+                    sectionId={selectedSection.id}
+                    sectionName={selectedSection.name}
+                    sectionType={selectedSection.type}
+                    props={selectedSection.props || {}}
+                    focusFieldKey={selectedFieldKey}
+                    onChange={(newProps) => onPropsChange(selectedSection.id, newProps)}
+                    onNameChange={(name) => onNameChange(selectedSection.id, name)}
+                  />
+                </div>
+              </div>
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-center py-16">
                 <div className="w-12 h-12 rounded-sm bg-[var(--color-surface-2)] flex items-center justify-center mb-3">
@@ -192,7 +191,7 @@ export function EditorSidebars({
                 <p className="text-sm text-[var(--color-text-faint)] font-medium">
                   {tr.selectionPanel.noSelection}
                 </p>
-                <p className="text-xs text-slate-700 mt-1">{tr.selectionPanel.clickToEdit}</p>
+                <p className="text-xs text-[var(--color-text-muted)] mt-1">{tr.selectionPanel.clickToEdit}</p>
                 <p className="text-xs text-[var(--color-text)] font-semibold/50 mt-3 text-center leading-relaxed">
                   {tr.selectionPanel.clickTextImages}
                 </p>

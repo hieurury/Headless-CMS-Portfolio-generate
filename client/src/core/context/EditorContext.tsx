@@ -1,3 +1,4 @@
+import type { BlockAction, Position } from '../../features/editor/treeActions';
 import React, { createContext, useContext } from 'react';
 import type { LayoutSection } from '../types/layout.types';
 
@@ -18,6 +19,18 @@ export interface EditorContextValue {
   selectedFieldKey: string | null;
   sections: LayoutSection[];
 
+  lockedIds: ReadonlySet<string>;
+  hiddenIds: ReadonlySet<string>;
+  isLocked: (id: string) => boolean;
+  isHidden: (id: string) => boolean;
+  containsLock: (id: string) => boolean;
+  toggleLock: (id: string) => void;
+  toggleHidden: (id: string) => void;
+  hoveredId: string | null;
+  setHoveredId: (id: string | null) => void;
+  moveRelative: (id: string, target: string, position: Position) => void;
+  hasClipboard: boolean;
+  runBlockAction: (action: BlockAction, target?: string) => void;
   // Selection
   onSectionSelect: (id: string, multi?: boolean) => void;
   onFieldSelect: (sectionId: string, fieldKey: string) => void;

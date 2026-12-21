@@ -1,6 +1,17 @@
+import type { ReactNode } from 'react';
+import {
+  BoxSelect,
+  ChevronDown,
+  Eye,
+  Hand,
+  Maximize,
+  Minus,
+  MousePointer2,
+  PenLine,
+  Plus,
+  Scan,
+} from 'lucide-react';
 import { PageSurface } from '../../../core/renderer/PageSurface';
-import { Eye, PenLine, MousePointer2, BoxSelect } from 'lucide-react';
-import clsx from 'clsx';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import { EditorCanvas } from '../../../core/renderer/EditorCanvas';
@@ -9,7 +20,13 @@ import { useEditorContext } from '../../../core/context/EditorContext';
 import type { Page, PageLayout } from '../../../core/types/layout.types';
 import { MarqueeSelection } from './MarqueeSelection';
 import { EmptyCanvasPrompt } from './EmptyCanvasPrompt';
-import { HEADER_H } from './editorDimensions';
+import {
+  frameWidths,
+  useCanvasView,
+  zoomLevels,
+  type CanvasWidth,
+} from './useCanvasView';
+import './canvas.css';
 
 interface ViewportProps {
   portfolioId: string;
@@ -19,115 +36,221 @@ interface ViewportProps {
   onSelect: (ids: string[]) => void;
   onLayoutGenerated: (layout: PageLayout) => void;
   onAdd: () => void;
+  widthMode: CanvasWidth;
+  breadcrumb?: ReactNode;
+  shortcutsDisabled?: boolean;
 }
 
-export function EditorViewport({
-  portfolioId,
-  pageId,
+function ModeBar({ slug, tools }: { slug?: string; tools?: ReactNode }) {
+  const { previewMode, onTogglePreviewMode } = useEditorContext();
+  const tr = t(useUIStore((state) => state.language)).editor.topbar;
+  return (
+    <div data-editor-chrome className="canvas-bar canvas-bar-top">
+      <div className="canvas-tools">
+        <button
+          onClick={() => previewMode && onTogglePreviewMode()}
+          title={tr.editModeTitle}
+          aria-label={tr.edit}
+          aria-pressed={!previewMode}
+        >
+          <PenLine size={14} />
+          <span>{tr.edit}</span>
+        </button>
+        <button
+          onClick={() => !previewMode && onTogglePreviewMode()}
+          title={tr.previewModeTitle}
+          aria-label={tr.preview}
+          aria-pressed={previewMode}
+        >
+          <Eye size={15} />
+          <span>{tr.preview}</span>
+        </button>
+      </div>
+      <span
+        className="min-w-0 flex-1 truncate text-center font-mono text-[11px]"
+        title={slug}
+      >
+        {slug}
+      </span>
+      {tools}
+    </div>
+  );
+}
+
+function CanvasWorkspace({
   page,
+  widthMode,
   draftLayout,
   onSelect,
-  onLayoutGenerated,
-  onAdd,
+  breadcrumb,
+  shortcutsDisabled,
 }: ViewportProps) {
-  const { previewMode, pointerMode, onPointerModeChange, onTogglePreviewMode } = useEditorContext();
-  const tr = t(useUIStore((state) => state.language)).editor;
+  const { pointerMode, onPointerModeChange } = useEditorContext();
+  const vi = useUIStore((state) => state.language === 'vi');
+  const view = useCanvasView(widthMode, !!shortcutsDisabled);
+
+  const pointerTools = (
+    <div className="canvas-tools">
+      <button
+        title={vi ? 'Chọn và kéo thả' : 'Select and drag'}
+        aria-pressed={!view.panning && pointerMode === 'normal'}
+        onClick={() => {
+          view.setHand(false);
+          onPointerModeChange('normal');
+        }}
+      >
+        <MousePointer2 size={15} />
+      </button>
+      <button
+        title={vi ? 'Khoanh vùng chọn' : 'Marquee selection'}
+        aria-pressed={!view.panning && pointerMode === 'select'}
+        onClick={() => {
+          view.setHand(false);
+          onPointerModeChange('select');
+        }}
+      >
+        <BoxSelect size={15} />
+      </button>
+      <button
+        title={
+          vi
+            ? 'Di chuyển khung vẽ (giữ Space và kéo)'
+            : 'Pan canvas (hold Space and drag)'
+        }
+        aria-pressed={view.panning}
+        onClick={() => view.setHand(!view.hand)}
+      >
+        <Hand size={15} />
+      </button>
+    </div>
+  );
+
+  return (
+    <>
+      <ModeBar slug={page?.slug} tools={pointerTools} />
+      <div
+        ref={view.viewport}
+        className="editor-preview-container canvas-scroll"
+      >
+        <div className="canvas-stage">
+          <div ref={view.sheet} className="canvas-page">
+            <PageSurface meta={page?.meta}>
+              <EditorCanvas layout={draftLayout} />
+            </PageSurface>
+          </div>
+          <MarqueeSelection
+            disabled={pointerMode !== 'select' || view.panning}
+            onSelectionComplete={(ids) => {
+              if (ids.length > 0) onSelect(ids);
+            }}
+          />
+          {view.panning && (
+            <div
+              data-editor-chrome
+              className="absolute inset-0 z-[60] touch-none select-none"
+              style={{ cursor: view.dragging ? 'grabbing' : 'grab' }}
+              onPointerDown={view.startPan}
+              onPointerMove={view.pan}
+              onLostPointerCapture={view.endPan}
+              onPointerCancel={view.endPan}
+            />
+          )}
+        </div>
+      </div>
+      <div data-editor-chrome className="canvas-bar canvas-bar-bottom">
+        <div className="min-w-0 flex-1 overflow-x-auto">{breadcrumb}</div>
+        <div className="canvas-tools">
+          <button
+            title={vi ? 'Thu nhỏ (Ctrl −)' : 'Zoom out (Ctrl −)'}
+            disabled={view.zoom === 10}
+            onClick={() => view.step(-1)}
+          >
+            <Minus size={14} />
+          </button>
+          <label className="canvas-zoom">
+            {view.zoom}% <ChevronDown size={11} />
+            <select
+              aria-label={vi ? 'Tỷ lệ thu phóng' : 'Canvas zoom'}
+              value={view.zoom}
+              onChange={(e) => view.scaleTo(Number(e.target.value))}
+            >
+              {!zoomLevels.includes(view.zoom) && (
+                <option value={view.zoom}>{view.zoom}%</option>
+              )}
+              {zoomLevels.map((level) => (
+                <option key={level} value={level}>
+                  {level}%
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            title={vi ? 'Phóng to (Ctrl +)' : 'Zoom in (Ctrl +)'}
+            disabled={view.zoom === 400}
+            onClick={() => view.step(1)}
+          >
+            <Plus size={14} />
+          </button>
+          <button
+            title={vi ? 'Vừa khung vẽ' : 'Zoom to fit'}
+            onClick={view.fit}
+          >
+            <Maximize size={14} />
+          </button>
+          <button
+            title={vi ? 'Căn giữa trang' : 'Center page'}
+            onClick={view.center}
+          >
+            <Scan size={15} />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function EditorViewport(props: ViewportProps) {
+  const { previewMode } = useEditorContext();
+  const {
+    page,
+    draftLayout,
+    portfolioId,
+    pageId,
+    widthMode,
+    onAdd,
+    onLayoutGenerated,
+  } = props;
   return (
     <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[var(--color-bg)]">
-      <div
-        className="shrink-0 relative z-50 flex items-center gap-2 px-4 bg-[var(--color-surface)]/90 backdrop-blur-sm border-b border-[var(--color-border)]"
-        style={{ height: HEADER_H }}
-      >
-        <div className="flex items-center rounded-sm border border-[var(--color-border)] overflow-hidden bg-white/3">
-          <button
-            onClick={() => previewMode && onTogglePreviewMode()}
-            title={tr.topbar.editModeTitle}
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium transition-all',
-              !previewMode
-                ? 'bg-[var(--color-surface-2)] text-[var(--color-text)]'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-            )}
-          >
-            <PenLine size={13} />
-            <span className="hidden sm:inline">{tr.topbar.edit}</span>
-          </button>
-          <button
-            onClick={() => !previewMode && onTogglePreviewMode()}
-            title={tr.topbar.previewModeTitle}
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium transition-all',
-              previewMode
-                ? 'bg-[var(--color-surface-2)] text-[var(--color-text)]'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-            )}
-          >
-            <Eye size={13} />
-            <span className="hidden sm:inline">{tr.topbar.preview}</span>
-          </button>
-        </div>
-        <span className="text-xs text-slate-700 font-mono">{page?.slug}</span>
-
-        <div className="flex-1" />
-
-        <div className="flex items-center rounded-sm border border-[var(--color-border)] overflow-hidden bg-white/3">
-          <button
-            onClick={() => onPointerModeChange('normal')}
-            title="Chế độ thường (Kéo thả)"
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium transition-all',
-              pointerMode === 'normal'
-                ? 'bg-[var(--color-surface-2)] text-[var(--color-text)]'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-            )}
-          >
-            <MousePointer2 size={13} />
-            <span className="hidden sm:inline">Thường</span>
-          </button>
-          <button
-            onClick={() => onPointerModeChange('select')}
-            title="Chế độ chọn (Khoanh vùng)"
-            className={clsx(
-              'flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium transition-all',
-              pointerMode === 'select'
-                ? 'bg-[var(--color-surface-2)] text-[var(--color-text)]'
-                : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]',
-            )}
-          >
-            <BoxSelect size={13} />
-            <span className="hidden sm:inline">Chọn</span>
-          </button>
-        </div>
-      </div>
-
-      <div
-        className={`relative flex-1 overflow-y-auto overscroll-contain editor-preview-container${draftLayout.sections.length > 0 ? ' editor-canvas-top-pad' : ''}`}
-      >
-        <MarqueeSelection
-          disabled={pointerMode !== 'select' || previewMode}
-          onSelectionComplete={(ids) => {
-            if (ids.length > 0) {
-              onSelect(ids);
-            }
-          }}
-        />
-        {!previewMode && draftLayout.sections.length === 0 ? (
-          <EmptyCanvasPrompt
-            onLayoutGenerated={onLayoutGenerated}
-            onAddBlocks={onAdd}
-            portfolioId={portfolioId}
-            pageId={pageId}
-          />
-        ) : (
-          <PageSurface meta={page?.meta}>
+      {!previewMode && draftLayout.sections.length > 0 ? (
+        <CanvasWorkspace {...props} />
+      ) : (
+        <>
+          <ModeBar slug={page?.slug} />
+          <div className="editor-preview-container relative flex-1 overflow-auto overscroll-contain">
             {previewMode ? (
-              <DynamicPreview projectId={portfolioId} layout={draftLayout} />
+              <div
+                style={{ width: frameWidths[widthMode] }}
+                className="mx-auto min-h-full"
+              >
+                <PageSurface meta={page?.meta}>
+                  <DynamicPreview
+                    projectId={portfolioId}
+                    layout={draftLayout}
+                  />
+                </PageSurface>
+              </div>
             ) : (
-              <EditorCanvas layout={draftLayout} />
+              <EmptyCanvasPrompt
+                onLayoutGenerated={onLayoutGenerated}
+                onAddBlocks={onAdd}
+                portfolioId={portfolioId}
+                pageId={pageId}
+              />
             )}
-          </PageSurface>
-        )}
-      </div>
+          </div>
+        </>
+      )}
     </main>
   );
 }

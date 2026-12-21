@@ -21,11 +21,11 @@ const FloatingControlPanel: React.FC = () => {
     selectedSectionId,
     sections,
     onRemoveSection,
+    hasClipboard,runBlockAction,
   } = useEditorContext();
 
   const [activeData, setActiveData] = useState<{ section: any; entry: any } | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const [hasClipboard, setHasClipboard] = useState(false);
   const { showConfirm } = useAlertStore();
   const { language } = useUIStore();
   const tr = t(language).editor.layersPanel;
@@ -36,7 +36,6 @@ const FloatingControlPanel: React.FC = () => {
 
     if (section && entry) {
       setActiveData({ section, entry });
-      setHasClipboard(!!localStorage.getItem('cms-editor-clipboard'));
     } else {
       const t = setTimeout(() => {
         setActiveData(null);
@@ -49,12 +48,17 @@ const FloatingControlPanel: React.FC = () => {
     if (!selectedSectionId) return;
 
     const updatePos = () => {
-      const el = document.querySelector('.cms-block.z-10');
+      const el = document.querySelector('[data-block-id="'+CSS.escape(selectedSectionId)+'"]');
       if (el) {
         const rect = el.getBoundingClientRect();
+        const bounds=el.closest('.canvas-scroll')?.getBoundingClientRect();
+        if (!bounds || rect.top>=bounds.bottom || rect.bottom<=bounds.top || rect.left>=bounds.right || rect.right<=bounds.left) {
+          setPos(null);
+          return;
+        }
         setPos({
-          top: rect.bottom,
-          left: rect.left + rect.width / 2,
+          top: Math.min(bounds.bottom-38,rect.bottom),
+          left: Math.max(bounds.left+148,Math.min(bounds.right-148,rect.left+rect.width/2)),
         });
       } else {
         setPos(null);
@@ -71,11 +75,14 @@ const FloatingControlPanel: React.FC = () => {
     }
     
     // ResizeObserver in case the block itself changes size
-    const el = document.querySelector('.cms-block.z-10');
+    const el = document.querySelector('[data-block-id="'+CSS.escape(selectedSectionId)+'"]');
     let ro: ResizeObserver;
     if (el) {
       ro = new ResizeObserver(updatePos);
       ro.observe(el);
+      if (container) ro.observe(container);
+      const stage=el.closest('.canvas-stage');
+      if (stage) ro.observe(stage);
     }
 
     return () => {
@@ -206,60 +213,11 @@ const FloatingControlPanel: React.FC = () => {
         </>
       )}
 
-      {/* Clipboard actions */}
-      
-      <ActionBtn
-        icon={<Copy size={14} />}
-        label="Copy"
-        color="slate"
-        onClick={() => {
-          localStorage.setItem('cms-editor-clipboard', JSON.stringify(selectedSection));
-          setHasClipboard(true);
-        }}
-      />
-      <ActionBtn
-        icon={<Scissors size={14} />}
-        label="Cut"
-        color="slate"
-        onClick={() => {
-          localStorage.setItem('cms-editor-clipboard', JSON.stringify(selectedSection));
-          setHasClipboard(true);
-          onRemoveSection(selectedSection.id);
-        }}
-      />
-      {hasClipboard && (
-        <ActionBtn
-          icon={<ClipboardPaste size={14} />}
-          label="Paste Below"
-          color="slate"
-          onClick={() => {
-            const data = localStorage.getItem('cms-editor-clipboard');
-            if (data) {
-              try {
-                const parsed = JSON.parse(data);
-                window.dispatchEvent(
-                  new CustomEvent('cms:pasteSection', { detail: { targetId: selectedSection.id, pastedData: parsed } })
-                );
-              } catch (e) {
-                console.error('Failed to parse clipboard data', e);
-              }
-            }
-          }}
-        />
-      )}
-      <ActionBtn
-        icon={<CopyPlus size={14} />}
-        label="Duplicate"
-        color="slate"
-        onClick={() => {
-          window.dispatchEvent(
-            new CustomEvent('cms:pasteSection', { detail: { targetId: selectedSection.id, pastedData: selectedSection } })
-          );
-        }}
-      />
-
+      <ActionBtn icon={<Copy size={14} />} label={language==='vi'?'Sao chép':'Copy'} color="slate" onClick={()=>runBlockAction('copy')}/>
+      <ActionBtn icon={<Scissors size={14} />} label={language==='vi'?'Cắt':'Cut'} color="slate" onClick={()=>runBlockAction('cut')}/>
+      {hasClipboard && <ActionBtn icon={<ClipboardPaste size={14} />} label={language==='vi'?'Dán':'Paste'} color="slate" onClick={()=>runBlockAction('paste')}/>}
+      <ActionBtn icon={<CopyPlus size={14} />} label={language==='vi'?'Nhân đôi':'Duplicate'} color="slate" onClick={()=>runBlockAction('duplicate')}/>
       <div className="w-px h-5 bg-white/10 mx-0.5" />
-
       {/* Delete */}
       <ActionBtn
         icon={<Trash2 size={14} />}

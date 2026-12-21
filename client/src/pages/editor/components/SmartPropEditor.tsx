@@ -4,6 +4,12 @@ import {
   Plus,
   Trash2,
   ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Braces,
+  SlidersHorizontal,
+  Database,
+  X,
   ChevronUp,
   GripVertical,
   Image as ImageIcon,
@@ -22,6 +28,7 @@ import { localizeSchema } from '../../../core/utils/schemaTranslator';
 import { useUIStore } from '../../../store/uiStore';
 import { usePageStore } from '../../../features/pages/pageStore';
 import { t } from '../../../i18n';
+import { panelSearch } from './panelSearch';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -40,9 +47,9 @@ function set(
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const Label: React.FC<{ children: React.ReactNode; description?: string }> = ({
-  children,
+  children, description,
 }) => (
-  <div className="mb-1.5">
+  <div className="mb-1.5" title={description}>
     <label className="text-xs font-medium text-[var(--color-text)]">
       {children}
     </label>
@@ -928,12 +935,29 @@ const ArrayItemCard: React.FC<ArrayItemCardProps> = ({
 
 // ─── SmartPropEditor ───────────────────────────────────────────────────────────
 
+const propertyGroups = [
+  { id: 'content', vi: 'Nội dung', en: 'Content', keys: ['text', 'url', 'alt', 'label', 'href', 'external', 'icon', 'iconPosition', 'name', 'showIcon', 'tableData'] },
+  { id: 'layout', vi: 'Bố cục', en: 'Layout', keys: ['rows', 'columns', 'direction', 'wrap', 'justify', 'align', 'alignX', 'alignY', 'sticky'] },
+  { id: 'spacing', vi: 'Khoảng cách', en: 'Spacing', keys: ['gap', 'margin', 'padding'] },
+  { id: 'size', vi: 'Kích thước', en: 'Size', keys: ['maxWidth', 'fullWidth', 'aspectRatio', 'objectFit'] },
+  { id: 'type', vi: 'Kiểu chữ', en: 'Typography', keys: ['level', 'textAlign', 'letterSpacing', 'gradient'] },
+  { id: 'style', vi: 'Kiểu hiển thị', en: 'Appearance', keys: ['style', 'variant', 'shape', 'borderRadius', 'filter', 'striped', 'bordered', 'transparent'] },
+  { id: 'colors', vi: 'Màu sắc và nền', en: 'Colors and background', keys: ['color', 'textColor', 'backgroundColor', 'background', 'headerBackgroundColor', 'borderColor'] },
+  { id: 'other', vi: 'Thuộc tính khác', en: 'Other properties', keys: [] },
+];
+
+function groupId(key: string, type: string) {
+  if (key === 'size') return ['heading', 'description', 'link'].includes(type) ? 'type' : 'size';
+  return propertyGroups.find((group) => group.keys.includes(key))?.id ?? 'other';
+}
+
 interface SmartPropEditorProps {
   sectionId: string;
   sectionName: string | undefined;
   sectionType: string;
   props?: Record<string, unknown>;
-  focusFieldKey?: string | null; // from preview click on data-cms-field element
+  bindings?: Record<string, string>;
+  focusFieldKey?: string | null;
   onChange: (newProps: Record<string, unknown>) => void;
   onNameChange: (name: string) => void;
 }
@@ -943,201 +967,208 @@ export const SmartPropEditor: React.FC<SmartPropEditorProps> = ({
   sectionName,
   sectionType,
   props = {},
+  bindings,
   focusFieldKey,
   onChange,
   onNameChange,
 }) => {
-  const [activeTab, setActiveTab] = useState<'form' | 'json'>('form');
-  const [jsonText, setJsonText] = useState('');
+  const language = useUIStore((state) => state.language);
+  const vi = language === 'vi';
+  const translations = t(language);
+  const baseSchema = componentRegistry.getSchema(sectionType);
+  const schema: ReturnType<typeof localizeSchema> = baseSchema ? localizeSchema(baseSchema, sectionType, translations) : {};
+  const [activeTab, setActiveTab] = useState<'form' | 'json'>(baseSchema ? 'form' : 'json');
+  const [jsonText, setJsonText] = useState(() => JSON.stringify(props, null, 2));
   const [jsonError, setJsonError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [collapsed, setCollapsed] = useState<string[]>([]);
   const fieldRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
+  const matches = panelSearch(search);
+  const groups = propertyGroups.map((group) => ({
+    ...group,
+    fields: Object.entries(schema).filter(([key, field]) =>
+      groupId(key, sectionType) === group.id &&
+      matches(key, field.label, baseSchema?.[key]?.label, group.vi, group.en)),
+  })).filter((group) => group.fields.length);
+  const filtering = !!search.trim();
+  const hasOpen = groups.some((group) => !collapsed.includes(group.id));
 
-  const safeProps = props || {};
-
-  // const entry = componentRegistry.getEntry(sectionType);
-  // const schema = entry?.schema;
-  const { language } = useUIStore();
-  const translationDict = t(language);
-
-  const entry = componentRegistry.getEntry(sectionType);
-  const baseSchema = entry?.schema;
-
-  // 🔄 Localize schema labels based on current language
-  const schema = baseSchema
-    ? localizeSchema(baseSchema, sectionType, translationDict)
-    : undefined;
-
-  // Auto-scroll to focused field when clicked from preview
+  // A field picked on the canvas takes precedence over the current filter or closed group.
   React.useEffect(() => {
-    if (!focusFieldKey) return;
+    if (!focusFieldKey || !baseSchema?.[focusFieldKey]) return;
     setActiveTab('form');
-    setTimeout(() => {
+    setSearch('');
+    setCollapsed((prev) => prev.filter((id) => id !== groupId(focusFieldKey, sectionType)));
+    const frame = requestAnimationFrame(() => {
       const el = fieldRefs.current[focusFieldKey];
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.style.transition = 'box-shadow 0.3s';
-        el.style.boxShadow = '0 0 0 2px rgba(255,255,255,0.25)';
-        setTimeout(() => {
-          el.style.boxShadow = '';
-        }, 1500);
-      }
-    }, 80);
-  }, [focusFieldKey]);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.animate([{ boxShadow: '0 0 0 2px var(--color-text-muted)' }, { boxShadow: 'none' }], 1200);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [baseSchema, focusFieldKey, sectionType]);
 
   const handleFieldChange = useCallback(
-    (key: string, value: unknown) => {
-      onChange(set(safeProps, key, value));
-    },
-    [safeProps, onChange],
+    (key: string, value: unknown) => onChange(set(props, key, value)),
+    [props, onChange],
   );
-
-  const openJsonTab = () => {
-    setJsonText(JSON.stringify(safeProps, null, 2));
-    setJsonError(null);
-    setActiveTab('json');
-  };
 
   const applyJson = () => {
     try {
-      const parsed = JSON.parse(jsonText) as Record<string, unknown>;
-      onChange(parsed);
+      const parsed: unknown = JSON.parse(jsonText);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        setJsonError(vi ? 'Thuộc tính phải là một đối tượng JSON.' : 'Properties must be a JSON object.');
+        return;
+      }
+      onChange(parsed as Record<string, unknown>);
       setJsonError(null);
-      setActiveTab('form');
-    } catch (e) {
-      setJsonError((e as SyntaxError).message);
+      if (baseSchema) setActiveTab('form');
+    } catch (error) {
+      setJsonError((error as SyntaxError).message);
     }
   };
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-lg">{entry?.icon ?? '⚙️'}</span>
-          <div>
-            <p className="text-sm font-semibold text-[var(--color-text)]">
-              {entry?.displayName ?? sectionType}
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="min-w-0 space-y-3 text-[var(--color-text)]">
+      <label className="flex items-center gap-2 text-xs">
+        <span className="shrink-0 text-[var(--color-text-muted)]">
+          {translations.components.common.anchorName}
+        </span>
+        <span className="flex items-center gap-1 min-w-0 flex-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2 focus-within:border-[var(--color-text-muted)]">
+          <span className="text-[var(--color-text-faint)]">#</span>
+          <input
+            type="text"
+            value={sectionName ?? ''}
+            placeholder="hero"
+            onChange={(event) => onNameChange(event.target.value.toLowerCase().replace(/\s+/g, '-'))}
+            className="w-full min-w-0 bg-transparent py-1.5 font-mono outline-none"
+          />
+        </span>
+      </label>
 
-      {/* Section Name (Anchor) */}
-      <div className="rounded-sm border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 space-y-1.5">
-        {/* <label className="text-xs font-medium text-[var(--color-text)] font-semibold flex items-center gap-1.5">
-          <span>#</span> Section Anchor Name
-        </label> */}
-        <label className="text-xs font-medium text-[var(--color-text)] font-semibold flex items-center gap-1.5">
-          <span>#</span>{' '}
-          {translationDict.components?.common?.anchorName ||
-            'Section Anchor Name'}
-        </label>
-        <input
-          type="text"
-          value={sectionName ?? ''}
-          placeholder="e.g. about, hero, projects"
-          onChange={(e) =>
-            onNameChange(e.target.value.toLowerCase().replace(/\s+/g, '-'))
-          }
-          className="w-full px-3 py-2 rounded-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-sm
-            placeholder-slate-600 focus:outline-none focus:border-[var(--color-border)] transition-colors font-mono"
-        />
-      </div>
-
-      {/* Form / JSON tabs */}
-      {schema && (
-        <div className="flex border-b border-[var(--color-border)] -mx-0 gap-3">
+      {baseSchema && (
+        <div className="flex gap-1 rounded-md bg-[var(--color-surface-2)] p-1">
           {(['form', 'json'] as const).map((tab) => (
             <button
               key={tab}
-              onClick={
-                tab === 'json' ? openJsonTab : () => setActiveTab('form')
-              }
-              className={`text-xs pb-2 font-medium transition-all border-b-2 capitalize ${
-                activeTab === tab
-                  ? 'text-[var(--color-text)] border-[var(--color-border-hover)]'
-                  : 'text-[var(--color-text-faint)] border-transparent hover:text-[var(--color-text)]'
-              }`}
+              type="button"
+              aria-pressed={activeTab === tab}
+              onClick={() => {
+                if (tab === activeTab) return;
+                if (tab === 'json') {
+                  setJsonText(JSON.stringify(props, null, 2));
+                  setJsonError(null);
+                }
+                setActiveTab(tab);
+              }}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded py-1.5 text-xs font-medium text-[var(--color-text-muted)] aria-pressed:bg-[var(--color-surface)] aria-pressed:text-[var(--color-text)] aria-pressed:shadow-sm"
             >
-              {tab === 'form' ? '⚙ Form' : '{ } JSON'}
+              {tab === 'form' ? <><SlidersHorizontal size={13} />{vi ? 'Thuộc tính' : 'Properties'}</> : <><Braces size={13} /> JSON</>}
             </button>
           ))}
         </div>
       )}
-
-      {/* Form Fields */}
-      {activeTab === 'form' && schema && (
-        <div className="space-y-4">
-          {Object.entries(schema).map(([key, fieldSchema]) => (
-            <div
-              key={key}
-              ref={(el) => {
-                fieldRefs.current[key] = el;
-              }}
-              className="rounded-sm transition-all"
-            >
-              <FieldRenderer
-                fieldKey={key}
-                schema={fieldSchema}
-                value={get(props, key)}
-                allProps={props}
-                onChange={handleFieldChange}
-                sectionId={sectionId}
+      {activeTab === 'form' && (
+        <>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center min-w-0 flex-1 gap-2 rounded-md px-2 border border-[var(--color-border)] focus-within:border-[var(--color-text-muted)]">
+              <Search size={13} className="shrink-0 text-[var(--color-text-faint)]" />
+              <input
+                aria-label={vi ? 'Tìm thuộc tính' : 'Find properties'}
+                placeholder={vi ? 'Tìm thuộc tính…' : 'Find properties…'}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && search) { event.stopPropagation(); setSearch(''); }
+                }}
+                className="flex-1 min-w-0 bg-transparent py-1.5 text-xs outline-none"
               />
+              {search && (
+                <button type="button" aria-label={vi ? 'Xóa tìm kiếm' : 'Clear search'} onClick={() => setSearch('')}>
+                  <X size={13} />
+                </button>
+              )}
             </div>
-          ))}
-        </div>
+            {!filtering && (
+              <button
+                type="button"
+                title={hasOpen ? (vi ? 'Thu gọn tất cả' : 'Collapse all') : (vi ? 'Mở rộng tất cả' : 'Expand all')}
+                onClick={() => setCollapsed(hasOpen ? groups.map(({ id }) => id) : [])}
+                className="p-1.5 rounded text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)]"
+              >
+                {hasOpen ? <ChevronsDownUp size={15} /> : <ChevronsUpDown size={15} />}
+              </button>
+            )}
+          </div>
+
+          {!groups.length && (
+            <p className="py-4 text-center text-xs text-[var(--color-text-muted)]">
+              {vi ? 'Không tìm thấy thuộc tính.' : 'No matching properties.'}
+            </p>
+          )}
+          {groups.map(({ id, fields, vi: labelVi, en: labelEn }) => {
+            const expanded = filtering || !collapsed.includes(id);
+            return (
+              <section key={id} className="border-t border-[var(--color-border)]">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  disabled={filtering}
+                  onClick={() => setCollapsed((state) => expanded ? [...state, id] : state.filter((key) => key !== id))}
+                  className="flex w-full gap-2 items-center pt-3 text-xs font-semibold text-left"
+                >
+                  <ChevronDown size={13} className={expanded ? '' : '-rotate-90'} />
+                  {vi ? labelVi : labelEn}
+                  <span className="ml-auto font-normal text-[var(--color-text-faint)]">{fields.length}</span>
+                </button>
+                <div hidden={!expanded} className="space-y-3 pt-3 pb-1">
+                  {fields.map(([key, field]) => (
+                    <div
+                      key={key}
+                      ref={(el) => { fieldRefs.current[key] = el; }}
+                      className="min-w-0 rounded"
+                    >
+                      {bindings?.[key] && (
+                        <p className="flex gap-1.5 items-center text-[11px] text-[var(--color-text-muted)] mb-1">
+                          <Database size={12} />
+                          {vi ? 'Trang dùng dữ liệu động cho trường này.' : 'This field uses dynamic data on the page.'}
+                        </p>
+                      )}
+                      <FieldRenderer
+                        fieldKey={key}
+                        schema={field}
+                        value={get(props, key)}
+                        allProps={props}
+                        onChange={handleFieldChange}
+                        sectionId={sectionId}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </>
       )}
 
-      {/* Fallback: no schema — always show JSON */}
-      {activeTab === 'form' && !schema && (
-        <div className="rounded-sm border border-amber-500/20 bg-amber-500/5 p-3">
-          <p className="text-xs text-amber-400 mb-2">
-            This component doesn't have a form schema yet. Edit props as JSON:
-          </p>
-          <textarea
-            value={JSON.stringify(props, null, 2)}
-            rows={10}
-            spellCheck={false}
-            onChange={(e) => {
-              try {
-                onChange(JSON.parse(e.target.value) as Record<string, unknown>);
-              } catch {
-                /* ignore mid-edit */
-              }
-            }}
-            className="w-full px-3 py-3 rounded-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] font-mono text-xs
-              leading-relaxed focus:outline-none focus:border-[var(--color-border)] resize-none"
-          />
-        </div>
-      )}
-
-      {/* JSON Tab */}
       {activeTab === 'json' && (
         <div className="space-y-3">
           <textarea
+            aria-label="JSON"
             value={jsonText}
-            rows={12}
+            rows={16}
             spellCheck={false}
-            onChange={(e) => {
-              setJsonText(e.target.value);
-              setJsonError(null);
-            }}
-            className="w-full px-3 py-3 rounded-sm bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] font-mono text-xs
-              leading-relaxed focus:outline-none focus:border-[var(--color-border)] resize-none"
-            style={{ fontFamily: "'Fira Code', 'Cascadia Code', monospace" }}
+            onChange={(event) => { setJsonText(event.target.value); setJsonError(null); }}
+            className="w-full px-3 py-3 rounded-md bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] font-mono text-xs leading-relaxed focus:outline-none focus:border-[var(--color-text-muted)] resize-y"
           />
           {jsonError && (
-            <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-sm px-3 py-2 font-mono">
+            <p role="alert" className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-md px-3 py-2 break-words">
               {jsonError}
             </p>
           )}
-          <button
-            onClick={applyJson}
-            className="w-full py-2.5 rounded-sm bg-[var(--color-text)]/10 text-[var(--color-text)] hover:bg-[var(--color-text)]/20 text-sm font-semibold
-              transition-all hover:shadow-lg hover:shadow-black/10"
-          >
-            Apply JSON
+          <button type="button" onClick={applyJson}
+            className="w-full py-2 rounded-md bg-[var(--color-text)] text-[var(--color-bg)] text-xs font-medium">
+            {vi ? 'Áp dụng JSON' : 'Apply JSON'}
           </button>
         </div>
       )}

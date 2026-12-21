@@ -1,5 +1,8 @@
 import { RuntimeSection } from './PageRenderer';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { componentRegistry } from '../registry/ComponentRegistry';
+import type { Position } from '../../features/editor/treeActions';
 import type { PageLayout } from '../types/layout.types';
 import { SectionRenderer } from './SectionRenderer';
 import {
@@ -37,10 +40,11 @@ interface EditorCanvasProps {
  * Priority:
  *   1. ColCell droppables (empty column cells — most specific)
  *   2. _empty slot droppables
- *   3. Regular container droppables
- *   4. Fallback: closestCenter for sortable reordering
+ *   3. Innermost block under the pointer, including container edges
+ * Keyboard drags follow the sortable keyboard coordinates.
  */
 function customCollisionDetection(args: Parameters<typeof pointerWithin>[0]) {
+  if (!args.pointerCoordinates) return closestCenter(args);
   const pointerCollisions = pointerWithin(args);
 
   // Priority 1: ColCell / FlexCell drop zones (empty cells)
@@ -61,13 +65,16 @@ function customCollisionDetection(args: Parameters<typeof pointerWithin>[0]) {
   );
   if (emptySlotCollisions.length > 0) return emptySlotCollisions;
 
-  // Priority 3: Regular container droppables
-  const containerCollisions = pointerCollisions.filter(
-    (c) => typeof c.id === 'string' && isDropId(c.id as string),
-  );
-  if (containerCollisions.length > 0) return containerCollisions;
+  // Prefer the innermost block. Releasing outside a valid destination cancels the move.
+  const { x, y } = args.pointerCoordinates;
+  const block = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-block-id]');
+  if (!block) return [];
+  const hit = pointerCollisions.find((c) => c.id === block.dataset.blockId);
+  return hit ? [hit] : [];
+}
 
-  return closestCenter(args);
+function blockOf(target: EventTarget) {
+  return target instanceof Element ? target.closest<HTMLElement>('[data-block-id]') : null;
 }
 
 /**
@@ -83,12 +90,73 @@ function customCollisionDetection(args: Parameters<typeof pointerWithin>[0]) {
  * so the original stays visible as a dimmed ghost at its source position.
  */
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({ layout, className = '' }) => {
-  const { sections, onSectionReorder, onMoveToContainer, onReorderChildren, onReplaceEmptySlot } =
-    useEditorContext();
+  const {
+    sections,
+    onSectionReorder,
+    onMoveToContainer,
+    onReorderChildren,
+    onReplaceEmptySlot,
+    moveRelative,
+    isLocked,
+    containsLock,
+    setHoveredId,
+    onSectionSelect,
+  } = useEditorContext();
 
   // Track which section is being dragged so DragOverlay can clone it
   const [activeId, setActiveId] = useState<string | null>(null);
 
+  type Hint = { id: string; position: Position; axis: 'x' | 'y' };
+  const hint = useRef<Hint | null>(null);
+  const [marker, setMarker] = useState<Hint | null>(null);
+  const collision = (args: Parameters<typeof pointerWithin>[0]) => {
+    const hits = customCollisionDetection(args);
+    const pointer = args.pointerCoordinates;
+    hint.current = null;
+    const id = hits[0]?.id;
+    if (!pointer || typeof id !== 'string' || isDropId(id)) return hits;
+    const dragging = String(args.active.id);
+    if (id === dragging || isLocked(id) || containsLock(dragging) || isDescendant(sections, dragging, id))
+      return [];
+    const node = findSectionById(sections, id);
+    const bounds = args.droppableRects.get(id);
+    if (!node || !bounds) return [];
+    const parent = findParent(sections, id)?.parent;
+    const horizontal =
+      parent?.type === 'columns' || (parent?.type === 'flex' && parent.props.direction !== 'column');
+    const ratio = horizontal
+      ? (pointer.x - bounds.left) / bounds.width
+      : (pointer.y - bounds.top) / bounds.height;
+    const grid = node.type === 'rows' || node.type === 'columns';
+    const hasRoom =
+      !grid ||
+      (node.children ?? []).filter((c) => c && c.type !== '_empty' && c.type !== '_colpad').length <
+        Number(node.props[node.type]);
+    const inside =
+      componentRegistry.getEntry(node.type)?.isContainer && hasRoom && ratio > 0.25 && ratio < 0.75;
+    if (
+      !inside &&
+      parent &&
+      ['rows', 'columns'].includes(parent.type) &&
+      findParent(sections, dragging)?.parent !== parent
+    )
+      return [];
+    hint.current = {
+      id,
+      position: inside ? 'inside' : ratio < 0.5 ? 'before' : 'after',
+      axis: horizontal ? 'x' : 'y',
+    };
+    return hits;
+  };
+  const updateMarker = () => {
+    const current = hint.current;
+    setMarker((old) => (old?.id === current?.id && old?.position === current?.position ? old : current));
+  };
+  const clearDrag = () => {
+    setActiveId(null);
+    setMarker(null);
+    hint.current = null;
+  };
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -97,17 +165,24 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({ layout, className = 
   const activeSection = activeId ? findSectionById(sections, activeId) : null;
 
   const handleDragStart = (event: DragStartEvent) => {
+    setHoveredId(null);
     setActiveId(event.active.id as string);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
-    setActiveId(null);
+    const drop = hint.current;
+    clearDrag();
 
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
     const activeId = active.id as string;
     const overId = over.id as string;
+    if (containsLock(activeId)) return;
+    if (drop && drop.id === overId) {
+      moveRelative(activeId, overId, drop.position);
+      return;
+    }
 
     // Reject drop if trying to drop a section into itself or its descendants
     const targetIdCheck = isDropId(overId)
@@ -195,14 +270,52 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({ layout, className = 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={customCollisionDetection}
+      collisionDetection={collision}
+      onDragMove={updateMarker}
+      onDragOver={updateMarker}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
-      onDragCancel={() => setActiveId(null)}
+      onDragCancel={clearDrag}
     >
       {/* Top-level sortable context */}
       <SortableContext items={layout.sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-        <div className={`page-renderer ${className}`}>
+        <div
+          className={`page-renderer ${className}`}
+          data-dragging={!!activeId || undefined}
+          onPointerOver={(e) => {
+            if (!activeId) setHoveredId(blockOf(e.target)?.dataset.blockId ?? null);
+          }}
+          onPointerLeave={() => setHoveredId(null)}
+          onPointerDownCapture={(e) => {
+            if (e.target instanceof Element && e.target.closest('[data-locked],[contenteditable="true"]'))
+              e.stopPropagation();
+          }}
+          onClickCapture={(e) => {
+            const block = blockOf(e.target);
+            if (block?.dataset.locked && block.dataset.blockId) {
+              e.stopPropagation();
+              e.preventDefault();
+              onSectionSelect(block.dataset.blockId);
+            }
+          }}
+          onContextMenuCapture={(e) => {
+            const target = e.target;
+            if (
+              !(target instanceof Element) ||
+              target.closest('input,textarea,[contenteditable="true"],[data-editor-chrome]')
+            )
+              return;
+            const sectionId = blockOf(target)?.dataset.blockId;
+            if (!sectionId) return;
+            e.preventDefault();
+            e.stopPropagation();
+            window.dispatchEvent(
+              new CustomEvent('cms:openContextMenu', { detail: { sectionId, x: e.clientX, y: e.clientY } }),
+            );
+          }}
+        >
+          {marker && <DropMark {...marker} />}
+
           {layout.sections.map((section) => (
             <SectionRenderer key={section.id} section={section} isRoot={true} />
           ))}
@@ -216,27 +329,45 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({ layout, className = 
           by useSortable's isDragging style in SectionRenderer).
         - RuntimeSection renders the clone without editing controls.
       */}
-      <DragOverlay
-        dropAnimation={{
-          duration: 180,
-          easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
-        }}
-      >
-        {activeSection ? (
-          <div
-            style={{
-              opacity: 0.92,
-              borderRadius: 12,
-              boxShadow: '0 20px 60px rgba(0,0,0,0.5), 0 0 0 1.5px rgba(255,255,255,0.2)',
-              pointerEvents: 'none',
-              transform: 'scale(1.02)',
-              transformOrigin: 'top left',
-            }}
-          >
-            <RuntimeSection section={activeSection} />
-          </div>
-        ) : null}
-      </DragOverlay>
+      {createPortal(
+        <DragOverlay
+          style={{ pointerEvents: 'none' }}
+          dropAnimation={{
+            duration: 180,
+            easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
+          }}
+        >
+          {activeSection ? (
+            <div
+              style={{
+                opacity: 0.92,
+                borderRadius: 12,
+                boxShadow: '0 20px 60px rgba(0,0,0,0.5), 0 0 0 1.5px rgba(255,255,255,0.2)',
+                pointerEvents: 'none',
+                transform: 'scale(1.02)',
+                transformOrigin: 'top left',
+              }}
+            >
+              <RuntimeSection section={activeSection} />
+            </div>
+          ) : null}
+        </DragOverlay>,
+        document.body,
+      )}
     </DndContext>
   );
 };
+
+function DropMark({ id, position, axis }: { id: string; position: Position; axis: 'x' | 'y' }) {
+  React.useLayoutEffect(() => {
+    const block = document.querySelector<HTMLElement>('[data-block-id="' + CSS.escape(id) + '"]');
+    if (!block) return;
+    block.dataset.drop = position;
+    block.dataset.axis = axis;
+    return () => {
+      delete block.dataset.drop;
+      delete block.dataset.axis;
+    };
+  }, [id, position, axis]);
+  return null;
+}

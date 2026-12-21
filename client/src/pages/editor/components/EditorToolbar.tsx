@@ -6,7 +6,11 @@ import {
   Sparkles,
   Loader2,
   Check,
-  ChevronRight,
+  PanelLeft,
+  PanelRight,
+  Monitor,
+  Tablet,
+  Smartphone,
   Plus,
   Settings,
   Globe,
@@ -20,7 +24,15 @@ import clsx from 'clsx';
 import { HEADER_H } from './editorDimensions';
 import { Database } from 'lucide-react';
 
+import type { CanvasWidth } from './useCanvasView';
+
 interface ToolbarProps {
+  widthMode: CanvasWidth;
+  onWidthChange: (mode: CanvasWidth) => void;
+  showLeft: boolean;
+  showRight: boolean;
+  toggleLeft: () => void;
+  toggleRight: () => void;
   portfolioId?: string;
   portfolioTitle?: string;
   pageTitle?: string;
@@ -44,6 +56,12 @@ interface ToolbarProps {
 }
 
 export function EditorToolbar({
+  widthMode,
+  onWidthChange,
+  showLeft,
+  showRight,
+  toggleLeft,
+  toggleRight,
   portfolioId,
   portfolioTitle,
   pageTitle,
@@ -70,30 +88,37 @@ export function EditorToolbar({
   const { language, toggleLanguage } = useUIStore();
   const tr = t(language).editor;
   const draft = tr.draft;
+  const vi = language === 'vi';
   const busy = operation !== null;
   const isSaving = operation === 'save';
   const canPublish = !busy && !isDirty && (!isPublished || hasDraft);
   return (
     <header
-      className="shrink-0 overflow-x-auto whitespace-nowrap border-b border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-md flex items-center px-3 gap-2 z-40"
+      className="workbench-top shrink-0 overflow-x-auto whitespace-nowrap border-b border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-md flex items-center px-3 gap-2 z-40"
       style={{ height: HEADER_H }}
     >
       <button
+        title={vi ? 'Về danh sách trang' : 'Back to pages'}
         onClick={() => navigate(`/${username}/dashboard/portfolios/${portfolioId}`)}
         className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
       >
         <ArrowLeft size={16} />
       </button>
-      <ChevronRight size={12} className="text-slate-700" />
-      <span className="text-[var(--color-text-faint)] text-sm truncate max-w-[100px]">{portfolioTitle}</span>
-      <ChevronRight size={12} className="text-slate-700" />
-      <span className="text-[var(--color-text)] text-sm font-medium truncate max-w-[120px]">{pageTitle}</span>
-
-      <span aria-live="polite" className="hidden xl:inline text-xs text-[var(--color-text-muted)]">
+      <div className="workbench-title" title={[portfolioTitle, pageTitle].join(' / ')}>
+        <small>{portfolioTitle}</small>
+        <strong>{pageTitle}</strong>
+      </div>
+      <span aria-live="polite" className="workbench-status" data-dirty={isDirty}>
         {isDirty ? draft.dirty : hasDraft ? draft.draft : isPublished ? draft.live : draft.private}
       </span>
-      <div className="flex-1" />
-
+      <div className="workbench-choices">
+        <button aria-pressed={showLeft} title={tr.topbar.toggleLeftPanel} onClick={toggleLeft}>
+          <PanelLeft size={15} />
+        </button>
+        <button aria-pressed={showRight} title={tr.topbar.toggleRightPanel} onClick={toggleRight}>
+          <PanelRight size={15} />
+        </button>
+      </div>
       {/* Undo / Redo */}
       <div className="flex items-center gap-1 mr-2">
         <button
@@ -114,6 +139,29 @@ export function EditorToolbar({
         </button>
       </div>
 
+      <div
+        className="workbench-choices workbench-devices"
+        role="group"
+        aria-label={vi ? 'Chiều rộng trang' : 'Page width'}
+      >
+        {(
+          [
+            ['desktop', Monitor, vi ? 'Máy tính' : 'Desktop'],
+            ['tablet', Tablet, 'Tablet · 768px'],
+            ['mobile', Smartphone, 'Mobile · 390px'],
+          ] as const
+        ).map(([mode, Icon, label]) => (
+          <button
+            key={mode}
+            title={label}
+            aria-label={label}
+            aria-pressed={widthMode === mode}
+            onClick={() => onWidthChange(mode)}
+          >
+            <Icon size={15} />
+          </button>
+        ))}
+      </div>
       {/* AI Toggle */}
       <button
         onClick={onToggleAi}
@@ -142,20 +190,25 @@ export function EditorToolbar({
 
       {/* Add Block */}
       <button
+        title={tr.topbar.add + ' (A)'}
+        aria-label={tr.topbar.add}
         onClick={onAdd}
         className="flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[var(--color-text)]/10 text-[var(--color-text)] hover:bg-[var(--color-text)]/20 text-xs font-medium transition-all"
       >
-        <Plus size={11} /> {tr.topbar.add}
+        <Plus size={15} />
+        <span className="workbench-caption">{tr.topbar.add}</span>
       </button>
 
       <button
         type="button"
+        title={vi ? 'Dữ liệu' : 'Data'}
+        aria-label={vi ? 'Dữ liệu' : 'Data'}
         onClick={onData}
         disabled={busy}
         className="flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[var(--color-surface-2)] text-xs font-medium hover:bg-[var(--color-text)]/15"
       >
         <Database size={13} />
-        {language === 'vi' ? 'Dữ liệu' : 'Data'}
+        <span className="workbench-caption">{vi ? 'Dữ liệu' : 'Data'}</span>
       </button>
 
       {/* Save Button */}

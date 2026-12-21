@@ -1,3 +1,4 @@
+import { useBlockChrome } from '../useBlockChrome';
 import type React from "react";
 import type { LayoutSection } from "../../types/layout.types";
 import { useEditorContext } from "../../context/EditorContext";
@@ -19,9 +20,10 @@ const RowsEditorWrapper: React.FC<{
 
     const isSelected = isEditorMode && !previewMode && selectedSectionIds.includes(section.id);
 
-    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    const chrome = useBlockChrome(section);
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
         id: section.id,
-        disabled: !isEditorMode || previewMode || pointerMode === 'select',
+        disabled: chrome['data-locked'] || !isEditorMode || previewMode || pointerMode === 'select',
     });
 
     const dragStyle = {
@@ -36,7 +38,7 @@ const RowsEditorWrapper: React.FC<{
     return (
         <div
             ref={setNodeRef} style={dragStyle}
-            id={section.name || section.id}
+            id={section.name || section.id} {...chrome}
             {...(isEditorMode && !previewMode && pointerMode !== 'select' ? { ...attributes, ...listeners } : {})}
             className={`relative cms-block cms-container-block select-none touch-none${isDragging ? ' shadow-2xl shadow-black/30' : ''
                 }${isSelected ? ' z-10' : ''}`}

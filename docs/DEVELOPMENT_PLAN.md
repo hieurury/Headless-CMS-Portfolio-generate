@@ -1,6 +1,6 @@
 # Phát triển sau refactor
 
-Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md) đã hoàn thành. Đã xử lý TD-04, TD-13, TD-07 và TD-08. [M4](M4_BLOCKS_EDITOR.md) đã hoàn thành. [M5 rút gọn](M5_PAGE_DRAFTS.md) và [M6](M6_DYNAMIC_CONTENT.md) đã hoàn thành. M7 là mốc tiếp theo.
+Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md) đã hoàn thành. Đã xử lý TD-04, TD-13, TD-07 và TD-08. [M4](M4_BLOCKS_EDITOR.md) đã hoàn thành. [M5 rút gọn](M5_PAGE_DRAFTS.md) và [M6](M6_DYNAMIC_CONTENT.md) đã hoàn thành. Ưu tiên M6.1 đến M6.6 trước M7, sau đó đến M8 và M9.
 
 ## Đợt đầu · Quyền truy cập và M1
 
@@ -24,7 +24,15 @@ Xem nhật ký [TD-01](../task/task-15.md), [TD-14](../task/task-16.md) và [M1]
 | [M4 · Block và editor](M4_BLOCKS_EDITOR.md) · Đã xong | Đối chiếu 8 loại seed, 12 loại AI và 13 loại editor. Chốt khả năng của từng loại, đọc layout cũ, tách runtime khỏi thao tác editor và lịch sử. | Giữ ID và cây con khi mở, sửa, undo, redo, lưu và mở lại. Preview khớp trang công khai. |
 | [M5 · Nháp và xuất bản](M5_PAGE_DRAFTS.md) · Đã xong | Một nháp cho mỗi Page, gồm cả slug, SEO, AIO và giao diện. | Lưu và hủy nháp giữ nguyên trang công khai. Xuất bản cập nhật toàn bộ nội dung cùng lúc. |
 | [M6 · Nội dung động](M6_DYNAMIC_CONTENT.md) · Đã xong | Tạo query và binding trên nguồn đã cấp quyền. Hỗ trợ danh sách lặp, trang chi tiết và chuyển một card tĩnh thành mẫu. | Một mẫu hiển thị nhiều Entry. Cả luồng thiết kế trước và nhập liệu trước đều giữ nội dung khi đổi nguồn. |
+| [M6.1 · Trình thiết kế](M6_1_EDITOR.md) | Cải thiện thanh công cụ, Layers, Insert, canvas, đường dẫn block, menu, phím tắt, thuộc tính và kéo thả. | Thao tác trên cây và canvas đồng bộ. Chỉnh sửa được trang cũ và mẫu động. |
+| M6.2 · Responsive và Style System | Thiết lập CSS theo breakpoint, khoảng cách, kích thước và hiệu ứng. | Một trang có thể có kiểu khác nhau ở desktop, tablet và mobile. |
+| M6.3 · Thư viện component | Rà 13 block hiện tại rồi mở rộng điều hướng, nội dung, đa phương tiện và điều khiển form. | Chèn và cấu hình được các block mới trong cả editor và runtime. |
+| M6.4 · Global Component và Theme | Dùng lại thành phần, header, footer và kiểu chung trong Project. | Cập nhật một thành phần dùng chung trên các Page sử dụng nó. |
+| M6.5 · Tìm kiếm, lọc và phân trang | Thêm điều khiển cho khách truy cập, tối ưu truy vấn theo TD-19. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |
+| M6.6 · Template | Lưu Page và nhóm block thành mẫu, tạo Project từ mẫu. | Tạo bản độc lập, không tự cấp quyền dữ liệu của website gốc. |
 | M7 · Hành vi | Thêm biến, event, điều kiện, hành động UI rồi hành động dữ liệu. Xác thực quyền ghi, giới hạn số bước và thêm trình xem trạng thái. | Chạy được quiz, xem thay đổi của biến, phát hiện tham chiếu hỏng và dừng vòng lặp. |
+| M8 · Form Builder và Submission | Cấu hình form, xác thực và lưu phản hồi. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |
+| M9 · AI Website Builder | Tạo nhiều trang, schema, kết nối và giao diện từ yêu cầu. | Người dùng xem lại kết quả, xác nhận quyền và chọn khi nào xuất bản. |
 
 <a id="pham-vi-m5"></a>
 

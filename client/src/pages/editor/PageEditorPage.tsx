@@ -1,3 +1,6 @@
+import { useBlockTools, useBlockActions } from '../../features/editor/useBlockTools';
+import { EditorBreadcrumb } from './components/EditorBreadcrumb';
+import './components/workbench.css';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { usePageStore } from '../../features/pages/pageStore';
@@ -28,11 +31,8 @@ import { arrayMove } from '@dnd-kit/sortable';
 import {
   findSectionById,
   addChildToSection,
-  replaceSection,
   updateSectionName,
   findParent,
-  cloneSection,
-  insertSectionAfter,
 } from '../../core/utils/layoutUtils';
 import { makeEmptySlot } from '../../core/renderer/dropTargets';
 import { useGridCommands } from '../../features/editor/useGridCommands';
@@ -69,6 +69,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   const [selectedFieldKey, setSelectedFieldKey] = useState<string | null>(null);
 
   // ── Preview / Edit mode ────────────────────────────────────────────
+  const [widthMode, setWidthMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [previewMode, setPreviewMode] = useState(false);
 
   // ── Panel state ────────────────────────────────────────────────────
@@ -102,8 +103,25 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   }, [portfolioId, pageId, fetchOne, fetchPortfolio]);
 
   // -- Sync draft when page loads ---------------------------------------------
-  const { draftLayout, history, future, changed, load, updateLayout, handleUndo, handleRedo, markSaved } =
-    useLayoutHistory();
+  const {
+    draftLayout,
+    history,
+    future,
+    changed,
+    load,
+    updateLayout: edit,
+    handleUndo,
+    handleRedo,
+    markSaved,
+  } = useLayoutHistory();
+  const tools = useBlockTools(draftLayout, edit);
+  const { updateLayout, containsLock, isLocked, isHidden, warnLocked } = tools;
+  useEffect(() => {
+    setSelectedIds((ids) => {
+      const present = ids.filter((id) => findSectionById(draftLayout.sections, id));
+      return ids.length === present.length ? ids : present;
+    });
+  }, [draftLayout]);
   const {
     pendingUploads,
     setPendingUpload,
@@ -125,6 +143,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     changed,
     markSaved,
     resetEditor(layout) {
+      tools.resetTools();
       load(layout);
       setSelectedId(null);
       setSelectedFieldKey(null);
@@ -133,13 +152,6 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       setShowSettingsModal(false);
     },
   });
-  useEditorShortcuts({
-    disabled: showSettingsModal || showData || !!operation,
-    handleSave,
-    handleUndo,
-    handleRedo,
-  });
-
   const initializedPageId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -163,7 +175,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   useEffect(() => {
     if (selectedId && !previewMode) {
       const t = setTimeout(() => {
-        const el = document.getElementById(selectedId);
+        const el = document.querySelector<HTMLElement>('[data-block-id="' + CSS.escape(selectedId) + '"]');
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
@@ -176,16 +188,17 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<ContextMenuState>).detail;
+      setSelectedFieldKey(null);
 
       setContextMenuState(detail);
       // Ensure we select the section so properties update in real-time correctly
-      if (detail.sectionId !== selectedId) {
+      if (!selectedIds.includes(detail.sectionId)) {
         setSelectedId(detail.sectionId);
       }
     };
     window.addEventListener('cms:openContextMenu', handler);
     return () => window.removeEventListener('cms:openContextMenu', handler);
-  }, [selectedId]);
+  }, [selectedIds, setSelectedId]);
 
   // ── Listen for cms:addEmptySlot — "+" button on container control ──
   // For non-columns containers: adds an _empty placeholder child.
@@ -211,6 +224,8 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       const { parentId, index } = insertionTarget;
       updateLayout((layout) => insertBlock(layout, tree, parentId, index));
       setSelectedId(tree.id);
+      setShowLeftPanel(true);
+      setShowRightPanel(true);
       if (!parentId) setLeftTab('sections');
       setSelectedFieldKey(null);
       rightScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -237,58 +252,55 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   // ── Remove any section (by id, any depth) ─────────────────────────
   const handleRemoveSections = useCallback(
     (ids: string[]) => {
+      if (ids.some(containsLock)) return warnLocked();
       updateLayout((layout) => ids.reduce(deleteBlock, layout));
       setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)));
     },
-    [updateLayout],
+    [updateLayout, containsLock, warnLocked],
   );
   const handleRemoveSection = useCallback((id: string) => handleRemoveSections([id]), [handleRemoveSections]);
 
-  // ── Paste a section ───────────────────────────────────────────────────
-  const handlePasteSection = useCallback(
-    (targetId: string, sectionToPaste: LayoutSection) => {
-      const newSection = cloneSection(sectionToPaste);
-      updateLayout((layout) => {
-        // Check if the focused target is a container with an empty slot
-        const targetSection = findSectionById(layout.sections, targetId);
-        if (!targetSection) return layout;
-        const parent = findParent(layout.sections, targetId)?.parent;
-        if (parent && (parent.type === 'rows' || parent.type === 'columns'))
-          return insertBlock(layout, newSection, parent.id);
-        if (targetSection.children) {
-          const emptySlotIndex = targetSection.children.findIndex((c) => c && c.type === '_empty');
-          if (emptySlotIndex !== -1) {
-            const emptySlotId = targetSection.children[emptySlotIndex].id;
-            const newSections = replaceSection(layout.sections, emptySlotId, newSection);
-            return { ...layout, sections: newSections };
-          }
-        }
-
-        // Default: insert after the target
-        const newSections = insertSectionAfter(layout.sections, targetId, newSection);
-        return { ...layout, sections: newSections };
-      });
-      setSelectedId(newSection.id);
+  const blockActions = useBlockActions(
+    draftLayout,
+    selectedIds,
+    (ids) => {
+      setSelectedIds(ids);
+      setSelectedFieldKey(null);
     },
-    [updateLayout],
+    tools,
+    handleRemoveSections,
+    new Set(pendingUploads.map((upload) => upload.sectionId)),
   );
-
-  // ── Listen for cms:pasteSection ───────────────────────────────────────────
-  useEffect(() => {
-    const handler = (e: CustomEvent<{ targetId: string; pastedData: any }>) => {
-      if (e.detail && e.detail.targetId && e.detail.pastedData) {
-        handlePasteSection(e.detail.targetId, e.detail.pastedData);
+  const shortcutsDisabled =
+    showSettingsModal || showData || !!operation || !!insertionTarget || !!contextMenuState;
+  useEditorShortcuts({
+    disabled: shortcutsDisabled,
+    preview: previewMode,
+    selected: selectedIds.length > 0,
+    handleSave,
+    handleUndo,
+    handleRedo,
+    runBlockAction: blockActions.runBlockAction,
+    onEscape: () => {
+      if (previewMode) setPreviewMode(false);
+      else {
+        setSelectedId(null);
+        setPointerMode('normal');
       }
-    };
-    window.addEventListener('cms:pasteSection', handler as EventListener);
-    return () => window.removeEventListener('cms:pasteSection', handler as EventListener);
-  }, [handlePasteSection]);
+    },
+    onInsert: () => openAddPanel(),
+    onParent: () => {
+      if (selectedId) setSelectedId(findParent(draftLayout.sections, selectedId)?.parent?.id ?? null);
+    },
+  });
 
   // ── Move a section into a container (or to top level if containerId is null) ──
   const handleMoveToContainer = useCallback(
-    (id: string, target: string | null, index?: number) =>
-      updateLayout((layout) => moveBlock(layout, id, target, index)),
-    [updateLayout],
+    (id: string, target: string | null, index?: number) => {
+      if (containsLock(id) || (target && isLocked(target))) return warnLocked();
+      updateLayout((layout) => moveBlock(layout, id, target, index));
+    },
+    [updateLayout, containsLock, isLocked, warnLocked],
   );
 
   // ── Reorder children within a container ───────────────────────────
@@ -303,8 +315,8 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   // Called by EditorCanvas (or LayersPanel) when a block is dropped onto an _empty slot.
   // We simply remove the block from its old location and put it where the slot was.
   const handleReplaceEmptySlot = useCallback(
-    (id: string, slot: string) => updateLayout((layout) => moveBlock(layout, id, slot)),
-    [updateLayout],
+    (id: string, slot: string) => handleMoveToContainer(id, slot),
+    [handleMoveToContainer],
   );
 
   const handlePropsChange = useCallback(
@@ -344,6 +356,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   // ── Selection from preview ─────────────────────────────────────────
   const handleSectionSelect = useCallback(
     (id: string | null, multi?: boolean) => {
+      if (id) setShowRightPanel(true);
       if (multi && id) {
         setSelectedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
       } else {
@@ -360,33 +373,17 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     setSelectedFieldKey(fieldKey);
   }, []);
 
-  // ── Global click outside to deselect ─────────────────────────────────────
+  // Keep shift-selection intact across pointer down and click, even for renamed anchors.
   useEffect(() => {
-    const handleGlobalClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-      if (target.closest('[data-editor-chrome]')) return;
-      if (target.closest('aside')) return;
-      if (target.closest('header')) return;
-
-      // If a block is selected, check if we clicked inside it
-      if (selectedId) {
-        const activeBlock = document.querySelector('.cms-block.z-10');
-        if (activeBlock && activeBlock.contains(target)) {
-          return; // Clicked inside the active block, do nothing
-        }
-      }
-
-      // If we clicked on the canvas area (including other blocks or empty space)
-      if (target.closest('.editor-preview-container')) {
-        handleSectionSelect(null);
-      }
+    const clear = (e: MouseEvent) => {
+      const target = e.target;
+      if (!(target instanceof Element) || target.closest('[data-editor-chrome],.cms-block,aside,header'))
+        return;
+      if (target.closest('.editor-preview-container')) handleSectionSelect(null);
     };
-
-    // Use mousedown to trigger before focus/blur events
-    window.addEventListener('mousedown', handleGlobalClick);
-    return () => window.removeEventListener('mousedown', handleGlobalClick);
-  }, [handleSectionSelect, selectedId]);
+    window.addEventListener('mousedown', clear);
+    return () => window.removeEventListener('mousedown', clear);
+  }, [handleSectionSelect]);
 
   if (page?._id !== pageId && error && !isLoading) return <div role="alert">{error}</div>;
   if (page?._id !== pageId) {
@@ -413,6 +410,8 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       >
         <EditorProvider
           value={{
+            ...tools,
+            ...blockActions,
             isEditorMode: true,
             previewMode,
             pointerMode,
@@ -425,7 +424,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
             onPointerModeChange: setPointerMode,
             onTogglePreviewMode: () => setPreviewMode((p) => !p),
             onSectionReorder: handleTopLevelReorder,
-            onAddChild: openAddPanel,
+            onAddChild: (id) => (isLocked(id) ? tools.warnLocked() : openAddPanel(id)),
             onRemoveSections: handleRemoveSections,
             onRemoveSection: handleRemoveSection,
             onMoveToContainer: handleMoveToContainer,
@@ -439,15 +438,25 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
           }}
         >
           {/* Floating control panel */}
-          {!previewMode && <FloatingControlPanel />}
+          {!previewMode &&
+            !shortcutsDisabled &&
+            selectedId &&
+            !isLocked(selectedId) &&
+            !isHidden(selectedId) && <FloatingControlPanel />}
 
           {/* Editor column wrapper */}
           <div
             inert={operation === 'discard' || operation === 'publish'}
-            className="flex flex-col bg-[var(--color-bg)]"
+            className="cms-workbench flex flex-col bg-[var(--color-bg)]"
             style={{ height: '100dvh', overflow: 'hidden', minWidth: 0 }}
           >
             <EditorToolbar
+              widthMode={widthMode}
+              onWidthChange={setWidthMode}
+              showLeft={showLeftPanel}
+              showRight={showRightPanel}
+              toggleLeft={() => setShowLeftPanel((p) => !p)}
+              toggleRight={() => setShowRightPanel((p) => !p)}
               portfolioId={portfolioId}
               portfolioTitle={portfolio?.title}
               pageTitle={page?.title}
@@ -473,8 +482,6 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
               seoPanel={<SeoSettingsPanel title={page.title} meta={page.meta} onChange={editMeta} />}
               showLeftPanel={showLeftPanel}
               showRightPanel={showRightPanel}
-              onToggleLeft={() => setShowLeftPanel((p) => !p)}
-              onToggleRight={() => setShowRightPanel((p) => !p)}
               leftTab={leftTab}
               setLeftTab={setLeftTab}
               onAdd={() => openAddPanel()}
@@ -482,11 +489,14 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
               rightScrollRef={rightScrollRef}
             >
               <EditorViewport
+                shortcutsDisabled={shortcutsDisabled}
+                widthMode={widthMode}
+                breadcrumb={<EditorBreadcrumb onRoot={() => handleSectionSelect(null)} />}
                 portfolioId={portfolioId}
                 pageId={pageId}
                 page={page}
                 draftLayout={draftLayout}
-                onSelect={setSelectedIds}
+                onSelect={(ids) => setSelectedIds(ids.filter((id) => !isLocked(id) && !isHidden(id)))}
                 onLayoutGenerated={handleAiLayout}
                 onAdd={() => openAddPanel()}
               />
@@ -502,12 +512,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
             )}
 
             {/* Context Menu */}
-            <BlockContextMenu
-              state={contextMenuState}
-              onClose={() => setContextMenuState(null)}
-              onRemove={handleRemoveSection}
-              onPaste={handlePasteSection}
-            />
+            <BlockContextMenu state={contextMenuState} onClose={() => setContextMenuState(null)} />
           </div>
           {/* end editor column */}
         </EditorProvider>

@@ -1,3 +1,4 @@
+import { useBlockChrome } from './useBlockChrome';
 import { EditableImage } from '../../components/editor/EditableImage';
 import { gridLayout } from './geometry';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
@@ -215,7 +216,6 @@ const _ColumnsEditGrid: React.FC<{
     <SortableContext items={filledIds} strategy={horizontalListSortingStrategy}>
       <div style={{ position: 'relative', width: '100%' }}>
         <div
-          id={section.name || section.id}
           style={{
             display: 'grid',
             gridTemplateColumns: gridTemplate,
@@ -285,40 +285,12 @@ const _ColumnsEditGrid: React.FC<{
   );
 };
 
-// ─── ColCellSortable ──────────────────────────────────────────────────────────
-/**
- * Wraps a filled cell child inside a useSortable hook so it can be
- * drag-reordered horizontally within the Columns grid.
- */
-const ColCellSortable: React.FC<{
-  child: LayoutSection;
-  depth: number;
-}> = ({ child, depth }) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: child.id,
-  });
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.4 : 1,
-        width: '100%',
-        height: '100%',
-        minWidth: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        cursor: isDragging ? 'grabbing' : undefined,
-      }}
-      {...attributes}
-      {...listeners}
-    >
-      <SectionRenderer section={child} isChild depth={depth + 1} parentType="columns" />
-    </div>
-  );
-};
+// SectionRenderer already registers each child as sortable. Keep one drag source per ID.
+function ColCellSortable({child,depth}:{child:LayoutSection;depth:number}) {
+  return <div style={{width:'100%',height:'100%',minWidth:0,display:'flex',flexDirection:'column'}}>
+    <SectionRenderer section={child} isChild depth={depth+1} parentType="columns"/>
+  </div>;
+}
 
 // ─── Empty Slot Block ─────────────────────────────────────────────────────────
 /**
@@ -625,7 +597,8 @@ interface SectionRendererProps {
 }
 
 export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, depth = 0, parentType }) => {
-  if (section.type === '_colpad') return null;
+  const {isHidden}=useEditorContext();
+  if (isHidden(section.id) || section.type === '_colpad') return null;
   if (section.type === '_column') {
     return (
       <>
@@ -705,9 +678,10 @@ function EditableBlock({ section, depth }: { section: LayoutSection; depth: numb
   const [fieldPicker, setFieldPicker] = useState<FieldPickerState | null>(null);
 
   // ── Sortable ──────────────────────────────────────────────────────────────
+  const chrome = useBlockChrome(section);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: section.id,
-    disabled: !isEditorMode || previewMode || pointerMode === 'select',
+    disabled: chrome['data-locked'] || !isEditorMode || previewMode || pointerMode === 'select',
   });
 
   // ── Stable callback ───────────────────────────────────────────────────────
@@ -805,6 +779,10 @@ function EditableBlock({ section, depth }: { section: LayoutSection; depth: numb
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
 
+    if (pointerMode==='select'||e.shiftKey||e.metaKey||e.ctrlKey) {
+      onSectionSelect(section.id,true);
+      return;
+    }
     let el = e.target as HTMLElement | null;
     while (el && el !== wrapperRef.current) {
       const fieldKey = el.getAttribute('data-cms-field');
@@ -830,8 +808,7 @@ function EditableBlock({ section, depth }: { section: LayoutSection; depth: numb
       }
       el = el.parentElement;
     }
-    // If holding shift/ctrl, maybe multi select? We will just pass multi flag based on pointerMode
-    onSectionSelect(section.id, pointerMode === 'select' || e.shiftKey || e.ctrlKey || e.metaKey);
+    onSectionSelect(section.id);
     setFieldPicker(null);
   };
 
@@ -851,7 +828,7 @@ function EditableBlock({ section, depth }: { section: LayoutSection; depth: numb
         (wrapperRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
         setNodeRef(node);
       }}
-      id={section.name || section.id}
+      id={section.name || section.id} {...chrome}
       style={dragStyle}
       // Apply drag listeners to the whole block (delay-based activation separates click from drag)
       {...(isEditorMode && !previewMode ? { ...attributes, ...listeners } : {})}
@@ -927,9 +904,10 @@ const ColumnsEditorWrapper: React.FC<{
 
   const isSelected = isEditorMode && !previewMode && selectedSectionIds.includes(section.id);
 
+  const chrome = useBlockChrome(section);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: section.id,
-    disabled: !isEditorMode || previewMode || pointerMode === 'select',
+    disabled: chrome['data-locked'] || !isEditorMode || previewMode || pointerMode === 'select',
   });
 
   const dragStyle = {
@@ -945,7 +923,7 @@ const ColumnsEditorWrapper: React.FC<{
   return (
     <div
       ref={setNodeRef}
-      id={section.name || section.id}
+      id={section.name || section.id} {...chrome}
       style={dragStyle}
       {...(isEditorMode && !previewMode && pointerMode !== 'select' ? { ...attributes, ...listeners } : {})}
       className={`relative cms-block select-none touch-none${

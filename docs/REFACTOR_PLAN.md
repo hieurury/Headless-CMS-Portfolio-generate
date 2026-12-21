@@ -5,7 +5,7 @@
 ## Cách đọc kế hoạch
 
 - **Phase 1–12** giữ số thứ tự để tra cứu các commit cũ. Đây là các đợt tổ chức lại code, giữ nguyên hành vi, API, schema, index, quyền truy cập và layout. Nhật ký từng phase nằm trong [task](../task).
-- **M0–M7** dưới đây là các mốc chuyển đổi mô hình và phát triển tính năng. Mỗi mốc có thể chia thành nhiều thay đổi độc lập. Việc đổi hợp đồng, sửa hành vi, chuyển dữ liệu và phát hành cần phạm vi riêng.
+- **M0–M9** dưới đây là các mốc chuyển đổi mô hình và phát triển tính năng. Mỗi mốc có thể chia thành nhiều thay đổi độc lập. Việc đổi hợp đồng, sửa hành vi, chuyển dữ liệu và phát hành cần phạm vi riêng.
 - Xem [tiến độ thực tế](PROGRESS.md) trước khi chọn việc. Không cần đợi xong cả 12 phase mới dùng tên mới. Khi làm một phase có liên quan, đối chiếu tên đích trước khi tách thêm file hoặc tạo kiểu dùng chung. Giữ tên cũ ở nơi còn phục vụ tương thích.
 
 ## Lộ trình chuyển đổi mô hình
@@ -21,7 +21,15 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | M4 | Hợp nhất định nghĩa block dùng chung cho editor, backend và AI. Tách editor khỏi runtime, tách thao tác chỉnh sửa, trạng thái và lịch sử. Phối hợp Phase 8 và 10. | Mở lại layout cũ, giữ ID và cây con. Preview và trang công khai dựng cùng nội dung. Undo/redo và kéo thả vẫn hoạt động. |
 | [M5 rút gọn](M5_PAGE_DRAFTS.md) | Lưu nháp, xuất bản và hủy nháp từng trang, bao gồm SEO, URL và thiết lập giao diện. Hoãn lịch sử phiên bản và release. | Khách chỉ xem nội dung đã chốt. Hủy nháp không làm gián đoạn website. |
 | [M6](M6_DYNAMIC_CONTENT.md) | Thêm Query, Binding, danh sách lặp và trang chi tiết động. Hỗ trợ cả tạo dữ liệu trước và thiết kế trước. | Một mẫu trang hiển thị được nhiều Entry. Có thể chuyển một thẻ tĩnh thành danh sách động mà vẫn giữ nội dung ban đầu. |
+| [M6.1 · Trình thiết kế](M6_1_EDITOR.md) | Cải thiện thanh công cụ, Layers, Insert, canvas, đường dẫn block, menu, phím tắt, thuộc tính và kéo thả. | Thao tác trên cây và canvas đồng bộ. Chỉnh sửa được trang cũ và mẫu động. |
+| M6.2 · Responsive và Style System | Thiết lập CSS theo breakpoint, khoảng cách, kích thước và hiệu ứng. | Một trang có thể có kiểu khác nhau ở desktop, tablet và mobile. |
+| M6.3 · Thư viện component | Rà 13 block hiện tại rồi mở rộng điều hướng, nội dung, đa phương tiện và điều khiển form. | Chèn và cấu hình được các block mới trong cả editor và runtime. |
+| M6.4 · Global Component và Theme | Dùng lại thành phần, header, footer và kiểu chung trong Project. | Cập nhật một thành phần dùng chung trên các Page sử dụng nó. |
+| M6.5 · Tìm kiếm, lọc và phân trang | Thêm điều khiển cho khách truy cập, tối ưu truy vấn theo TD-19. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |
+| M6.6 · Template | Lưu Page và nhóm block thành mẫu, tạo Project từ mẫu. | Tạo bản độc lập, không tự cấp quyền dữ liệu của website gốc. |
 | M7 | Thêm biến, sự kiện, điều kiện, thao tác giao diện và dữ liệu. Sau đó thêm trình gỡ lỗi trực quan. | Chạy thử được luồng quiz, theo dõi từng bước và giá trị biến. Phát hiện tham chiếu hỏng, giới hạn số bước và kiểm tra quyền khi ghi. |
+| M8 · Form Builder và Submission | Cấu hình form, xác thực và lưu phản hồi. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |
+| M9 · AI Website Builder | Tạo nhiều trang, schema, kết nối và giao diện từ yêu cầu. | Người dùng xem lại kết quả, xác nhận quyền và chọn khi nào xuất bản. |
 
 <a id="tuong-thich"></a>
 

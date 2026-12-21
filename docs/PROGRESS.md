@@ -1,6 +1,8 @@
 # Tiến độ refactor
 
-**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push M5 tại [22d515e](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/22d515e84a2cde1ace7163b42621da1ed4261028). [M6](M6_DYNAMIC_CONTENT.md) đã triển khai và kiểm tra trong thư mục làm việc, chưa commit hoặc push. Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
+**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push [M6](M6_DYNAMIC_CONTENT.md) tại [d55dbe6](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/d55dbe6061b1e3a048b93204d7b6ff1a0228ff28). Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
+
+[M6.1 · Trình thiết kế](M6_1_EDITOR.md) đã triển khai ở local, chưa commit, chưa build và chưa thử trên trình duyệt theo yêu cầu. Mốc kế tiếp là M6.2, thiết lập CSS theo breakpoint.
 
 ## Tiếp tục ở đâu
 
@@ -8,13 +10,14 @@
 
 1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. TD-14 đã giới hạn trường tùy chỉnh công khai. Người dùng chọn loại bài trong dashboard rồi mở **Trường công khai** để xác nhận các trường được hiển thị.
 2. Vào **Dashboard → Collections → Nguồn dữ liệu Project** để duyệt website cũ. Xem [M3](M3_PROJECT_SOURCES.md) và [ERD](ARCHITECTURE.md#erd-hien-tai). TD-02 và TD-03 đã sửa. Đã xử lý TD-04, TD-13, TD-07 và TD-08. Giữ React + Vite, chưa chuyển SSR.
-3. M4 đã dùng chung định nghĩa 13 block, trong đó AI tạo được 12 loại. Preview và trang công khai dùng cùng bộ render. [M5](M5_PAGE_DRAFTS.md) tách Lưu nháp, Xuất bản và Hủy nháp cho từng Page. M6 thêm **Dữ liệu** trong editor để tạo danh sách và trang chi tiết theo Entry. M7 về biến, sự kiện và hành động chưa bắt đầu. Undo/Redo chỉ tồn tại trong phiên.
+3. M4 đã dùng chung định nghĩa 13 block, trong đó AI tạo được 12 loại. Preview và trang công khai dùng cùng bộ render. [M5](M5_PAGE_DRAFTS.md) tách Lưu nháp, Xuất bản và Hủy nháp cho từng Page. M6 thêm **Dữ liệu** trong editor để tạo danh sách và trang chi tiết theo Entry. Xem [roadmap](DEVELOPMENT_PLAN.md) với các mốc M6.1–M6.6 trước M7, M8 và M9. Undo/Redo chỉ tồn tại trong phiên.
 4. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
 
 ## Nhật ký công việc
 
 | Tệp | Kết quả |
 | --- | --- |
+| [task-29](../task/task-29.md) | Push M6, cập nhật roadmap và triển khai M6.1 cho Page Editor |
 | [task-28](../task/task-28.md) | M6 · Query, Binding, danh sách và trang chi tiết động |
 | [task-27](../task/task-27.md) | M5 rút gọn · Lưu nháp, xuất bản và hủy bản nháp từng trang |
 | [task-26](../task/task-26.md) | Hoàn thiện M4 và xác định phạm vi phiên bản |

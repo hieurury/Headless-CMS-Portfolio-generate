@@ -1,378 +1,39 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  GripVertical,
   ChevronRight,
-  Plus,
-  Trash2,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Database,
   Eye,
-  Settings,
+  EyeOff,
+  Lock,
+  LockOpen,
+  Plus,
+  SquareDashed,
+  Trash2,
 } from 'lucide-react';
-import { CSS } from '@dnd-kit/utilities';
-import { useAlertStore } from '../../../store/alertStore';
-import type { LayoutSection } from '../../../core/types/layout.types';
-import { componentRegistry } from '../../../core/registry/ComponentRegistry';
-import { findParent, findSectionById } from '../../../core/utils/layoutUtils';
-import clsx from 'clsx';
 import {
   DndContext,
-  closestCenter,
-  KeyboardSensor,
+  DragOverlay,
   PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
   useSensor,
   useSensors,
-  type DragEndEvent,
+  type CollisionDetection,
+  type DragMoveEvent,
 } from '@dnd-kit/core';
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-  useSortable,
-} from '@dnd-kit/sortable';
+import { useEditorContext } from '../../../core/context/EditorContext';
+import { componentRegistry } from '../../../core/registry/ComponentRegistry';
+import type { LayoutSection } from '../../../core/types/layout.types';
+import { useAlertStore } from '../../../store/alertStore';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
+import { findSectionById } from '../../../core/utils/layoutUtils';
+import './layers.css';
 
-// ─── Colour palette per category ─────────────────────────────────────────────
-
-const CAT_COLOR: Record<string, { dot: string; bg: string; text: string }> = {
-  navigation: {
-    dot: 'bg-[var(--color-text)]/40',
-    bg: 'bg-[var(--color-text)]/10',
-    text: 'text-[var(--color-text)]',
-  },
-  layout: {
-    dot: 'bg-[var(--color-text)]/40',
-    bg: 'bg-[var(--color-text)]/10',
-    text: 'text-[var(--color-text)]',
-  },
-  content: {
-    dot: 'bg-[var(--color-text)]/40',
-    bg: 'bg-[var(--color-text)]/10',
-    text: 'text-[var(--color-text)]',
-  },
-  form: {
-    dot: 'bg-[var(--color-text)]/40',
-    bg: 'bg-[var(--color-text)]/10',
-    text: 'text-[var(--color-text)]',
-  },
-  media: {
-    dot: 'bg-[var(--color-text)]/40',
-    bg: 'bg-[var(--color-text)]/10',
-    text: 'text-[var(--color-text)]',
-  },
-  block: {
-    dot: 'bg-[var(--color-text)]/40',
-    bg: 'bg-[var(--color-text)]/10',
-    text: 'text-[var(--color-text)]',
-  },
-};
-
-const getColor = (cat?: string) => CAT_COLOR[cat ?? ''] ?? CAT_COLOR.block;
-
-/**
- * Filter out null/undefined gaps and legacy _colpad placeholders.
- * Columns blocks may contain null entries for index-alignment.
- */
-const validChildren = (
-  children: LayoutSection[] | undefined,
-): LayoutSection[] =>
-  (children ?? []).filter(
-    (c): c is LayoutSection => !!c && c.type !== '_colpad',
-  );
-
-// ─── Shared interface for child-related props ─────────────────────────────────
-
-interface ChildNodeSharedProps {
-  selectedIds: string[];
-  onSelect: (id: string, multi?: boolean) => void;
-  onDelete: (id: string) => void;
-  onAddChild: (parentId: string) => void;
-  onReorderChildren: (
-    parentId: string,
-    oldIndex: number,
-    newIndex: number,
-  ) => void;
-}
-
-// ─── SortableChildrenList — owns the DndContext for its children ──────────────
-/**
- * Separate component so that hooks (useSensors) are called at component
- * top level — not inside conditionals or render loops.
- */
-const SortableChildrenList: React.FC<
-  {
-    children: LayoutSection[];
-    depth: number;
-    indent: number;
-  } & ChildNodeSharedProps
-> = ({
-  children,
-  depth,
-  indent,
-  selectedIds,
-  onSelect,
-  onDelete,
-  onAddChild,
-  onReorderChildren,
-}) => {
-  const valid = validChildren(children);
-
-  return (
-    <div className="relative">
-      {/* Vertical guide line */}
-      <div
-        className="absolute top-0 bottom-0 w-px bg-white/6"
-        style={{ left: `${Math.max(6, indent) + 16}px` }}
-      />
-      <SortableContext
-        items={valid.map((c) => c.id)}
-        strategy={verticalListSortingStrategy}
-      >
-        <div className="space-y-0.5 mt-0.5">
-          {valid.map((child) => (
-            <LayerNode
-              key={child.id}
-              section={child}
-              depth={depth + 1}
-              selectedIds={selectedIds}
-              onSelect={onSelect}
-              onDelete={onDelete}
-              onAddChild={onAddChild}
-              onReorderChildren={onReorderChildren}
-              isSortable
-            />
-          ))}
-        </div>
-      </SortableContext>
-    </div>
-  );
-};
-
-// ─── Individual draggable node ────────────────────────────────────────────────
-
-interface LayerNodeProps {
-  section: LayoutSection;
-  depth: number;
-  selectedIds: string[];
-  onSelect: (id: string, multi?: boolean) => void;
-  onDelete: (id: string) => void;
-  onAddChild: (parentId: string) => void;
-  onReorderChildren: (
-    parentId: string,
-    oldIndex: number,
-    newIndex: number,
-  ) => void;
-  /** If set, this node is sortable within its parent */
-  isSortable?: boolean;
-}
-
-const LayerNode: React.FC<LayerNodeProps> = ({
-  section,
-  depth,
-  selectedIds,
-  onSelect,
-  onDelete,
-  onAddChild,
-  onReorderChildren,
-  isSortable = false,
-}) => {
-  const { language } = useUIStore();
-  const tr = t(language).editor.layersPanel;
-  const entry = componentRegistry.getEntry(section.type);
-  const color = getColor(entry?.category);
-  const isContainer = entry?.isContainer ?? false;
-  const visibleChildren = validChildren(section.children);
-  const hasChildren = visibleChildren.length > 0;
-  const isSelected = selectedIds.includes(section.id);
-  const [expanded, setExpanded] = useState(true);
-  const { showConfirm } = useAlertStore();
-  const nodeRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (isSelected && nodeRef.current) {
-      // scrollIntoView with block: 'nearest' avoids jumpy scrolling if already visible
-      nodeRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }, [isSelected]);
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: section.id, disabled: !isSortable });
-
-  const setRefs = (node: HTMLDivElement | null) => {
-    nodeRef.current = node;
-    if (isSortable && setNodeRef) {
-      setNodeRef(node);
-    }
-  };
-
-  const style = isSortable
-    ? {
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.4 : 1,
-      }
-    : undefined;
-
-  const indent = depth * 14;
-
-  return (
-    <div ref={setRefs} style={style} className="w-full">
-      {/* ── Row ─────────────────────────────────────────────────── */}
-      <div
-        className={clsx(
-          'group flex items-center gap-1 rounded-sm py-1 pr-1 cursor-pointer transition-all duration-150',
-          isSelected
-            ? 'bg-[var(--color-surface-2)] text-[var(--color-text)] font-semibold'
-            : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]',
-          isDragging && 'shadow-md shadow-black/40',
-        )}
-        style={{ paddingLeft: `${Math.max(6, indent)}px` }}
-        onClick={(e) => onSelect(section.id, e.shiftKey || e.ctrlKey || e.metaKey)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!selectedIds.includes(section.id)) {
-            onSelect(section.id, false);
-          }
-          window.dispatchEvent(new CustomEvent('cms:openContextMenu', {
-            detail: { sectionId: section.id, x: e.clientX, y: e.clientY }
-          }));
-        }}
-      >
-        {/* Drag handle */}
-        {isSortable && (
-          <button
-            {...attributes}
-            {...listeners}
-            className="p-0.5 opacity-0 group-hover:opacity-50 hover:!opacity-100 cursor-grab active:cursor-grabbing shrink-0 touch-none transition-opacity"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <GripVertical size={12} />
-          </button>
-        )}
-
-        {/* Tree connector for non-sortable children */}
-        {!isSortable && depth > 0 && (
-          <div className="w-3 shrink-0 flex items-center justify-center">
-            <div className="w-2 h-px bg-[var(--color-surface-2)] hover:brightness-110" />
-          </div>
-        )}
-
-        {/* Expand chevron */}
-        {isContainer || hasChildren ? (
-          <button
-            className={clsx(
-              'p-0.5 shrink-0 transition-transform duration-150',
-              expanded ? 'rotate-90' : 'rotate-0',
-              'text-[var(--color-text-faint)] hover:text-[var(--color-text)]',
-            )}
-            onClick={(e) => {
-              e.stopPropagation();
-              setExpanded((v) => !v);
-            }}
-          >
-            <ChevronRight size={12} />
-          </button>
-        ) : (
-          <span className="w-4 shrink-0" />
-        )}
-
-        {/* Icon */}
-        <span
-          className={clsx(
-            'flex items-center justify-center w-5 h-5 rounded shrink-0',
-            color.bg,
-            color.text,
-          )}
-        >
-          {entry?.icon ?? <Settings size={11} />}
-        </span>
-
-        {/* Label */}
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium truncate leading-tight">
-            {entry?.displayName ?? section.type}
-          </p>
-          {section.name && (
-            <p
-              className={clsx(
-                'text-[10px] font-semibold font-mono truncate opacity-70',
-                !isSelected && 'text-[var(--color-text)]',
-              )}
-            >
-              #{section.name}
-            </p>
-          )}
-        </div>
-
-        {/* Category dot */}
-        <span
-          className={clsx(
-            'w-1.5 h-1.5 rounded-full shrink-0 opacity-60',
-            color.dot,
-          )}
-        />
-
-        {/* Actions */}
-        <div
-          className="flex items-center gap-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {isContainer && (
-            <button
-              title={tr.addBlockInside}
-              onClick={() => onAddChild(section.id)}
-              className="p-1 rounded text-[var(--color-text-faint)] hover:text-[var(--color-text)] font-semibold hover:bg-[var(--color-text)]/10 transition-all"
-            >
-              <Plus size={10} />
-            </button>
-          )}
-          <button
-            title={tr.remove}
-            onClick={async () => {
-              if (
-                await showConfirm(
-                  tr.removeConfirm.replace(
-                    '{type}',
-                    entry?.displayName ?? section.type,
-                  ),
-                )
-              ) {
-                onDelete(section.id);
-              }
-            }}
-            className="p-1 rounded text-[var(--color-text-faint)] hover:text-red-400 hover:bg-red-500/10 transition-all"
-          >
-            <Trash2 size={10} />
-          </button>
-        </div>
-      </div>
-
-      {/* ── Children (sortable tree) ──────────────────────────────── */}
-      {expanded && hasChildren && (
-        <SortableChildrenList
-          children={visibleChildren}
-          depth={depth}
-          indent={indent}
-          selectedIds={selectedIds}
-          onSelect={onSelect}
-          onDelete={onDelete}
-          onAddChild={onAddChild}
-          onReorderChildren={onReorderChildren}
-        />
-      )}
-    </div>
-  );
-};
-
-// ─── LayersPanel ──────────────────────────────────────────────────────────────
-
-export const LayersPanel: React.FC<{
+interface LayerProps {
   sections: LayoutSection[];
   selectedIds: string[];
   onSelect: (id: string, multi?: boolean) => void;
@@ -386,136 +47,486 @@ export const LayersPanel: React.FC<{
     newIndex: number,
   ) => void;
   onMoveToContainer: (
-    sectionId: string,
-    toContainerId: string | null,
-    toIndex?: number,
+    id: string,
+    parentId: string | null,
+    index?: number,
   ) => void;
-  onReplaceEmptySlot: (sectionId: string, slotId: string) => void;
-}> = ({
-  sections,
-  selectedIds,
-  onSelect,
-  onDelete,
-  onAddClick,
-  onAddChild,
-  onReorder,
-  onReorderChildren,
-  onMoveToContainer,
-  onReplaceEmptySlot,
-}) => {
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  onReplaceEmptySlot: (id: string, slotId: string) => void;
+}
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
+interface Layer {
+  node: LayoutSection;
+  ancestors: string[];
+  branch: boolean;
+  acceptsChildren: boolean;
+  label: string;
+}
+type Position = 'before' | 'after' | 'inside';
 
-    const activeId = active.id as string;
-    const overId = over.id as string;
-
-    const activeParentInfo = findParent(sections, activeId);
-    const overParentInfo = findParent(sections, overId);
-
-    if (!activeParentInfo || !overParentInfo) return;
-
-    const activeParentId = activeParentInfo.parent?.id ?? null;
-    const overParentId = overParentInfo.parent?.id ?? null;
-
-    if (activeParentId === overParentId) {
-      // Same parent
-      if (activeParentId === null) {
-        const oldIndex = sections.findIndex((s) => s.id === activeId);
-        const newIndex = sections.findIndex((s) => s.id === overId);
-        if (oldIndex !== -1 && newIndex !== -1) onReorder(oldIndex, newIndex);
-      } else {
-        const parent = activeParentInfo.parent!;
-        const valid = validChildren(parent.children);
-        const oldIndex = valid.findIndex((c) => c.id === activeId);
-        const newIndex = valid.findIndex((c) => c.id === overId);
-        if (oldIndex !== -1 && newIndex !== -1)
-          onReorderChildren(activeParentId, oldIndex, newIndex);
-      }
-    } else {
-      // Different parents -> move cross-container
-      const targetSection = findSectionById(sections, overId);
-      if (targetSection?.type === '_empty') {
-        onReplaceEmptySlot(activeId, overId);
-        return;
-      }
-
-      const newIdx =
-        overParentId === null
-          ? sections.findIndex((s) => s.id === overId)
-          : validChildren(overParentInfo.parent!.children).findIndex(
-              (c) => c.id === overId,
-            );
-
-      onMoveToContainer(activeId, overParentId, Math.max(0, newIdx));
+function buildTree(sections: LayoutSection[]) {
+  const tree = new Map<string, Layer>();
+  function visit(nodes: LayoutSection[], ancestors: string[]) {
+    for (const node of nodes) {
+      if (!node || node.type === '_colpad') continue;
+      const entry = componentRegistry.getEntry(node.type);
+      const branch = !!node.children?.some(
+        (child) => child && child.type !== '_colpad',
+      );
+      const grid = node.type === 'rows' || node.type === 'columns';
+      const full =
+        grid &&
+        (node.children ?? []).filter(
+          (child) =>
+            child && child.type !== '_empty' && child.type !== '_colpad',
+        ).length >= Number(node.props[node.type]);
+      tree.set(node.id, {
+        node,
+        ancestors,
+        branch,
+        acceptsChildren: !!entry?.isContainer && !full,
+        label: node.name || entry?.displayName || node.type,
+      });
+      if (branch) visit(node.children!, [...ancestors, node.id]);
     }
-  };
+  }
+  visit(sections, []);
+  return tree;
+}
 
-  const { language } = useUIStore();
-  const tr = t(language).editor.layersPanel;
+// Rows alone are drop targets. Including an expanded subtree in its parent's
+// rectangle would make a drop on a child ambiguous.
+const layerCollision: CollisionDetection = (args) => {
+  const hit = pointerWithin(args)[0];
+  if (!hit || !args.pointerCoordinates) return [];
+  const rect = args.droppableRects.get(hit.id);
+  if (!rect) return [];
+  const fraction = (args.pointerCoordinates.y - rect.top) / rect.height;
+  return [{ ...hit, data: { ...hit.data, fraction } }];
+};
+
+function destination(event: DragMoveEvent, tree: Map<string, Layer>) {
+  const hit = event.collisions?.[0];
+  const source = tree.get(String(event.active.id));
+  if (!hit || !source) return;
+  const target = tree.get(String(hit.id));
+  if (!target || source === target || target.ancestors.includes(source.node.id))
+    return;
+  const fraction = hit.data?.fraction;
+  const slot = target.node.type === '_empty';
+  let position: Position = fraction < 0.5 ? 'before' : 'after';
+  if (
+    slot ||
+    (target.acceptsChildren && fraction >= 0.25 && fraction <= 0.75)
+  ) {
+    position = 'inside';
+  } else {
+    const parentId = target.ancestors.at(-1);
+    const parent = parentId ? tree.get(parentId)?.node : undefined;
+    if (
+      parent &&
+      (parent.type === 'rows' || parent.type === 'columns') &&
+      source.ancestors.at(-1) !== parentId
+    )
+      return;
+  }
+  return { source: source.node.id, target: target.node.id, position, slot };
+}
+
+interface RowProps {
+  layer: Layer;
+  panel: LayerProps;
+  expanded: boolean;
+  toggle: () => void;
+  drop?: Position;
+  vi: boolean;
+}
+
+function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
+  const { node, ancestors, branch } = layer;
+  const { id } = node;
+  const {
+    isLocked,
+    isHidden,
+    toggleLock,
+    toggleHidden,
+    onNameChange,
+    setHoveredId,
+    hoveredId,
+    moveRelative,
+    previewMode,
+  } = useEditorContext();
+  const tr = t(vi ? 'vi' : 'en').editor.layersPanel;
+  const selected = panel.selectedIds.includes(id);
+  const parent = ancestors.at(-1);
+  const locked = isLocked(id);
+  const hidden = isHidden(id);
+  const slot = node.type === '_empty';
+  const label = slot ? (vi ? 'Ô trống' : 'Empty slot') : layer.label;
+  const [editing, setEditing] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const disabled = locked || previewMode;
+  const drag = useDraggable({ id, disabled: disabled || slot || editing });
+  const zone = useDroppable({ id, disabled });
+  const entry = componentRegistry.getEntry(node.type);
+
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
+
+  function rename(value: string) {
+    setEditing(false);
+    if (disabled || value === node.name) return;
+    const name = value.trim().toLowerCase().replace(/\s+/g, '-');
+    if (name === (node.name ?? '')) return;
+    // Layout references can use either the block ID or its anchor.
+    function conflicts(items: LayoutSection[]): boolean {
+      return items.some(
+        (item) =>
+          item &&
+          (item.id === name ||
+            (item.id !== id && item.name === name) ||
+            (item.children && conflicts(item.children))),
+      );
+    }
+    if (name && conflicts(panel.sections)) {
+      useAlertStore
+        .getState()
+        .showAlert(
+          vi ? 'Tên neo đã được dùng.' : 'This anchor is already in use.',
+          'error',
+        );
+      return;
+    }
+    onNameChange(id, name);
+  }
+
+  const hideLabel = hidden ? (vi ? 'Hiện' : 'Show') : vi ? 'Ẩn' : 'Hide';
+  const lockLabel = locked ? (vi ? 'Mở khóa' : 'Unlock') : vi ? 'Khóa' : 'Lock';
+  const session = vi ? 'trong phiên chỉnh sửa' : 'in this editing session';
+  const renameHint = vi
+    ? 'Nhấp đúp hoặc F2 để đổi tên neo'
+    : 'Double-click or F2 to rename anchor';
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-2 px-1">
-        <span className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider flex items-center gap-1.5">
-          <Eye size={12} className="text-[var(--color-text-faint)]" />
-          {tr.title}
-          <span className="text-slate-700 font-mono normal-case tracking-normal">
-            {sections.length}
-          </span>
-        </span>
+    <div
+      ref={ref}
+      className="cms-layer"
+      data-layer={id}
+      data-drop={drop}
+      data-selected={selected}
+      data-hover={hoveredId === id}
+      data-hidden={hidden}
+      data-moving={drag.isDragging}
+      style={{ paddingLeft: Math.min(ancestors.length, 6) * 11 }}
+      onPointerEnter={() => {
+        if (!slot && !hidden) setHoveredId(id);
+      }}
+      onPointerLeave={() => setHoveredId(null)}
+      onContextMenu={(event) => {
+        if (editing || slot || previewMode) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!selected) panel.onSelect(id);
+        window.dispatchEvent(
+          new CustomEvent('cms:openContextMenu', {
+            detail: { sectionId: id, x: event.clientX, y: event.clientY },
+          }),
+        );
+      }}
+    >
+      <div className="cms-layer__target" ref={zone.setNodeRef} />
+      {parent && <span className="cms-layer__guide" aria-hidden="true" />}
+      {branch ? (
         <button
-          onClick={onAddClick}
-          className="flex items-center gap-1 px-2 py-1 rounded-sm bg-[var(--color-text)]/10 text-[var(--color-text)] hover:bg-[var(--color-text)]/20 text-xs font-medium transition-all"
+          type="button"
+          className="cms-layer__arrow"
+          aria-expanded={expanded}
+          aria-label={
+            (expanded
+              ? vi
+                ? 'Thu gọn'
+                : 'Collapse'
+              : vi
+                ? 'Mở rộng'
+                : 'Expand') +
+            ' ' +
+            label
+          }
+          onClick={toggle}
         >
-          <Plus size={11} /> {tr.add}
+          <ChevronRight size={13} />
         </button>
-      </div>
-
-      {/* Empty state */}
-      {sections.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-8 text-center border border-dashed border-[var(--color-border)] rounded-sm">
-          <p className="text-xs text-[var(--color-text-faint)]">
-            {tr.emptyState}
-          </p>
-        </div>
+      ) : (
+        <span className="cms-layer__arrow" />
       )}
 
-      {/* Tree (top-level sortable) */}
+      {editing ? (
+        <input
+          autoFocus
+          className="cms-layer__name"
+          aria-label={vi ? 'Tên neo của lớp' : 'Layer anchor name'}
+          placeholder={entry?.displayName}
+          defaultValue={node.name}
+          onFocus={(event) => event.currentTarget.select()}
+          onBlur={(event) => rename(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Enter') event.currentTarget.blur();
+            if (event.key === 'Escape') {
+              event.currentTarget.value = node.name ?? '';
+              event.currentTarget.blur();
+            }
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className="cms-layer__label"
+          data-draggable={!disabled && !slot}
+          ref={drag.setNodeRef}
+          {...drag.listeners}
+          title={
+            slot
+              ? tr.addBlockInside
+              : disabled
+                ? label
+                : label + ' · ' + renameHint + ' · Alt + ↑/↓'
+          }
+          aria-pressed={selected}
+          aria-keyshortcuts="F2 Alt+ArrowUp Alt+ArrowDown"
+          onClick={(event) => {
+            if (slot) {
+              if (!disabled) panel.onAddChild(id);
+            } else
+              panel.onSelect(
+                id,
+                event.shiftKey || event.ctrlKey || event.metaKey,
+              );
+          }}
+          onDoubleClick={() => {
+            if (!disabled && !slot) setEditing(true);
+          }}
+          onKeyDown={(event) => {
+            if (disabled || slot) return;
+            if (event.key === 'F2') {
+              event.preventDefault();
+              event.stopPropagation();
+              setEditing(true);
+            }
+            if (
+              event.altKey &&
+              (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              const siblings = parent
+                ? findSectionById(panel.sections, parent)?.children
+                : panel.sections;
+              const items =
+                siblings?.filter(
+                  (s) => s && s.type !== '_colpad' && s.type !== '_empty',
+                ) ?? [];
+              const up = event.key === 'ArrowUp';
+              const neighbor =
+                items[items.findIndex((s) => s.id === id) + (up ? -1 : 1)];
+              if (neighbor && !isLocked(neighbor.id))
+                moveRelative(id, neighbor.id, up ? 'before' : 'after');
+            }
+          }}
+        >
+          {entry?.icon ?? <SquareDashed size={13} />}
+          <span>{label}</span>
+          {node.query && <Database size={11} aria-label={node.query.mode} />}
+        </button>
+      )}
+      {!editing && !previewMode && (
+        <div className="cms-layer__actions">
+          {!disabled && (entry?.isContainer || slot) && (
+            <button
+              type="button"
+              title={tr.addBlockInside}
+              onClick={() => panel.onAddChild(id)}
+            >
+              <Plus size={13} />
+            </button>
+          )}
+          {!slot && (
+            <>
+              <button
+                type="button"
+                title={lockLabel + ' ' + session}
+                aria-pressed={locked}
+                disabled={!!parent && isLocked(parent)}
+                onClick={() => toggleLock(id)}
+              >
+                {locked ? <Lock size={12} /> : <LockOpen size={12} />}
+              </button>
+              <button
+                type="button"
+                title={hideLabel + ' ' + session}
+                aria-pressed={hidden}
+                disabled={!!parent && isHidden(parent)}
+                onClick={() => {
+                  setHoveredId(null);
+                  toggleHidden(id);
+                }}
+              >
+                {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
+              </button>
+            </>
+          )}
+          {!disabled && (
+            <button
+              type="button"
+              className="cms-layer__delete"
+              title={tr.remove}
+              onClick={async () => {
+                if (
+                  await useAlertStore
+                    .getState()
+                    .showConfirm(tr.removeConfirm.replace('{type}', label))
+                ) {
+                  panel.onDelete(id);
+                }
+              }}
+            >
+              <Trash2 size={12} />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function LayersPanel(panel: LayerProps) {
+  const { moveRelative, isLocked, setHoveredId, previewMode } =
+    useEditorContext();
+  const language = useUIStore((state) => state.language);
+  const tr = t(language).editor.layersPanel;
+  const vi = language === 'vi';
+  const tree = useMemo(() => buildTree(panel.sections), [panel.sections]);
+  const [collapsed, setCollapsed] = useState(new Set<string>());
+  const [moving, setMoving] = useState<string | null>(null);
+  const [hint, setHint] = useState<ReturnType<typeof destination>>(undefined);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
+  const selected = panel.selectedIds.at(-1);
+  const rows = Array.from(tree.values());
+  const branches = rows.filter((item) => item.branch);
+  const canExpand = branches.some(({ node }) => collapsed.has(node.id));
+
+  // A selection from the canvas may be inside a collapsed branch.
+  useEffect(() => {
+    const ancestors = selected && tree.get(selected)?.ancestors;
+    if (!ancestors || !ancestors.length) return;
+    const frame = requestAnimationFrame(() => {
+      setCollapsed((previous) => {
+        if (!ancestors.some((id) => previous.has(id))) return previous;
+        const next = new Set(previous);
+        for (const id of ancestors) next.delete(id);
+        return next;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tree, selected]);
+
+  function toggleBranch(id: string, open: boolean) {
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+      if (open) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    setHoveredId(null);
+  }
+
+  function endDrag() {
+    setMoving(null);
+    setHint(undefined);
+    setHoveredId(null);
+  }
+
+  return (
+    <div className="cms-layers">
+      <div className="cms-layers__bar">
+        <span>{tr.title}</span>
+        <span className="cms-layers__count">
+          {rows.filter(({ node }) => node.type !== '_empty').length}
+        </span>
+        {!!branches.length && (
+          <button
+            type="button"
+            title={
+              canExpand
+                ? vi
+                  ? 'Mở rộng tất cả'
+                  : 'Expand all'
+                : vi
+                  ? 'Thu gọn tất cả'
+                  : 'Collapse all'
+            }
+            onClick={() => {
+              setCollapsed(
+                new Set(canExpand ? [] : branches.map(({ node }) => node.id)),
+              );
+              setHoveredId(null);
+            }}
+          >
+            {canExpand ? (
+              <ChevronsUpDown size={14} />
+            ) : (
+              <ChevronsDownUp size={14} />
+            )}
+          </button>
+        )}
+        {!previewMode && (
+          <button type="button" title={tr.add} onClick={panel.onAddClick}>
+            <Plus size={15} /> {tr.add}
+          </button>
+        )}
+      </div>
+      {!tree.size && <p className="cms-layers__empty">{tr.emptyState}</p>}
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleDragEnd}
+        collisionDetection={layerCollision}
+        onDragStart={({ active }) => setMoving(String(active.id))}
+        onDragMove={(event) => setHint(destination(event, tree))}
+        onDragCancel={endDrag}
+        onDragEnd={(event) => {
+          const drop = destination(event, tree);
+          endDrag();
+          if (!drop || isLocked(drop.target) || isLocked(drop.source)) return;
+          if (drop.slot) panel.onReplaceEmptySlot(drop.source, drop.target);
+          else {
+            moveRelative(drop.source, drop.target, drop.position);
+            if (drop.position === 'inside') toggleBranch(drop.target, true);
+          }
+        }}
       >
-        <SortableContext
-          items={sections.filter(Boolean).map((s) => s.id)}
-          strategy={verticalListSortingStrategy}
-        >
-          <div className="space-y-0.5">
-            {sections.filter(Boolean).map((section) => (
-              <LayerNode
-                key={section.id}
-                section={section}
-                depth={0}
-                selectedIds={selectedIds}
-                onSelect={onSelect}
-                onDelete={onDelete}
-                onAddChild={onAddChild}
-                onReorderChildren={onReorderChildren}
-                isSortable
-              />
-            ))}
-          </div>
-        </SortableContext>
+        {rows.map((layer) => {
+          if (layer.ancestors.some((id) => collapsed.has(id))) return null;
+          const id = layer.node.id;
+          return (
+            <LayerRow
+              key={id}
+              layer={layer}
+              panel={panel}
+              vi={vi}
+              expanded={!collapsed.has(id)}
+              toggle={() => toggleBranch(id, collapsed.has(id))}
+              drop={hint?.target === id ? hint.position : undefined}
+            />
+          );
+        })}
+        <DragOverlay dropAnimation={null}>
+          {moving && (
+            <div className="cms-layers__drag">{tree.get(moving)?.label}</div>
+          )}
+        </DragOverlay>
       </DndContext>
     </div>
   );
-};
+}

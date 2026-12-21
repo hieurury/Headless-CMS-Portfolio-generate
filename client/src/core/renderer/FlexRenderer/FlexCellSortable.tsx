@@ -1,31 +1,14 @@
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { SectionRenderer } from '../SectionRenderer';
 import type { LayoutSection } from '../../types/layout.types';
+import { useEditorContext } from '../../context/EditorContext';
 
-const FlexCellSortable: React.FC<{
-  child: LayoutSection;
-  depth: number;
-}> = ({ child, depth }) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: child.id });
-
+// The rendered block owns the sortable ID. Its cell only handles layout.
+export default function FlexCellSortable({ child, depth }: { child: LayoutSection; depth: number }) {
+  const { isHidden } = useEditorContext();
+  if (isHidden(child.id)) return null;
   return (
-    <div
-      ref={setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.4 : 1,
-        flexShrink: 0,
-        cursor: isDragging ? 'grabbing' : undefined,
-      }}
-      {...attributes}
-      {...listeners}
-    >
-      <SectionRenderer section={child} isChild depth={depth + 1} />
+    <div style={{ flexShrink: 0 }}>
+      <SectionRenderer section={child} isChild depth={depth + 1} parentType="flex" />
     </div>
   );
-};
-
-export default FlexCellSortable;
+}

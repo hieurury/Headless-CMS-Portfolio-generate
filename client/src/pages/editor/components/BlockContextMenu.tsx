@@ -1,8 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Copy,
+  Scissors,
+  ClipboardPaste,
+  Trash2,
+  CopyPlus,
+  Lock,
+  Unlock,
+  Eye,
+  EyeOff,
+  CornerLeftUp,
+} from 'lucide-react';
 import { useEditorContext } from '../../../core/context/EditorContext';
-import { componentRegistry } from '../../../core/registry/ComponentRegistry';
-import { findSectionById } from '../../../core/utils/layoutUtils';
-import { Copy, Scissors, ClipboardPaste, Trash2 } from 'lucide-react';
+import { findParent } from '../../../core/utils/layoutUtils';
+import { useUIStore } from '../../../store/uiStore';
 
 export interface ContextMenuState {
   sectionId: string;
@@ -10,173 +22,148 @@ export interface ContextMenuState {
   y: number;
 }
 
-interface BlockContextMenuProps {
+export function BlockContextMenu({
+  state,
+  onClose,
+}: {
   state: ContextMenuState | null;
   onClose: () => void;
-  onRemove: (id: string) => void;
-  onPaste: (id: string, section: any) => void;
-}
-
-const MenuItem: React.FC<{
-  label: string;
-  icon?: React.ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-}> = ({ label, icon, onClick, disabled }) => {
-  return (
+}) {
+  const {
+    sections,
+    onSectionSelect,
+    runBlockAction,
+    hasClipboard,
+    lockedIds,
+    hiddenIds,
+    isLocked,
+    isHidden,
+    toggleLock,
+    toggleHidden,
+    selectedSectionIds,
+    containsLock,
+  } = useEditorContext();
+  const vi = useUIStore((s) => s.language === 'vi');
+  const menu = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = menu.current;
+    if (!state || !el) return;
+    const place = () => {
+      el.style.left = Math.max(6, Math.min(state.x, window.innerWidth - el.offsetWidth - 6)) + 'px';
+      el.style.top = Math.max(6, Math.min(state.y, window.innerHeight - el.offsetHeight - 6)) + 'px';
+    };
+    place();
+    el.focus({ preventScroll: true });
+    const outside = (e: Event) => {
+      if (!el.contains(e.target as Node)) onClose();
+    };
+    window.addEventListener('pointerdown', outside, true);
+    window.addEventListener('scroll', outside, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('scroll', outside, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [state, onClose]);
+  if (!state) return null;
+  const id = state.sectionId;
+  const parent = findParent(sections, id)?.parent;
+  const blocked = selectedSectionIds.some(containsLock) || containsLock(id);
+  const actions = [
+    { icon: Copy, label: vi ? 'Sao chép' : 'Copy', keys: 'Ctrl C', run: () => runBlockAction('copy', id) },
+    {
+      icon: Scissors,
+      label: vi ? 'Cắt' : 'Cut',
+      keys: 'Ctrl X',
+      run: () => runBlockAction('cut', id),
+      disabled: blocked,
+    },
+    {
+      icon: ClipboardPaste,
+      label: vi ? 'Dán' : 'Paste',
+      keys: 'Ctrl V',
+      run: () => runBlockAction('paste', id),
+      disabled: blocked || !hasClipboard,
+    },
+    {
+      icon: CopyPlus,
+      label: vi ? 'Nhân đôi' : 'Duplicate',
+      keys: 'Ctrl D',
+      run: () => runBlockAction('duplicate', id),
+      disabled: blocked,
+    },
+    {
+      icon: CornerLeftUp,
+      label: vi ? 'Chọn lớp cha' : 'Select parent',
+      run: () => parent && onSectionSelect(parent.id),
+      disabled: !parent,
+    },
+    {
+      icon: lockedIds.has(id) ? Unlock : Lock,
+      label: lockedIds.has(id) ? (vi ? 'Mở khóa' : 'Unlock') : vi ? 'Khóa lớp' : 'Lock layer',
+      run: () => toggleLock(id),
+      disabled: !!parent && isLocked(parent.id),
+    },
+    {
+      icon: hiddenIds.has(id) ? Eye : EyeOff,
+      label: hiddenIds.has(id)
+        ? vi
+          ? 'Hiện trên canvas'
+          : 'Show on canvas'
+        : vi
+          ? 'Ẩn trên canvas'
+          : 'Hide on canvas',
+      run: () => toggleHidden(id),
+      disabled: !!parent && isHidden(parent.id),
+    },
+    {
+      icon: Trash2,
+      label: vi ? 'Xóa' : 'Delete',
+      keys: 'Del',
+      run: () => runBlockAction('delete', id),
+      disabled: blocked,
+    },
+  ];
+  return createPortal(
     <div
-      className={`px-3 py-1.5 mx-1.5 rounded-sm text-xs font-medium flex items-center gap-2 transition-colors ${disabled ? 'opacity-40 cursor-not-allowed text-[var(--color-text-muted)]' : 'hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer'}`}
-      onClick={() => {
-        if (!disabled && onClick) onClick();
+      data-editor-chrome
+      className="editor-menu"
+      role="menu"
+      ref={menu}
+      tabIndex={-1}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' || e.key === 'Tab') {
+          e.preventDefault();
+          onClose();
+          return;
+        }
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'));
+        const index = items.findIndex((item) => item === document.activeElement);
+        items[
+          (index + (e.key === 'ArrowDown' ? 1 : index === -1 ? 0 : -1) + items.length) % items.length
+        ]?.focus();
       }}
     >
-      <span className={disabled ? '' : 'text-[var(--color-text)]'}>{icon}</span>
-      <span>{label}</span>
-    </div>
+      {actions.map(({ label, icon: Icon, keys, run, disabled }) => (
+        <button
+          key={label}
+          role="menuitem"
+          disabled={disabled}
+          onClick={() => {
+            onClose();
+            run();
+          }}
+        >
+          <Icon size={14} />
+          {label}
+          {keys && <kbd>{keys}</kbd>}
+        </button>
+      ))}
+    </div>,
+    document.body,
   );
-};
-
-export const BlockContextMenu: React.FC<BlockContextMenuProps> = ({ state, onClose, onRemove, onPaste }) => {
-  const { sections, isEditorMode, previewMode, selectedSectionIds, onRemoveSections } = useEditorContext();
-  const menuRef = useRef<HTMLDivElement>(null);
-  
-  // check clipboard
-  const [hasClipboard, setHasClipboard] = useState(false);
-
-  useEffect(() => {
-    if (state) {
-      const data = localStorage.getItem('cms-editor-clipboard');
-      setHasClipboard(!!data);
-    }
-  }, [state]);
-
-  // Handle clicking outside to close
-  useEffect(() => {
-    if (!state) return;
-    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    // Delay adding the listener so the event that opened the menu doesn't immediately close it
-    const timerId = setTimeout(() => {
-      window.addEventListener('mousedown', handleClickOutside);
-      window.addEventListener('touchstart', handleClickOutside);
-    }, 10);
-    return () => {
-      clearTimeout(timerId);
-      window.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('touchstart', handleClickOutside);
-    };
-  }, [state, onClose]);
-
-  // Handle Escape key to close
-  useEffect(() => {
-    if (!state) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [state, onClose]);
-
-  if (!state || !isEditorMode || previewMode) return null;
-
-  const section = findSectionById(sections, state.sectionId);
-  if (!section) return null;
-
-  const entry = componentRegistry.getEntry(section.type);
-  if (!entry) return null;
-
-  const isMultiSelect = selectedSectionIds.length > 1 && selectedSectionIds.includes(state.sectionId);
-  const targetIds = isMultiSelect ? selectedSectionIds : [state.sectionId];
-
-  const handleCopy = () => {
-    if (isMultiSelect) {
-      const targetSections = targetIds.map(id => findSectionById(sections, id)).filter(Boolean);
-      localStorage.setItem('cms-editor-clipboard', JSON.stringify(targetSections));
-    } else {
-      localStorage.setItem('cms-editor-clipboard', JSON.stringify(section));
-    }
-    onClose();
-  };
-
-  const handleCut = () => {
-    if (isMultiSelect) {
-      const targetSections = targetIds.map(id => findSectionById(sections, id)).filter(Boolean);
-      localStorage.setItem('cms-editor-clipboard', JSON.stringify(targetSections));
-      onRemoveSections(targetIds);
-    } else {
-      localStorage.setItem('cms-editor-clipboard', JSON.stringify(section));
-      onRemove(state.sectionId);
-    }
-    onClose();
-  };
-
-  const handleDelete = () => {
-    if (isMultiSelect) {
-      onRemoveSections(targetIds);
-    } else {
-      onRemove(state.sectionId);
-    }
-    onClose();
-  };
-
-  const handlePaste = () => {
-    const data = localStorage.getItem('cms-editor-clipboard');
-    if (data) {
-      try {
-        const parsed = JSON.parse(data);
-        if (Array.isArray(parsed)) {
-          // Reverse so sequential inserting after targetId maintains the original order
-          [...parsed].reverse().forEach(p => onPaste(state.sectionId, p));
-        } else {
-          onPaste(state.sectionId, parsed);
-        }
-      } catch (e) {
-        console.error('Failed to parse clipboard data', e);
-      }
-    }
-    onClose();
-  };
-
-  // Ensure the menu stays within the viewport
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
-  const MENU_WIDTH = 200;
-  
-  let { x, y } = state;
-
-  if (x + MENU_WIDTH > viewportWidth) {
-    x = viewportWidth - MENU_WIDTH - 10;
-  }
-  if (y + 150 > viewportHeight) {
-    y = Math.max(10, viewportHeight - 160); 
-  }
-
-  return (
-    <div
-      ref={menuRef}
-      className="fixed z-[9999] flex flex-col rounded-sm shadow-[0_10px_40px_rgba(0,0,0,0.8)] border border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-xl text-[var(--color-text)] py-1.5"
-      style={{ left: x, top: y, width: MENU_WIDTH }}
-      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
-    >
-      <div className="flex items-center gap-2 px-3 pb-2 pt-1 border-b border-[var(--color-border)] select-none shrink-0 mb-1">
-        <span className="text-[var(--color-text)] font-semibold flex items-center" style={{ lineHeight: 1 }}>
-          {isMultiSelect ? '📦' : (entry.icon ?? '⚙️')}
-        </span>
-        <span className="text-xs font-semibold text-[var(--color-text)] truncate flex-1">
-          {isMultiSelect ? `Đã chọn ${targetIds.length} mục` : (entry.displayName ?? section.type)}
-        </span>
-      </div>
-
-      <MenuItem label="Sao chép" icon={<Copy size={14} />} onClick={handleCopy} />
-      <MenuItem label="Cắt" icon={<Scissors size={14} />} onClick={handleCut} />
-      <MenuItem label="Dán" icon={<ClipboardPaste size={14} />} onClick={handlePaste} disabled={!hasClipboard} />
-      <div className="h-px bg-white/10 mx-2 my-1" />
-      <MenuItem label="Xoá" icon={<Trash2 size={14} className="text-red-400" />} onClick={handleDelete} />
-    </div>
-  );
-};
+}
