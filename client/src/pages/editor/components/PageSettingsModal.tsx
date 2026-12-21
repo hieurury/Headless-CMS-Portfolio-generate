@@ -3,7 +3,8 @@ import { X, Check, Loader2, RotateCcw, ChevronDown, Plus, Trash2 } from 'lucide-
 import clsx from 'clsx';
 import { t } from '../../../i18n';
 import { useUIStore } from '../../../store/uiStore';
-import { usePageStore } from '../../../features/pages/pageStore';
+import type { Page } from '../../../core/types/layout.types';
+import type { PageSettingsPatch } from '../../../features/editor/useEditorSave';
 import type {
   PageLayoutSettings,
   PortfolioColors,
@@ -50,9 +51,9 @@ interface PageSettingsState {
 }
 
 interface PageSettingsModalProps {
-  portfolioId: string;
-  pageId: string;
-  isOpen: boolean;
+  page: Page;
+  isSaving: boolean;
+  onSave: (changes: PageSettingsPatch) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -200,44 +201,40 @@ const FontSelector: React.FC<{
 // ─── Main Modal ──────────────────────────────────────────────────────────────
 
 export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
-  portfolioId,
-  pageId,
-  isOpen,
+  page,
+  isSaving,
+  onSave,
   onClose,
 }) => {
   const { language } = useUIStore();
   const tr = t(language).editor.pageSettings;
-  const { current: page, update: updatePage } = usePageStore();
+  const draft = t(language).editor.draft;
+  const [title, setTitle] = useState(page.title);
+  const [slug, setSlug] = useState(page.slug);
 
   const [activeMenu, setActiveMenu] = useState<SettingsMenu>('general');
   const [colorModeTab, setColorModeTab] = useState<ColorModeTab>('light');
-  const [showCustomLayout, setShowCustomLayout] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [savedFeedback, setSavedFeedback] = useState(false);
+  const [showCustomLayout, setShowCustomLayout] = useState(page.meta?.pageLayout?.type === 'custom');
+  useEffect(ensureFontsLoaded, []);
 
-  // ── Preload all Google Fonts when modal opens for the first time ──
-  useEffect(() => {
-    if (isOpen) ensureFontsLoaded();
-  }, [isOpen]);
-
-  // ── Local settings state ──
-  const [settings, setSettings] = useState<PageSettingsState>(() => ({
-    pageLayout: page?.meta?.pageLayout ?? DEFAULT_PORTFOLIO_SETTINGS.pageLayout,
-    colors:     page?.meta?.colors     ?? DEFAULT_PORTFOLIO_SETTINGS.colors,
-    fonts:      { main: page?.meta?.fonts?.main ?? DEFAULT_PORTFOLIO_SETTINGS.fonts.main },
-  }));
-
-  // Sync from page when it loads / changes
-  useEffect(() => {
-    if (page?.meta) {
-      setSettings({
-        pageLayout: page.meta.pageLayout ?? DEFAULT_PORTFOLIO_SETTINGS.pageLayout,
-        colors:     page.meta.colors     ?? DEFAULT_PORTFOLIO_SETTINGS.colors,
-        fonts:      { main: page.meta.fonts?.main ?? DEFAULT_PORTFOLIO_SETTINGS.fonts.main },
-      });
-      setShowCustomLayout(page.meta.pageLayout?.type === 'custom');
-    }
-  }, [page]);
+  // Controls can open on a legacy page with just one color or an incomplete padding object.
+  // Only write groups explicitly changed in this dialog.
+  const [initial] = useState<PageSettingsState>(() => {
+    const defaults = DEFAULT_PORTFOLIO_SETTINGS;
+    const {pageLayout, colors, fonts} = page.meta ?? {};
+    return {
+      pageLayout: {
+        type: pageLayout?.type ?? defaults.pageLayout.type,
+        padding: {...defaults.pageLayout.padding, ...pageLayout?.padding},
+      },
+      colors: {
+        light: {...defaults.colors.light, ...colors?.light},
+        dark: {...defaults.colors.dark, ...colors?.dark},
+      },
+      fonts: { main: fonts?.main ?? defaults.fonts.main },
+    };
+  });
+  const [settings, setSettings] = useState(initial);
 
   // ── Helpers ──
   const updateLayout = useCallback((patch: Partial<PageLayoutSettings>) => {
@@ -292,52 +289,42 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
     }));
   }, []);
 
-  const hasChanges = useMemo(() => {
-    const current = {
-      pageLayout: page?.meta?.pageLayout ?? DEFAULT_PORTFOLIO_SETTINGS.pageLayout,
-      colors:     page?.meta?.colors     ?? DEFAULT_PORTFOLIO_SETTINGS.colors,
-      fonts:      page?.meta?.fonts      ?? DEFAULT_PORTFOLIO_SETTINGS.fonts,
-    };
-    return JSON.stringify(current) !== JSON.stringify(settings);
-  }, [page?.meta, settings]);
+  const changes = useMemo(() => {
+    const next: PageSettingsPatch = {};
+    if (title.trim() !== page.title) next.title = title.trim();
+    if (slug.trim() !== page.slug) next.slug = slug.trim();
+    const meta: Partial<PageSettingsState> = {};
+    if (JSON.stringify(initial.pageLayout) !== JSON.stringify(settings.pageLayout)) meta.pageLayout = settings.pageLayout;
+    if (JSON.stringify(initial.colors) !== JSON.stringify(settings.colors)) meta.colors = settings.colors;
+    if (initial.fonts.main !== settings.fonts.main) meta.fonts = settings.fonts;
+    if (Object.keys(meta).length) next.meta = meta;
+    return next;
+  }, [initial, page, settings, title, slug]);
 
-  const handleSave = useCallback(async () => {
-    if (!portfolioId || !pageId) return;
-    setIsSaving(true);
-    try {
-      // Save design settings into page.meta (per-page configuration)
-      await updatePage(portfolioId, pageId, {
-        meta: {
-          ...page?.meta,
-          pageLayout: settings.pageLayout,
-          colors:     settings.colors,
-          fonts:      settings.fonts,
-        },
-      } as any);
-      setSavedFeedback(true);
-      setTimeout(() => setSavedFeedback(false), 2000);
-    } catch (err) {
-      console.error('Failed to save page settings:', err);
-    } finally {
-      setIsSaving(false);
-    }
-  }, [portfolioId, pageId, page?.meta, settings, updatePage]);
+  const hasChanges = Object.keys(changes).length > 0;
+  const valid = !!title.trim() && !!slug.trim();
+  const handleSave = async () => {
+    if (!valid || isSaving || !hasChanges) return;
+    if (await onSave(changes)) onClose();
+  };
 
-  // Close on Escape
   useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSaving) onClose();
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        void handleSave();
+      }
+    };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  });
 
   const currentColorScheme = settings.colors[colorModeTab];
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+      inert={isSaving} className="fixed inset-0 z-[200] flex items-center justify-center p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       {/* Backdrop */}
@@ -406,6 +393,19 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
             {/* ══ GENERAL TAB ════════════════════════════════ */}
             {activeMenu === 'general' && (
               <div className="space-y-6">
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="text-xs text-[var(--color-text-muted)]">
+                    {draft.title}
+                    <input required maxLength={150} type="text" value={title} onChange={event=>setTitle(event.target.value)}
+                      className="mt-1.5 w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-sm text-[var(--color-text)]"/>
+                  </label>
+                  <label className="text-xs text-[var(--color-text-muted)]">
+                    {draft.slug}
+                    <input required maxLength={200} type="text" value={slug} onChange={event=>setSlug(event.target.value)}
+                      className="mt-1.5 w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-sm text-[var(--color-text)]"/>
+                  </label>
+                  <small className="col-span-2 text-xs text-[var(--color-text-muted)]">{valid ? draft.slugHelp : draft.required}</small>
+                </div>
                 {/* Normal / Fluid cards */}
                 <div className="flex gap-3">
                   <LayoutPreview
@@ -635,24 +635,22 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
           <div className="shrink-0 flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-2)]">
             <button onClick={onClose}
               className="px-4 py-2 rounded-sm text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-3)] transition-colors">
-              Cancel
+              {draft.cancel}
             </button>
             <button
               onClick={handleSave}
-              disabled={isSaving || !hasChanges}
+              disabled={isSaving || !hasChanges || !valid}
               className={clsx(
                 'flex items-center gap-2 px-5 py-2 rounded-sm text-sm font-semibold transition-all',
-                savedFeedback
-                  ? 'bg-emerald-500/20 text-emerald-400'
-                  : isSaving
+                isSaving
                     ? 'bg-[var(--color-surface-3)] text-[var(--color-text-muted)] cursor-wait'
-                    : !hasChanges
+                    : !hasChanges || !valid
                       ? 'bg-[var(--color-surface-3)] text-[var(--color-text-muted)] opacity-50 cursor-not-allowed'
                       : 'bg-[var(--color-text)]/10 text-[var(--color-text)] hover:bg-[var(--color-text)]/15',
               )}
             >
-              {isSaving ? <Loader2 size={14} className="animate-spin" /> : savedFeedback ? <Check size={14} /> : null}
-              {isSaving ? tr.saving : savedFeedback ? tr.saved : tr.save}
+              {isSaving ? <Loader2 size={14} className="animate-spin" /> : null}
+              {isSaving ? tr.saving : draft.save}
             </button>
           </div>
         </div>

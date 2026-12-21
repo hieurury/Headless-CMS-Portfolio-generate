@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Page, PageLayout } from '../../core/types/layout.types';
-import { pageService } from './page.service';
+import { pageService, type PagePatch } from './page.service';
 
 interface PageState {
   pages: Page[];
@@ -14,12 +14,19 @@ interface PageState {
     portfolioId: string,
     data: { title: string; slug: string; order?: number; layout?: PageLayout; meta?: { icon?: string } },
   ) => Promise<Page>;
-  update: (portfolioId: string, pageId: string, data: Partial<Page>) => Promise<void>;
+  update: (portfolioId: string, pageId: string, data: PagePatch) => Promise<Page>;
+  publish: (portfolioId: string, pageId: string) => Promise<Page>;
+  discardDraft: (portfolioId: string, pageId: string) => Promise<Page>;
   remove: (portfolioId: string, pageId: string) => Promise<void>;
   clearCurrent: () => void;
   clearPages: () => void;
   reset: () => void;
 }
+
+const replacePage = (updated: Page) => (state: PageState) => ({
+  pages: state.pages.map((page) => (page._id === updated._id ? updated : page)),
+  current: state.current?._id === updated._id ? updated : state.current,
+});
 
 export const usePageStore = create<PageState>((set) => ({
   pages: [],
@@ -65,10 +72,20 @@ export const usePageStore = create<PageState>((set) => ({
 
   update: async (portfolioId, pageId, data) => {
     const updated = await pageService.update(portfolioId, pageId, data);
-    set((state) => ({
-      pages: state.pages.map((p) => (p._id === pageId ? updated : p)),
-      current: state.current?._id === pageId ? updated : state.current,
-    }));
+    set(replacePage(updated));
+    return updated;
+  },
+
+  publish: async (portfolioId, pageId) => {
+    const published = await pageService.publish(portfolioId, pageId);
+    set(replacePage(published));
+    return published;
+  },
+
+  discardDraft: async (portfolioId, pageId) => {
+    const restored = await pageService.discardDraft(portfolioId, pageId);
+    set(replacePage(restored));
+    return restored;
   },
 
   remove: async (portfolioId, pageId) => {

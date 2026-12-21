@@ -1,6 +1,6 @@
 # Phát triển sau refactor
 
-Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md) đã hoàn thành. Đã xử lý TD-04, TD-13, TD-07 và TD-08. [M4](M4_BLOCKS_EDITOR.md) đã hoàn thành. Hoãn M5, tiếp theo là M6 và M7.
+Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md) đã hoàn thành. Đã xử lý TD-04, TD-13, TD-07 và TD-08. [M4](M4_BLOCKS_EDITOR.md) đã hoàn thành. [M5 rút gọn](M5_PAGE_DRAFTS.md) đã hoàn thành, tiếp theo là M6 và M7.
 
 ## Đợt đầu · Quyền truy cập và M1
 
@@ -22,7 +22,7 @@ Xem nhật ký [TD-01](../task/task-15.md), [TD-14](../task/task-16.md) và [M1]
 | [M2 · Schema và form](M2_SCHEMA_FORMS.md) · Đã xong | Định nghĩa FieldDefinition đệ quy, kiểm tra server theo đường dẫn, rồi sinh form. Hỗ trợ schema phẳng khi mở bản ghi cũ. | Nhập object có mảng object, báo đúng phần tử lỗi, lưu được 0 và false. |
 | [M3 · Project và nguồn dữ liệu](M3_PROJECT_SOURCES.md) · Đã xong | Mở rộng màn Collections đã có để quản lý kết nối Project. Ánh xạ Project và Page. Thêm ProjectDataSource cùng quyền, bộ lọc và field được đọc. Dùng chung phạm vi truy vấn cho hub, detail, Explore, sitemap và metadata. | Hai site cùng dùng một Collection với tập Entry khác nhau. Gỡ nguồn khỏi một site vẫn giữ dữ liệu và site kia. Project mới mặc định không có nguồn. Đóng TD-02 và TD-03 theo kết quả. |
 | [M4 · Block và editor](M4_BLOCKS_EDITOR.md) · Đã xong | Đối chiếu 8 loại seed, 12 loại AI và 13 loại editor. Chốt khả năng của từng loại, đọc layout cũ, tách runtime khỏi thao tác editor và lịch sử. | Giữ ID và cây con khi mở, sửa, undo, redo, lưu và mở lại. Preview khớp trang công khai. |
-| M5 · Phiên bản · Hoãn | Tách draft, revision và release. Xác định nội dung được chốt theo phiên bản và truy vấn trực tiếp. Kiểm tra lại quyền khi rollback. | Đổi nháp không tác động site đang chạy. Quay lại bản trước không khôi phục quyền đã thu hồi. |
+| [M5 · Nháp và xuất bản](M5_PAGE_DRAFTS.md) · Đã xong | Một nháp cho mỗi Page, gồm cả slug, SEO, AIO và giao diện. | Lưu và hủy nháp giữ nguyên trang công khai. Xuất bản cập nhật toàn bộ nội dung cùng lúc. |
 | M6 · Nội dung động | Tạo query và binding trên nguồn đã cấp quyền. Hỗ trợ danh sách lặp, trang chi tiết và chuyển một card tĩnh thành mẫu. | Một mẫu hiển thị nhiều Entry. Cả luồng thiết kế trước và nhập liệu trước đều giữ nội dung khi đổi nguồn. |
 | M7 · Hành vi | Thêm biến, event, điều kiện, hành động UI rồi hành động dữ liệu. Xác thực quyền ghi, giới hạn số bước và thêm trình xem trạng thái. | Chạy được quiz, xem thay đổi của biến, phát hiện tham chiếu hỏng và dừng vòng lặp. |
 
@@ -30,12 +30,11 @@ Xem nhật ký [TD-01](../task/task-15.md), [TD-14](../task/task-16.md) và [M1]
 
 ## Phạm vi M5
 
-Hoãn draft, revision và release độc lập. Không thêm kho lưu lịch sử Undo/Redo. M6 và M7 không yêu cầu khôi phục phiên bản.
+[M5 rút gọn](M5_PAGE_DRAFTS.md) đã thêm nháp và xuất bản theo Page. Chưa lưu lịch sử Undo/Redo, revision nội dung hay release riêng. M6 và M7 không yêu cầu khôi phục phiên bản.
 
-- [Page](../src/pages/schemas/page.schema.ts) có một layout. [PublishedPages](../src/pages/published-pages.ts) đọc layout hiện tại của trang đã công khai. Bấm Lưu trên trang đó sẽ cập nhật nội dung khách đọc ở lần tải tiếp theo.
 - M6 có thể lưu cấu hình Query và Binding trong layout, tra Entry theo nguồn được Project cấp quyền qua [PublishedEntries](../src/content/published-entries.ts). Cần kiểm tra lại quyền mỗi lần đọc. Không lưu bản sao dữ liệu đã cấp quyền vào cấu hình block.
 - M7 có thể gắn sự kiện và hành động vào cây block hiện tại. Quyền ghi vẫn cần được kiểm tra trên server. Số revision dùng để chống ghi đè cấu hình nguồn của M3 vẫn giữ nguyên.
-- Xem lại M5 khi cần lưu nháp mà vẫn giữ nguyên site đã công khai, duyệt trước khi phát hành hoặc khôi phục bản cũ.
+- Xem lại M5 khi cần duyệt trước khi phát hành hoặc khôi phục bản cũ.
 
 ## Điều kiện chuyển dữ liệu và phát hành
 

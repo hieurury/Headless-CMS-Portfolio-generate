@@ -223,6 +223,11 @@ export function projectSourceTests(
       .expect(200);
     const legacy = api + '/portfolios/' + portfolio + '/pages/' + id;
     expect((await get(legacy).expect(200)).body).toMatchObject({
+      title: 'News',
+      draft: { title: 'Updated' },
+    });
+    await post(path + '/' + id + '/publish', {}).expect(200);
+    expect((await get(legacy).expect(200)).body).toMatchObject({
       _id: id,
       title: 'Updated',
       portfolio: String(portfolio),

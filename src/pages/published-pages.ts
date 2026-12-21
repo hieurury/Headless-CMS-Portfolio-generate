@@ -32,8 +32,11 @@ export class PublishedPages {
   readLayout(portfolio: Types.ObjectId, pageId: Types.ObjectId) {
     return this.model
       .findOne({ _id: pageId, portfolio, isPublished: true })
-      .select('_id title slug layout')
-      .lean<Pick<PageDocument, '_id' | 'title' | 'slug' | 'layout'> | null>()
+      .select('_id title slug layout meta')
+      .lean<Pick<
+        PageDocument,
+        '_id' | 'title' | 'slug' | 'layout' | 'meta'
+      > | null>()
       .exec();
   }
   listForSitemap(portfolio: Types.ObjectId) {

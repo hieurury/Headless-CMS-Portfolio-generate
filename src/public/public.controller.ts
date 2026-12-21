@@ -47,11 +47,13 @@ export class PublicController {
    */
   @Get('sitemap.xml')
   @Header('Content-Type', 'application/xml')
-  @Header('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400')
+  @Header('Cache-Control', 'no-cache')
   async getSitemap() {
     const data = await this.sitemap.getSitemapData();
     const frontendUrl = publicFrontendUrl();
 
+    const xmlUrl = (url: string) =>
+      url.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const staticUrls = [
       {
         loc: `${frontendUrl}/`,
@@ -69,7 +71,7 @@ export class PublicController {
       .map(
         (item) => `
   <url>
-    <loc>${item.loc}</loc>
+    <loc>${xmlUrl(item.loc)}</loc>
     <changefreq>${item.changefreq}</changefreq>
     <priority>${item.priority}</priority>
   </url>`,
@@ -80,7 +82,7 @@ export class PublicController {
       .map(
         (item) => `
   <url>
-    <loc>${frontendUrl}${item.urlPath}</loc>${item.lastmod ? `\n    <lastmod>${item.lastmod.toISOString()}</lastmod>` : ''}
+    <loc>${xmlUrl(frontendUrl + item.urlPath)}</loc>${item.lastmod ? `\n    <lastmod>${item.lastmod.toISOString()}</lastmod>` : ''}
     <changefreq>${item.isPage ? 'weekly' : 'daily'}</changefreq>
     <priority>${item.isPage ? '0.7' : '0.8'}</priority>
   </url>`,

@@ -15,7 +15,13 @@ export default async function handler(req, res) {
       return res.status(response.status).end();
     }
 
-    const meta = await response.json();
+    const data = await response.json();
+    const escapeHtml = (text) =>
+      String(text).replace(
+        /[&<>"']/g,
+        (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
+      );
+    const meta = Object.fromEntries(Object.entries(data).map(([key, value]) => [key, escapeHtml(value)]));
 
     // Validate the meta response
     if (!meta || !meta.title) {
@@ -45,12 +51,11 @@ export default async function handler(req, res) {
   <meta http-equiv="refresh" content="0;url=${meta.url}" />
 </head>
 <body>
-  <script>window.location.replace("${meta.url}");</script>
+  <a href="${meta.url}">${meta.title}</a>
 </body>
 </html>`;
 
-    // Set caching headers — cache for 1 hour, stale for 1 day
-    res.setHeader('Cache-Control', 's-maxage=3600');
+    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.status(200).send(html);
   } catch {

@@ -1,7 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
+import type {
+  AioMeta,
+  SeoMeta,
+} from '../../portfolios/schemas/portfolio.schema';
 
-export type PageDocument = Page & Document;
+export type PageDocument = Page & Document & { __v?: number };
 
 /**
  * A section within a layout.
@@ -78,6 +82,12 @@ export class PageLayoutSettings {
 }
 
 export class PageMeta {
+  @Prop({ type: Object })
+  seo?: SeoMeta;
+
+  @Prop({ type: Object })
+  aio?: AioMeta;
+
   @Prop()
   icon?: string;
 
@@ -109,7 +119,12 @@ export class PageMeta {
   fonts?: PageFonts;
 }
 
-@Schema({ timestamps: true })
+export type PageSnapshot = Pick<
+  Page,
+  'title' | 'slug' | 'order' | 'layout' | 'meta'
+>;
+
+@Schema({ timestamps: true, minimize: false })
 export class Page {
   @Prop({ type: Types.ObjectId, ref: 'Portfolio', required: true, index: true })
   portfolio: Types.ObjectId;
@@ -129,8 +144,13 @@ export class Page {
   @Prop({ default: false })
   isPublished: boolean;
 
-  @Prop({ type: PageMeta, default: () => ({}) })
+  // Keep nested settings intact, including keys from layouts saved by older editors.
+  @Prop({ type: Object, default: () => ({}) })
   meta?: PageMeta;
+
+  /** Latest owner-only snapshot. Public reads select only the live fields. */
+  @Prop({ type: Object })
+  draft?: PageSnapshot;
 
   /**
    * The JSON layout — the core runtime-renderable structure.

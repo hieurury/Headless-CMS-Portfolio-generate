@@ -21,9 +21,9 @@
 
 ## Sửa, xem trước và lưu
 
-[EditorCanvas](../client/src/core/renderer/EditorCanvas.tsx) xử lý thao tác kéo thả. [Các lệnh chỉnh sửa](../client/src/features/editor/commands.ts) kiểm tra vị trí trước khi di chuyển, chặn thả vào chính cây con và chặn giảm số ô nếu làm mất nội dung. [PageRenderer](../client/src/core/renderer/PageRenderer.tsx) dựng cả preview và trang công khai. Hai nơi dùng cùng cách tính vị trí và khoảng cách, nhưng preview đọc trạng thái đang sửa còn trang công khai đọc layout đã lưu.
+[EditorCanvas](../client/src/core/renderer/EditorCanvas.tsx) xử lý thao tác kéo thả. [Các lệnh chỉnh sửa](../client/src/features/editor/commands.ts) kiểm tra vị trí trước khi di chuyển, chặn thả vào chính cây con và chặn giảm số ô nếu làm mất nội dung. [PageRenderer](../client/src/core/renderer/PageRenderer.tsx) dựng cả preview và trang công khai. Hai nơi dùng cùng cách tính vị trí và khoảng cách, nhưng preview đọc trạng thái đang sửa còn trang công khai đọc layout đã xuất bản.
 
-[Lịch sử](../client/src/features/editor/history.ts) gồm các bước đã qua, hiện tại, các bước có thể làm lại và mốc đã lưu. Các lần gõ liên tiếp vào cùng trường của cùng block cách nhau dưới một giây được gộp. Sửa sau undo sẽ xóa nhánh redo. Nếu tiếp tục gõ khi đang lưu, phản hồi từ server chỉ cập nhật mốc đã gửi. Tải lại trang bắt đầu lịch sử mới. Lịch sử chỉ tồn tại trong phiên. M5 được hoãn theo [quyết định phạm vi](DEVELOPMENT_PLAN.md#pham-vi-m5).
+[Lịch sử](../client/src/features/editor/history.ts) gồm các bước đã qua, hiện tại, các bước có thể làm lại và mốc đã lưu. Các lần gõ liên tiếp vào cùng trường của cùng block cách nhau dưới một giây được gộp. Sửa sau undo sẽ xóa nhánh redo. Nếu tiếp tục gõ khi đang lưu, phản hồi từ server chỉ cập nhật mốc đã gửi. Tải lại trang bắt đầu lịch sử mới. Lịch sử chỉ tồn tại trong phiên. [M5](M5_PAGE_DRAFTS.md) lưu một nháp riêng cho mỗi trang.
 
 ## Trách nhiệm trong editor
 
@@ -34,8 +34,8 @@
 ## Tự thử trên Chrome
 
 1. Mở [phiên thử riêng](TEST_M2_M3.md#mở-một-phiên-riêng) bằng `npm.cmd run test:manual` và đăng nhập với `an@example.test`, dùng `TEST_PASSWORD` mà terminal vừa in. Phiên này dùng một database MongoDB riêng.
-2. Mở [editor trang Home](http://127.0.0.1:5187/an-demo/dashboard/portfolios/00000000000000000000000b/pages/000000000000000000000015/edit). Đổi tiêu đề “Dự án” thành “Dự án M4”. Undo phải trả về tiêu đề cũ và tắt nút lưu. Redo rồi lưu.
-3. Chọn **Thêm → Block → Bảng dữ liệu**. Trong Layers, kéo bảng lên trước Container. Undo và redo để kiểm tra thứ tự rồi lưu.
+2. Mở [editor trang Home](http://127.0.0.1:5187/an-demo/dashboard/portfolios/00000000000000000000000b/pages/000000000000000000000015/edit). Đổi tiêu đề “Dự án” thành “Dự án M4”. Undo phải trả về tiêu đề cũ và tắt nút lưu. Redo, lưu nháp rồi xuất bản.
+3. Chọn **Thêm → Block → Bảng dữ liệu**. Trong Layers, kéo bảng lên trước Container. Undo và redo để kiểm tra thứ tự rồi lưu nháp và xuất bản.
 4. So sánh preview với [trang công khai](http://127.0.0.1:5187/an-demo/portfolio/home). Bảng nằm trước tiêu đề, nội dung từng ô giống nhau, khách không thấy điều khiển sửa bảng. Tải lại editor để kiểm tra dữ liệu đã lưu.
 5. Chọn **Thêm → Bố cục → Chia hàng**. Gộp hai ô trống rồi tách lại thành hai ô. Kết thúc bằng **q** và **Enter** ở terminal, đợi xác nhận xóa database tạm.
 

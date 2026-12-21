@@ -193,6 +193,8 @@ export interface Portfolio {
 }
 
 export interface PageMeta {
+  seo?: SeoMeta;
+  aio?: AioMeta;
   icon?: string;
   /** Page layout / margin settings */
   pageLayout?: PageLayoutSettings;
@@ -202,15 +204,19 @@ export interface PageMeta {
   fonts?: PortfolioFonts;
 }
 
-export interface Page {
-  _id: string;
-  portfolio: string;
+export interface PageSnapshot {
   title: string;
   slug: string;
   order: number;
-  isPublished: boolean;
   meta?: PageMeta;
   layout: PageLayout;
+}
+
+export interface Page extends PageSnapshot {
+  _id: string;
+  portfolio: string;
+  isPublished: boolean;
+  draft?: PageSnapshot;
   createdAt: string;
   updatedAt: string;
 }

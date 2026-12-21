@@ -162,7 +162,7 @@ export class PublicService {
       portfolio._id,
       page._id,
     );
-    if (!fullPage)
+    if (!fullPage || normalizeSlug(fullPage.slug) !== normalizedPageSlug)
       throw new NotFoundException(
         `Page "${pageSlug}" not found or is not published`,
       );
@@ -181,6 +181,7 @@ export class PublicService {
         title: fullPage.title,
         slug: fullPage.slug,
         layout: fullPage.layout,
+        meta: fullPage.meta,
       },
       allPages: allPages.map((p) => ({
         title: p.title,

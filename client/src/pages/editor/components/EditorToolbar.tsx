@@ -1,3 +1,4 @@
+import type { DraftOperation } from '../../../features/editor/useEditorSave';
 import { useNavigate } from 'react-router-dom';
 import {
   Save,
@@ -32,7 +33,11 @@ interface ToolbarProps {
   onSettings: () => void;
   onSave: () => void;
   isDirty: boolean;
-  isSaving: boolean;
+  operation: DraftOperation | null;
+  isPublished: boolean;
+  hasDraft: boolean;
+  onPublish: () => void;
+  onDiscard: () => void;
   savedFeedback: boolean;
 }
 
@@ -50,16 +55,24 @@ export function EditorToolbar({
   onSettings,
   onSave,
   isDirty,
-  isSaving,
+  operation,
+  isPublished,
+  hasDraft,
+  onPublish,
+  onDiscard,
   savedFeedback,
 }: ToolbarProps) {
   const navigate = useNavigate();
   const username = useAuthStore((state) => state.user?.username);
   const { language, toggleLanguage } = useUIStore();
   const tr = t(language).editor;
+  const draft = tr.draft;
+  const busy = operation !== null;
+  const isSaving = operation === 'save';
+  const canPublish = !busy && !isDirty && (!isPublished || hasDraft);
   return (
     <header
-      className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-md flex items-center px-3 gap-2 z-40"
+      className="shrink-0 overflow-x-auto whitespace-nowrap border-b border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-md flex items-center px-3 gap-2 z-40"
       style={{ height: HEADER_H }}
     >
       <button
@@ -73,6 +86,9 @@ export function EditorToolbar({
       <ChevronRight size={12} className="text-slate-700" />
       <span className="text-[var(--color-text)] text-sm font-medium truncate max-w-[120px]">{pageTitle}</span>
 
+      <span aria-live="polite" className="hidden xl:inline text-xs text-[var(--color-text-muted)]">
+        {isDirty ? draft.dirty : hasDraft ? draft.draft : isPublished ? draft.live : draft.private}
+      </span>
       <div className="flex-1" />
 
       {/* Undo / Redo */}
@@ -132,7 +148,9 @@ export function EditorToolbar({
       {/* Save Button */}
       <button
         onClick={onSave}
-        disabled={!isDirty || isSaving}
+        title={draft.save}
+        aria-label={draft.save}
+        disabled={!isDirty || busy}
         className={clsx(
           'flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold transition-all',
           isSaving
@@ -152,14 +170,28 @@ export function EditorToolbar({
           <Save size={14} />
         )}
         <span className="hidden sm:inline">
-          {isSaving
-            ? tr.topbar.saving
-            : savedFeedback
-              ? tr.topbar.saved
-              : isDirty
-                ? tr.topbar.unsaved
-                : tr.topbar.save}
+          {isSaving ? tr.topbar.saving : savedFeedback ? draft.saved : draft.save}
         </span>
+      </button>
+
+      {(hasDraft || isDirty) && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onDiscard}
+          className="px-2 py-1.5 rounded-sm text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-red-500 disabled:opacity-50"
+        >
+          {operation === 'discard' ? draft.discarding : draft.discard}
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={!canPublish}
+        title={isDirty ? draft.saveFirst : draft.publish}
+        onClick={onPublish}
+        className="px-3 py-1.5 rounded-sm text-xs font-semibold bg-[var(--color-text)] text-[var(--color-bg)] hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        {operation === 'publish' ? draft.publishing : draft.publish}
       </button>
 
       {/* Settings Button */}

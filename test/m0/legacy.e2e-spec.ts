@@ -1,5 +1,6 @@
 import { blockCatalog, blockTypes } from '../../src/blocks/catalog';
 import { projectSourceTests } from './project-sources';
+import { pageDraftTests } from './page-drafts';
 import { ProjectsModule } from '../../src/projects/projects.module';
 import { collectionSchemaTests } from './collections-m2';
 import { ContentModule } from '../../src/content/content.module';
@@ -261,6 +262,10 @@ describe('M0 legacy contracts', () => {
       .set('Authorization', owner)
       .send({ layout: edited })
       .expect(200);
+    await http
+      .post(path + '/publish')
+      .set('Authorization', owner)
+      .expect(200);
     const reopened = await http
       .get(api + '/projects/' + portfolio + '/pages/' + home)
       .set('Authorization', owner)
@@ -457,6 +462,10 @@ describe('M0 legacy contracts', () => {
       .patch(path)
       .set('Authorization', owner)
       .send({ layout })
+      .expect(200);
+    await http
+      .post(path + '/publish')
+      .set('Authorization', owner)
       .expect(200);
     const detail = await http.get(site).set('Authorization', owner).expect(200);
     expect(
@@ -1005,6 +1014,9 @@ describe('M0 legacy contracts', () => {
 
   describe('M3 project access', () =>
     projectSourceTests(() => http, owner, other));
+
+  describe('M5 page drafts', () => pageDraftTests(() => http, owner, other));
+
   it('TD-02/03: sitemap and Explore agree with legacy hubs for ObjectId authors', async () => {
     const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);
     expect(sitemap.text).toContain('/an-demo/portfolio/home</loc>');

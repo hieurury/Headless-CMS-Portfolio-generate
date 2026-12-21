@@ -305,7 +305,7 @@ const ColorPicker: React.FC<{
 }> = ({ value, onChange, placeholder }) => {
   const [open, setOpen] = useState(false);
   const [hexInput, setHexInput] = useState(value || '');
-  const { current: page } = usePageStore();
+  const page = usePageStore(state=>state.current?.draft ?? state.current);
   
   React.useEffect(() => {
     setHexInput(value || '');

@@ -71,6 +71,26 @@ export class PagesController {
     return this.pagesService.update(portfolioId, pageId, user.sub, dto);
   }
 
+  @Post(':pageId/publish')
+  @HttpCode(HttpStatus.OK)
+  publish(
+    @Param('portfolioId') portfolioId: string,
+    @Param('pageId') pageId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.pagesService.publish(portfolioId, pageId, user.sub);
+  }
+
+  @Delete(':pageId/draft')
+  @HttpCode(HttpStatus.OK)
+  discardDraft(
+    @Param('portfolioId') portfolioId: string,
+    @Param('pageId') pageId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.pagesService.discardDraft(portfolioId, pageId, user.sub);
+  }
+
   /**
    * DELETE /api/v1/portfolios/:portfolioId/pages/:pageId
    */

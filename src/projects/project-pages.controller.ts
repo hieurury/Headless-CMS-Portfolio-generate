@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -35,6 +36,7 @@ function projectPage(row: PageDocument) {
     isPublished,
     layout,
     meta,
+    draft: row.draft,
   };
 }
 
@@ -77,6 +79,21 @@ export class ProjectPagesController {
       await this.pages.update(params.projectId, params.pageId, user.sub, dto),
     );
   }
+  @Post(':pageId/publish')
+  @HttpCode(200)
+  async publish(@CurrentUser() user: JwtPayload, @Param() params: PageParams) {
+    return projectPage(
+      await this.pages.publish(params.projectId, params.pageId, user.sub),
+    );
+  }
+
+  @Delete(':pageId/draft')
+  async discard(@CurrentUser() user: JwtPayload, @Param() params: PageParams) {
+    return projectPage(
+      await this.pages.discardDraft(params.projectId, params.pageId, user.sub),
+    );
+  }
+
   @Delete(':pageId') remove(
     @CurrentUser() user: JwtPayload,
     @Param() params: PageParams,

@@ -1,6 +1,6 @@
 # Tiến độ refactor
 
-**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md)** trên nhánh `codex/refactor-posttype-post`. Đã push M3 tại [a80ea2a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/a80ea2a84b30fb2d993d1b14a96b1a7634707083). Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
+**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push M3 tại [a80ea2a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/a80ea2a84b30fb2d993d1b14a96b1a7634707083). Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
 
 ## Tiếp tục ở đâu
 
@@ -8,13 +8,14 @@
 
 1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. TD-14 đã giới hạn trường tùy chỉnh công khai. Người dùng chọn loại bài trong dashboard rồi mở **Trường công khai** để xác nhận các trường được hiển thị.
 2. Vào **Dashboard → Collections → Nguồn dữ liệu Project** để duyệt website cũ. Xem [M3](M3_PROJECT_SOURCES.md) và [ERD](ARCHITECTURE.md#erd-hien-tai). TD-02 và TD-03 đã sửa. Đã xử lý TD-04, TD-13, TD-07 và TD-08. Giữ React + Vite, chưa chuyển SSR.
-3. M4 đã dùng chung định nghĩa 13 block, trong đó AI tạo được 12 loại. Preview và trang công khai dùng cùng bộ render. [Hoãn M5](DEVELOPMENT_PLAN.md#pham-vi-m5). Bước tiếp theo là M6 về Query, Binding và danh sách động. Undo/Redo chỉ tồn tại trong phiên.
+3. M4 đã dùng chung định nghĩa 13 block, trong đó AI tạo được 12 loại. Preview và trang công khai dùng cùng bộ render. [M5](M5_PAGE_DRAFTS.md) tách Lưu nháp, Xuất bản và Hủy nháp cho từng Page. Bước tiếp theo là M6 về Query, Binding và danh sách động. Undo/Redo chỉ tồn tại trong phiên.
 4. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
 
 ## Nhật ký công việc
 
 | Tệp | Kết quả |
 | --- | --- |
+| [task-27](../task/task-27.md) | M5 rút gọn · Lưu nháp, xuất bản và hủy bản nháp từng trang |
 | [task-26](../task/task-26.md) | Hoàn thiện M4 và xác định phạm vi phiên bản |
 | [task-25](../task/task-25.md) | M4 · Dùng chung định nghĩa block và tách trình chỉnh sửa |
 | [task-24](../task/task-24.md) | Hoàn thiện M3 và kiểm tra giao dịch MongoDB |

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { PageSurface } from '../../../core/renderer/PageSurface';
 import { Eye, PenLine, MousePointer2, BoxSelect } from 'lucide-react';
 import clsx from 'clsx';
 import { useUIStore } from '../../../store/uiStore';
@@ -32,9 +32,6 @@ export function EditorViewport({
 }: ViewportProps) {
   const { previewMode, pointerMode, onPointerModeChange, onTogglePreviewMode } = useEditorContext();
   const tr = t(useUIStore((state) => state.language)).editor;
-  const settings = page?.meta?.pageLayout;
-  const padding = settings?.type === 'custom' ? settings.padding : undefined;
-
   return (
     <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[var(--color-bg)]">
       <div
@@ -105,15 +102,6 @@ export function EditorViewport({
 
       <div
         className={`relative flex-1 overflow-y-auto overscroll-contain editor-preview-container${draftLayout.sections.length > 0 ? ' editor-canvas-top-pad' : ''}`}
-        style={
-          {
-            fontFamily: page?.meta?.fonts?.main
-              ? `'${page.meta.fonts.main}', sans-serif`
-              : "'Inter', sans-serif",
-            '--color-primary': page?.meta?.colors?.light?.primary,
-            '--color-secondary': page?.meta?.colors?.light?.secondary,
-          } as CSSProperties
-        }
       >
         <MarqueeSelection
           disabled={pointerMode !== 'select' || previewMode}
@@ -131,20 +119,9 @@ export function EditorViewport({
             pageId={pageId}
           />
         ) : (
-          <div
-            className={clsx(
-              'w-full min-h-full transition-all duration-300',
-              settings?.type === 'fluid' && 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8',
-            )}
-            style={{
-              paddingTop: padding?.top ? `${padding.top}px` : undefined,
-              paddingBottom: padding?.bottom ? `${padding.bottom}px` : undefined,
-              paddingLeft: padding?.left ? `${padding.left}px` : undefined,
-              paddingRight: padding?.right ? `${padding.right}px` : undefined,
-            }}
-          >
+          <PageSurface meta={page?.meta}>
             {previewMode ? <PageRenderer layout={draftLayout} /> : <EditorCanvas layout={draftLayout} />}
-          </div>
+          </PageSurface>
         )}
       </div>
     </main>

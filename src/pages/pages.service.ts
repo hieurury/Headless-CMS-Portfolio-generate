@@ -1,6 +1,7 @@
 import { InjectConnection } from '@nestjs/mongoose';
 import type { Connection } from 'mongoose';
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   ConflictException,
@@ -10,6 +11,7 @@ import type { PageDocument } from './schemas/page.schema';
 import { PortfoliosService } from '../portfolios/portfolios.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
+import { pageDraft, pageSlug, validateContent } from './page-draft';
 
 @Injectable()
 export class PagesService {
@@ -25,13 +27,16 @@ export class PagesService {
     dto: CreatePageDto,
   ): Promise<PageDocument> {
     await this.portfolios.requireForPages(portfolioId, ownerId);
-    await this.requireAvailableSlug(portfolioId, dto.slug);
+    validateContent(dto);
+    const slug = pageSlug(dto.slug);
+    await this.requireAvailableSlug(portfolioId, slug);
     try {
       return await this.db.transaction(async (session) => {
         const page = await this.pages.create(
           portfolioId,
           {
             ...dto,
+            slug,
             layout: dto.layout ?? { sections: [] },
           },
           session,
@@ -86,10 +91,66 @@ export class PagesService {
   ): Promise<PageDocument> {
     const page = await this.findOne(portfolioId, pageId, ownerId);
 
-    if (dto.slug && dto.slug !== page.slug) {
-      await this.requireAvailableSlug(portfolioId, dto.slug, pageId);
+    const hasContent = [
+      dto.title,
+      dto.slug,
+      dto.order,
+      dto.layout,
+      dto.meta,
+    ].some((value) => value !== undefined);
+    if (dto.isPublished !== undefined) {
+      if (hasContent) {
+        throw new BadRequestException(
+          'Save page content separately from publication',
+        );
+      }
+      return dto.isPublished
+        ? this.publishPage(page)
+        : this.commit(this.pages.hide(page));
     }
-    return this.pages.update(page, dto);
+    if (!hasContent) throw new BadRequestException('No page changes supplied');
+    validateContent(dto);
+    const draft = pageDraft(page, dto);
+    if (dto.slug !== undefined && draft.slug !== page.slug) {
+      await this.requireAvailableSlug(portfolioId, draft.slug, pageId);
+    }
+    return this.commit(this.pages.saveDraft(page, draft));
+  }
+
+  async publish(portfolioId: string, pageId: string, ownerId: string) {
+    return this.publishPage(await this.findOne(portfolioId, pageId, ownerId));
+  }
+
+  private async publishPage(page: PageDocument) {
+    const slug = page.draft?.slug ?? page.slug;
+    await this.requireAvailableSlug(
+      String(page.portfolio),
+      slug,
+      String(page._id),
+    );
+    try {
+      return await this.commit(this.pages.publish(page));
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 11000) {
+        throw new ConflictException(`Page slug "${slug}" already exists`);
+      }
+      throw error;
+    }
+  }
+
+  async discardDraft(portfolioId: string, pageId: string, ownerId: string) {
+    const page = await this.findOne(portfolioId, pageId, ownerId);
+    return page.draft ? this.commit(this.pages.discardDraft(page)) : page;
+  }
+
+  private async commit(write: Promise<PageDocument | null>) {
+    const saved = await write;
+    if (!saved) {
+      throw new ConflictException(
+        'Page changed during this operation. Reload the page and try again.',
+      );
+    }
+    return saved;
   }
   private async requireAvailableSlug(
     portfolioId: string,

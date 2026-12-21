@@ -1,6 +1,6 @@
 import {
   IsString,
-  IsOptional,
+  ValidateIf,
   IsBoolean,
   IsNumber,
   IsObject,
@@ -10,89 +10,149 @@ import {
   IsIn,
   IsArray,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import type { PageLayout } from '../schemas/page.schema';
+
+// Omitted fields are unchanged. Null must not erase an entire settings group.
+const IfProvided = () => ValidateIf((_, value) => value !== undefined);
+
+export class PageSeoDto {
+  @IfProvided()
+  @IsString()
+  title?: string;
+
+  @IfProvided()
+  @IsString()
+  description?: string;
+
+  @IfProvided()
+  @IsString()
+  ogImage?: string;
+
+  @IfProvided()
+  @IsArray()
+  @IsString({ each: true })
+  keywords?: string[];
+}
+
+export class PageAioDto {
+  @IfProvided()
+  @IsString()
+  authorName?: string;
+
+  @IfProvided()
+  @IsString()
+  jobTitle?: string;
+
+  @IfProvided()
+  @IsString()
+  bio?: string;
+
+  @IfProvided()
+  @IsArray()
+  @IsString({ each: true })
+  socialLinks?: string[];
+}
 
 export class ColorSchemeDto {
-  @IsOptional()
+  @IfProvided()
   @IsString()
   primary?: string;
 
-  @IsOptional()
+  @IfProvided()
   @IsString()
   secondary?: string;
 
-  @IsOptional()
+  @IfProvided()
   @IsArray()
   @IsString({ each: true })
   accents?: string[];
 }
 
 export class PageColorsDto {
-  @IsOptional()
+  @IfProvided()
+  @IsObject()
   @ValidateNested()
   @Type(() => ColorSchemeDto)
   light?: ColorSchemeDto;
 
-  @IsOptional()
+  @IfProvided()
+  @IsObject()
   @ValidateNested()
   @Type(() => ColorSchemeDto)
   dark?: ColorSchemeDto;
 }
 
 export class PageFontsDto {
-  @IsOptional()
+  @IfProvided()
   @IsString()
   main?: string;
 }
 
 export class PageLayoutPaddingDto {
-  @IsOptional()
+  @IfProvided()
   @IsString()
   top?: string;
 
-  @IsOptional()
+  @IfProvided()
   @IsString()
   right?: string;
 
-  @IsOptional()
+  @IfProvided()
   @IsString()
   bottom?: string;
 
-  @IsOptional()
+  @IfProvided()
   @IsString()
   left?: string;
 }
 
 export class PageLayoutSettingsDto {
-  @IsOptional()
+  @IfProvided()
   @IsIn(['normal', 'fluid', 'custom'])
   type?: 'normal' | 'fluid' | 'custom';
 
-  @IsOptional()
+  @IfProvided()
+  @IsObject()
   @ValidateNested()
   @Type(() => PageLayoutPaddingDto)
   padding?: PageLayoutPaddingDto;
 }
 
 export class PageMetaDto {
-  @IsOptional()
+  @IfProvided()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PageSeoDto)
+  seo?: PageSeoDto;
+
+  @IfProvided()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => PageAioDto)
+  aio?: PageAioDto;
+
+  @IfProvided()
   @IsString()
   icon?: string;
 
   /** Page layout / margin settings */
-  @IsOptional()
+  @IfProvided()
+  @IsObject()
   @ValidateNested()
   @Type(() => PageLayoutSettingsDto)
   pageLayout?: PageLayoutSettingsDto;
 
   /** Color palettes for light and dark modes */
-  @IsOptional()
+  @IfProvided()
+  @IsObject()
   @ValidateNested()
   @Type(() => PageColorsDto)
   colors?: PageColorsDto;
 
   /** Font family settings */
-  @IsOptional()
+  @IfProvided()
+  @IsObject()
   @ValidateNested()
   @Type(() => PageFontsDto)
   fonts?: PageFontsDto;
@@ -112,15 +172,17 @@ export class CreatePageDto {
   @MaxLength(200)
   slug: string;
 
-  @IsOptional()
+  @IfProvided()
   @IsNumber()
   order?: number;
 
-  @IsOptional()
+  @IfProvided()
+  @Transform(({ obj, key }) => obj[key])
   @IsBoolean()
   isPublished?: boolean;
 
-  @IsOptional()
+  @IfProvided()
+  @IsObject()
   @ValidateNested()
   @Type(() => PageMetaDto)
   meta?: PageMetaDto;
@@ -130,14 +192,7 @@ export class CreatePageDto {
    * Structure: { sections: [ { id, type, props, children } ] }
    * Each section.type must correspond to a Component Registry entry.
    */
-  @IsOptional()
+  @IfProvided()
   @IsObject()
-  layout?: {
-    sections: Array<{
-      id: string;
-      type: string;
-      props: Record<string, unknown>;
-      children?: unknown[];
-    }>;
-  };
+  layout?: PageLayout;
 }

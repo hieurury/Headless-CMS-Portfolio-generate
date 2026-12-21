@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { PageSurface } from '../../core/renderer/PageSurface';
+import { getEditablePage } from '../../features/pages/page.service';
 import { usePageStore } from '../../features/pages/pageStore';
 import { useAuthStore } from '../../features/auth/authStore';
 import { PageRenderer } from '../../core/renderer/PageRenderer';
@@ -17,7 +19,7 @@ import { ArrowLeft, Loader2, Code2 } from 'lucide-react';
 export const PortfolioPreviewPage: React.FC = () => {
   const { portfolioId, pageId } = useParams<{ portfolioId: string; pageId: string }>();
   const { user } = useAuthStore();
-  const { current: page, fetchOne, isLoading, error } = usePageStore();
+  const { current: stored, fetchOne, isLoading, error } = usePageStore();
 
   useEffect(() => {
     if (portfolioId && pageId) {
@@ -36,12 +38,16 @@ export const PortfolioPreviewPage: React.FC = () => {
     );
   }
 
+  const page = stored && stored._id === pageId ? getEditablePage(stored) : null;
   if (error || !page) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <p className="text-red-400 mb-4">{error ?? 'Page not found'}</p>
-          <Link to={`/${user?.username}/dashboard`} className="text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:underline">
+          <Link
+            to={`/${user?.username}/dashboard`}
+            className="text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:underline"
+          >
             ← Back to dashboard
           </Link>
         </div>
@@ -71,23 +77,25 @@ export const PortfolioPreviewPage: React.FC = () => {
             onClick={() => {
               const json = JSON.stringify(page.layout, null, 2);
               const w = window.open('', '_blank');
-              w?.document.write(
-                `<pre style="background:#0a0a0f;color:#e2e8f0;padding:2rem;font-family:monospace;font-size:13px;">${json}</pre>`,
-              );
+              if (w) {
+                const pre = w.document.createElement('pre');
+                pre.textContent = json;
+                w.document.body.appendChild(pre);
+              }
             }}
             className="flex items-center gap-1.5 text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
           >
             <Code2 size={14} /> JSON
           </button>
           <div className="w-px h-4 bg-white/10" />
-          <span className="text-xs text-slate-600">
-            {page.layout?.sections?.length ?? 0} sections
-          </span>
+          <span className="text-xs text-slate-600">{page.layout?.sections?.length ?? 0} sections</span>
         </div>
       </div>
 
       {/* Runtime Renderer — the core of Phase 2 */}
-      <PageRenderer layout={page.layout} />
+      <PageSurface meta={page.meta}>
+        <PageRenderer layout={page.layout} />
+      </PageSurface>
     </div>
   );
 };

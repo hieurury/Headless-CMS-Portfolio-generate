@@ -1,3 +1,4 @@
+import type { PageLayout, PageMeta, PortfolioMeta } from '../../core/types/layout.types';
 export interface PublicPortfolioCard {
   _id: string;
   title: string;
@@ -67,9 +68,9 @@ export interface PublicPageResponse {
     description?: string;
     ownerName?: string;
     ownerUsername?: string;
-    meta: Record<string, unknown>;
+    meta: PortfolioMeta;
   };
-  page: { _id: string; title: string; slug: string; layout: { sections: unknown[] } };
+  page: { _id: string; title: string; slug: string; layout: PageLayout; meta?: PageMeta };
   allPages: PublicPageNavEntry[];
 }
 

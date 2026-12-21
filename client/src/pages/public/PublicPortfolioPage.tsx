@@ -3,7 +3,7 @@ import { useParams, Link, NavLink } from 'react-router-dom';
 import { PageRenderer } from '../../core/renderer/PageRenderer';
 import { publicService } from '../../features/public/public.service';
 import type { PublicPageResponse } from '../../features/public/types';
-import type { PageLayout } from '../../core/types/layout.types';
+import { PageSurface } from '../../core/renderer/PageSurface';
 import { Loader2, Lock, LayoutGrid, ChevronRight, X, Users, Compass } from 'lucide-react';
 import { SeoHelmet } from '../../core/renderer/SeoHelmet';
 import { useI18n } from '../../hooks/useI18n';
@@ -28,19 +28,24 @@ export const PublicPortfolioPage: React.FC = () => {
   const { t } = useI18n();
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
       if (!username || !portfolioSlug || !pageSlug) return;
       setIsLoading(true);
+      setError(null);
       try {
         const result = await publicService.getPage(username, portfolioSlug, pageSlug);
-        setData(result);
+        if (active) setData(result);
       } catch {
-        setError('This page is not available or has not been published.');
+        if (active) setError('This page is not available or has not been published.');
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
     void load();
+    return () => {
+      active = false;
+    };
   }, [username, portfolioSlug, pageSlug]);
 
   if (isLoading) {
@@ -75,28 +80,26 @@ export const PublicPortfolioPage: React.FC = () => {
     );
   }
 
-  // Enrich meta for better AIO context
+  const site = data.portfolio;
   const enrichedMeta = {
-    ...(data.portfolio.meta as any),
+    ...site.meta,
     aio: {
-      ...(data.portfolio.meta as any)?.aio,
-      authorName: (data.portfolio.meta as any)?.aio?.authorName || data.portfolio.ownerName,
-      bio: (data.portfolio.meta as any)?.aio?.bio || data.portfolio.description,
+      authorName: site.ownerName,
+      bio: site.description,
+      ...site.meta?.aio,
+      ...data.page.meta?.aio,
     },
     seo: {
-      ...(data.portfolio.meta as any)?.seo,
-      description: (data.portfolio.meta as any)?.seo?.description || data.portfolio.description,
-    }
+      description: site.description,
+      ...site.meta?.seo,
+      ...data.page.meta?.seo,
+    },
   };
 
   return (
     <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
       {/* SEO & AIO */}
-      <SeoHelmet 
-        portfolioTitle={data.portfolio.title}
-        pageTitle={data.page.title}
-        meta={enrichedMeta}
-      />
+      <SeoHelmet portfolioTitle={data.portfolio.title} pageTitle={data.page.title} meta={enrichedMeta} />
 
       {/* ── Floating Sidebar Toggle ── */}
       <button
@@ -139,12 +142,16 @@ export const PublicPortfolioPage: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-6">
           {/* Info */}
           <div>
-            <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold mb-3">{t('publicHub.by')}</p>
+            <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold mb-3">
+              {t('publicHub.by')}
+            </p>
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center border border-[var(--color-border)]">
                 <Users size={16} className="text-[var(--color-text-muted)]" />
               </div>
-              <span className="text-sm font-bold text-[var(--color-text)]">{data.portfolio.ownerName || username}</span>
+              <span className="text-sm font-bold text-[var(--color-text)]">
+                {data.portfolio.ownerName || username}
+              </span>
             </div>
             {data.portfolio.description && (
               <p className="text-sm text-[var(--color-text-muted)] mt-4 leading-relaxed">
@@ -175,7 +182,10 @@ export const PublicPortfolioPage: React.FC = () => {
                     }
                   >
                     {p.title}
-                    <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <ChevronRight
+                      size={14}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    />
                   </NavLink>
                 );
               })}
@@ -196,7 +206,9 @@ export const PublicPortfolioPage: React.FC = () => {
       </div>
 
       {/* ── Runtime renderer ───────────────────────────────────────── */}
-      <PageRenderer layout={data.page.layout as PageLayout} />
+      <PageSurface meta={data.page.meta}>
+        <PageRenderer layout={data.page.layout} />
+      </PageSurface>
     </div>
   );
 };

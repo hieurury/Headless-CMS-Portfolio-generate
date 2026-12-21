@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EditorContextValue, PendingUpload } from '../../core/context/EditorContext';
-import type { PageLayout } from '../../core/types/layout.types';
+import { isAxiosError } from 'axios';
+import { useUIStore } from '../../store/uiStore';
+import { useAlertStore } from '../../store/alertStore';
+import { t } from '../../i18n';
+import { getEditablePage } from '../pages/page.service';
+import type { Page, PageSnapshot, PageLayout, PageMeta } from '../../core/types/layout.types';
 import { findSectionById, updateSectionProps } from '../../core/utils/layoutUtils';
 import { usePageStore } from '../pages/pageStore';
 import { uploadService } from '../media/upload.service';
 
+export type PageSettingsPatch = Partial<Pick<PageSnapshot, 'title' | 'slug' | 'meta'>>;
+export type DraftOperation = 'save' | 'publish' | 'discard';
+
 interface SaveOptions {
+  page: Page | null;
+  resetEditor: (layout: PageLayout) => void;
   portfolioId: string;
   pageId: string;
   draftLayout: PageLayout;
@@ -27,15 +37,33 @@ async function resolveUploads(layout: PageLayout, uploads: PendingUpload[]) {
   return sections === layout.sections ? layout : { ...layout, sections };
 }
 
-export function useEditorSave({ portfolioId, pageId, draftLayout, changed, markSaved }: SaveOptions) {
+export function useEditorSave({
+  page,
+  portfolioId,
+  pageId,
+  draftLayout,
+  changed,
+  markSaved,
+  resetEditor,
+}: SaveOptions) {
   const update = usePageStore((state) => state.update);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
+  const publish = usePageStore((state) => state.publish);
+  const discardDraft = usePageStore((state) => state.discardDraft);
+  const { showAlert, showConfirm } = useAlertStore();
+  const lang = t(useUIStore((state) => state.language)).editor.draft;
+  const [operation, setOperation] = useState<DraftOperation | null>(null);
+  const locked = useRef(false);
+  const [metaChanges, setMetaChanges] = useState<PageMeta | null>(null);
+  const editMeta = (patch: PageMeta) => setMetaChanges((current) => ({ ...current, ...patch }));
+  const source = page?._id === pageId ? getEditablePage(page) : null;
+  const editablePage =
+    source && metaChanges ? { ...source, meta: { ...source.meta, ...metaChanges } } : source;
   const [savedFeedback, setSavedFeedback] = useState(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mounted = useRef(false);
   const activeUploads = useRef<PendingUpload[]>([]);
-  const isDirty = changed || pendingUploads.length > 0;
+  const isDirty = changed || pendingUploads.length > 0 || metaChanges !== null;
 
   useEffect(() => {
     for (const item of activeUploads.current) {
@@ -69,32 +97,91 @@ export function useEditorSave({ portfolioId, pageId, draftLayout, changed, markS
     [],
   );
 
-  const handleSave = useCallback(async () => {
-    if (!portfolioId || !pageId || !isDirty || isSaving) return;
-    setIsSaving(true);
+  const run = async (action: DraftOperation, execute: () => Promise<void>) => {
+    if (locked.current || !mounted.current) return false;
+    locked.current = true;
+    setOperation(action);
+    clearTimeout(savedTimer.current);
+    setSavedFeedback(false);
     try {
-      const finalLayout = await resolveUploads(draftLayout, pendingUploads);
-      await update(portfolioId, pageId, { layout: finalLayout });
+      await execute();
+      return true;
+    } catch (error) {
+      const message = isAxiosError(error) && error.response?.data?.message;
+      showAlert(
+        Array.isArray(message) ? message.join(' · ') : typeof message === 'string' ? message : lang.failed,
+        'error',
+      );
+      return false;
+    } finally {
+      locked.current = false;
+      if (mounted.current) setOperation(null);
+    }
+  };
+
+  const save = async (settings?: PageSettingsPatch) => {
+    if (!source || (!isDirty && !settings)) return false;
+    return run('save', async () => {
+      const content: Partial<PageSnapshot> = { ...settings };
+      if (metaChanges || settings?.meta) {
+        const meta = { ...metaChanges, ...settings?.meta };
+        if (meta.seo?.keywords)
+          meta.seo = { ...meta.seo, keywords: meta.seo.keywords.map((v) => v.trim()).filter(Boolean) };
+        if (meta.aio?.socialLinks)
+          meta.aio = { ...meta.aio, socialLinks: meta.aio.socialLinks.map((v) => v.trim()).filter(Boolean) };
+        content.meta = meta;
+      }
+      if (changed || pendingUploads.length)
+        content.layout = await resolveUploads(draftLayout, pendingUploads);
+      await update(portfolioId, pageId, content);
       if (!mounted.current) return;
       setPendingUploads((current) => current.filter((item) => !pendingUploads.includes(item)));
-      markSaved(draftLayout, finalLayout);
-      clearTimeout(savedTimer.current);
+      setMetaChanges((current) => (current === metaChanges ? null : current));
+      if (content.layout) markSaved(draftLayout, content.layout);
       setSavedFeedback(true);
       savedTimer.current = setTimeout(() => setSavedFeedback(false), 2000);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      if (mounted.current) setIsSaving(false);
-    }
-  }, [portfolioId, pageId, isDirty, isSaving, draftLayout, pendingUploads, update, markSaved]);
+    });
+  };
+
+  const handlePublish = async (privateSite: boolean) => {
+    if (!source || isDirty || operation || (source.isPublished && !source.draft)) return;
+    const message = [lang.confirmPublish, source.slug, privateSite ? lang.privateSite : '']
+      .filter(Boolean)
+      .join(' ');
+    if (!(await showConfirm(message))) return;
+    await run('publish', async () => {
+      await publish(portfolioId, pageId);
+      showAlert(lang.published, 'success');
+    });
+  };
+
+  const handleDiscard = async () => {
+    if (!source || !page || operation || (!isDirty && !page.draft)) return;
+    if (!(await showConfirm(lang.confirmDiscard))) return;
+    await run('discard', async () => {
+      const restored = page.draft ? await discardDraft(portfolioId, pageId) : page;
+      if (!mounted.current) return;
+      setPendingUploads([]);
+      setMetaChanges(null);
+      resetEditor(restored.layout);
+      showAlert(lang.discarded, 'success');
+    });
+  };
 
   return {
     pendingUploads,
     setPendingUpload,
     removePendingUpload,
+    editablePage,
+    editMeta,
     isDirty,
-    isSaving,
+    operation,
     savedFeedback: savedFeedback && !isDirty,
-    handleSave,
+    handleSave: async () => {
+      await save();
+    },
+    saveSettings: save,
+    handlePublish,
+    handleDiscard,
   };
 }

@@ -1,42 +1,21 @@
-import React, { useState } from 'react';
-import { usePortfolioStore } from '../../../features/portfolios/portfolioStore';
+import type { AioMeta, PageMeta, SeoMeta } from '../../../core/types/layout.types';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
-import { Save, Loader2, Globe, Sparkles } from 'lucide-react';
-import clsx from 'clsx';
+import { Globe, Sparkles } from 'lucide-react';
 
-export const SeoSettingsPanel: React.FC = () => {
+interface Props {
+  title: string;
+  meta?: PageMeta;
+  onChange: (patch: PageMeta) => void;
+}
+
+export function SeoSettingsPanel({ title, meta, onChange }: Props) {
   const { language } = useUIStore();
-  const tr = t(language).editor.seoSettingsPanel;
-  const { current: portfolio, update } = usePortfolioStore();
-  const [isSaving, setIsSaving] = useState(false);
-  const [savedFeedback, setSavedFeedback] = useState(false);
-
-  // Fallbacks if undefined
-  const [seo, setSeo] = useState(portfolio?.meta?.seo || {});
-  const [aio, setAio] = useState(portfolio?.meta?.aio || {});
-
-  const handleSave = async () => {
-    if (!portfolio) return;
-    setIsSaving(true);
-    try {
-      await update(portfolio._id, {
-        meta: {
-          ...portfolio.meta,
-          seo,
-          aio,
-        },
-      });
-      setSavedFeedback(true);
-      setTimeout(() => setSavedFeedback(false), 2000);
-    } catch (err) {
-      console.error('Failed to save settings', err);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  if (!portfolio) return null;
+  const { seoSettingsPanel: tr, draft } = t(language).editor;
+  const seo = meta?.seo ?? {};
+  const aio = meta?.aio ?? {};
+  const setSeo = (next: SeoMeta) => onChange({ seo: next });
+  const setAio = (next: AioMeta) => onChange({ aio: next });
 
   return (
     <div className="flex flex-col h-full overflow-y-auto overscroll-contain pb-12 p-3">
@@ -51,7 +30,7 @@ export const SeoSettingsPanel: React.FC = () => {
         {/* SEO SECTION */}
         <div className="space-y-3">
           <h3 className="text-sm font-semibold text-[var(--color-text)] flex items-center gap-2">
-            <Globe size={14} /> {tr.globalSeo}
+            <Globe size={14} /> {tr.pageSeo}
           </h3>
 
           <div>
@@ -63,7 +42,7 @@ export const SeoSettingsPanel: React.FC = () => {
               value={seo.title || ''}
               onChange={(e) => setSeo({ ...seo, title: e.target.value })}
               className="w-full text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-sm px-2.5 py-1.5 text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]"
-              placeholder={portfolio.title}
+              placeholder={title}
             />
           </div>
 
@@ -98,14 +77,11 @@ export const SeoSettingsPanel: React.FC = () => {
             </label>
             <input
               type="text"
-              value={seo.keywords?.join(', ') || ''}
+              value={seo.keywords?.join(',') || ''}
               onChange={(e) =>
                 setSeo({
                   ...seo,
-                  keywords: e.target.value
-                    .split(',')
-                    .map((k) => k.trim())
-                    .filter(Boolean),
+                  keywords: e.target.value.split(','),
                 })
               }
               className="w-full text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-sm px-2.5 py-1.5 text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)]"
@@ -119,12 +95,9 @@ export const SeoSettingsPanel: React.FC = () => {
         {/* AI CONTEXT SECTION */}
         <div className="space-y-3">
           <h3 className="text-sm font-semibold text-[var(--color-text)] flex items-center gap-2">
-            <Sparkles size={14} className="text-[var(--color-text-muted)]" /> AI Optimization
-            (GEO)
+            <Sparkles size={14} className="text-[var(--color-text-muted)]" /> AI Optimization (GEO)
           </h3>
-          <p className="text-xs text-[var(--color-text-faint)] leading-relaxed">
-            {tr.helpText}
-          </p>
+          <p className="text-xs text-[var(--color-text-faint)] leading-relaxed">{tr.helpText}</p>
 
           <div>
             <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
@@ -165,24 +138,16 @@ export const SeoSettingsPanel: React.FC = () => {
           </div>
         </div>
 
-        <button
-          onClick={handleSave}
-          disabled={isSaving}
-          className={clsx(
-            'w-full flex items-center justify-center gap-2 px-4 py-2 rounded-sm text-sm font-semibold transition-all mt-4',
-            'bg-[var(--color-text)] text-[var(--color-bg)] hover:bg-[var(--color-text-muted)]',
-          )}
-        >
-          {isSaving ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : savedFeedback ? (
-            <Globe size={16} />
-          ) : (
-            <Save size={16} />
-          )}
-          {isSaving ? tr.saving : savedFeedback ? tr.saved : tr.saveSettings}
-        </button>
+        <label className="block text-xs font-medium text-[var(--color-text-muted)]">
+          {draft.socialLinks}
+          <textarea
+            value={aio.socialLinks?.join('\n') ?? ''}
+            onChange={(e) => setAio({ ...aio, socialLinks: e.target.value.split('\n') })}
+            className="mt-1 w-full text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-sm px-2.5 py-1.5 text-[var(--color-text)]"
+          />
+        </label>
+        <p className="text-xs text-[var(--color-text-muted)]">{draft.seoHelp}</p>
       </div>
     </div>
   );
-};
+}

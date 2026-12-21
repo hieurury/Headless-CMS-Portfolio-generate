@@ -38,6 +38,7 @@ import { makeEmptySlot } from '../../core/renderer/dropTargets';
 import { useGridCommands } from '../../features/editor/useGridCommands';
 import { buildSection } from '../../features/editor/sections';
 
+import { SeoSettingsPanel } from './components/SeoSettingsPanel';
 import { EditorToolbar } from './components/EditorToolbar';
 import { EditorSidebars, type LeftTab } from './components/EditorSidebars';
 
@@ -49,7 +50,7 @@ export function PageEditorPage() {
 
 // A new page starts a fresh editing session, including its upload queue and history.
 function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: string }) {
-  const { current: page, fetchOne, isLoading, error } = usePageStore();
+  const { current: storedPage, fetchOne, isLoading, error } = usePageStore();
   const { current: portfolio, fetchOne: fetchPortfolio } = usePortfolioStore();
 
   // ── Draft ──────────────────────────────────────────────────────────
@@ -85,12 +86,17 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
 
   const rightScrollRef = useRef<HTMLDivElement>(null);
 
-  // -- Load ------------------------------------------------------------------
+  // Ignore store snapshots cached by the dashboard or another editor session.
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    if (portfolioId && pageId) {
-      fetchOne(portfolioId, pageId);
-      fetchPortfolio(portfolioId);
-    }
+    let active = true;
+    void fetchOne(portfolioId, pageId).then(() => {
+      if (active) setLoaded(true);
+    });
+    void fetchPortfolio(portfolioId);
+    return () => {
+      active = false;
+    };
   }, [portfolioId, pageId, fetchOne, fetchPortfolio]);
 
   // -- Sync draft when page loads ---------------------------------------------
@@ -101,18 +107,38 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     setPendingUpload,
     removePendingUpload,
     isDirty,
-    isSaving,
+    operation,
+    editablePage: page,
+    editMeta,
+    saveSettings,
+    handlePublish,
+    handleDiscard,
     savedFeedback,
     handleSave,
-  } = useEditorSave({ portfolioId, pageId, draftLayout, changed, markSaved });
-  useEditorShortcuts({ handleSave, handleUndo, handleRedo });
+  } = useEditorSave({
+    page: loaded ? storedPage : null,
+    portfolioId,
+    pageId,
+    draftLayout,
+    changed,
+    markSaved,
+    resetEditor(layout) {
+      load(layout);
+      setSelectedId(null);
+      setSelectedFieldKey(null);
+      setContextMenuState(null);
+      closeAddPanel();
+      setShowSettingsModal(false);
+    },
+  });
+  useEditorShortcuts({ disabled: showSettingsModal || !!operation, handleSave, handleUndo, handleRedo });
 
   const initializedPageId = useRef<string | null>(null);
 
   useEffect(() => {
     if (page && page._id === pageId && initializedPageId.current !== page._id) {
       initializedPageId.current = page._id;
-      const layout = page.layout ?? { sections: [] };
+      const layout = page.layout;
       load(layout);
       setSelectedId(null);
       setSelectedFieldKey(null);
@@ -410,6 +436,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
 
           {/* Editor column wrapper */}
           <div
+            inert={operation === 'discard' || operation === 'publish'}
             className="flex flex-col bg-[var(--color-bg)]"
             style={{ height: '100dvh', overflow: 'hidden', minWidth: 0 }}
           >
@@ -427,10 +454,15 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
               onSettings={() => setShowSettingsModal(true)}
               onSave={handleSave}
               isDirty={isDirty}
-              isSaving={isSaving}
+              operation={operation}
+              isPublished={page.isPublished}
+              hasDraft={!!page.draft}
+              onPublish={() => void handlePublish(!portfolio?.isPublished)}
+              onDiscard={() => void handleDiscard()}
               savedFeedback={savedFeedback}
             />
             <EditorSidebars
+              seoPanel={<SeoSettingsPanel title={page.title} meta={page.meta} onChange={editMeta} />}
               showLeftPanel={showLeftPanel}
               showRightPanel={showRightPanel}
               onToggleLeft={() => setShowLeftPanel((p) => !p)}
@@ -474,12 +506,14 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       </EditorSplitView>
 
       {/* Page Settings Modal */}
-      <PageSettingsModal
-        portfolioId={portfolioId}
-        pageId={pageId}
-        isOpen={showSettingsModal}
-        onClose={() => setShowSettingsModal(false)}
-      />
+      {showSettingsModal && (
+        <PageSettingsModal
+          page={page}
+          isSaving={operation === 'save'}
+          onSave={saveSettings}
+          onClose={() => setShowSettingsModal(false)}
+        />
+      )}
     </>
   );
 }

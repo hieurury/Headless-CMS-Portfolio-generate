@@ -8,7 +8,7 @@ interface SeoHelmetProps {
   meta?: PortfolioMeta;
 }
 
-const SITE_URL = 'https://cms.hieurury.id.vn';
+const SITE_URL = window.location.origin;
 
 export const SeoHelmet: React.FC<SeoHelmetProps> = ({ portfolioTitle, pageTitle, meta }) => {
   const { language } = useI18n();
@@ -43,7 +43,7 @@ export const SeoHelmet: React.FC<SeoHelmetProps> = ({ portfolioTitle, pageTitle,
     document.title = finalTitle;
 
     // 2. Canonical URL — prevents duplicate content issues
-    const canonicalUrl = window.location.href.split('?')[0]; // strip query params
+    const canonicalUrl = window.location.origin + window.location.pathname;
     setLinkTag('canonical', canonicalUrl);
 
     // 3. Meta Description

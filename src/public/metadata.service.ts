@@ -1,5 +1,5 @@
 import type { PublicMetaDto } from './dto/public-meta.dto';
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PublicService } from './public.service';
 import { publicFrontendUrl } from './public-url';
 @Injectable()
@@ -15,7 +15,13 @@ export class MetadataService {
    * /hieurury/portfolio-slug/post/post-slug
    */
   async getMetadataByPath(path: string): Promise<PublicMetaDto> {
-    const parts = path.split('/').filter(Boolean);
+    path = path.split(/[?#]/, 1)[0];
+    let parts: string[];
+    try {
+      parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+    } catch {
+      throw new BadRequestException('Invalid metadata path');
+    }
     const frontendUrl = publicFrontendUrl();
 
     if (parts.length === 0) {
@@ -65,7 +71,24 @@ export class MetadataService {
       };
     }
 
-    // 3. Portfolio Hub/Page: /:username/:portfolioSlug[/something]
+    // A page URL must resolve to a published page, even for social crawlers.
+    if (parts.length === 3) {
+      const { page, portfolio } = await this.publicService.findPublicPage(
+        username,
+        portfolioSlug,
+        parts[2],
+      );
+      const seo = { ...portfolio.meta?.seo, ...page.meta?.seo };
+      return {
+        title: seo.title || page.title,
+        description: seo.description ?? portfolio.description ?? '',
+        image: seo.ogImage ?? '',
+        url: `${frontendUrl}${path}`,
+        type: 'website',
+      };
+    }
+
+    // 3. Portfolio Hub: /:username/:portfolioSlug
     const portfolio = await this.publicService.findPublicPortfolio(
       username,
       portfolioSlug,

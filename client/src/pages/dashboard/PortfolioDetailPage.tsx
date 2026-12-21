@@ -2,6 +2,9 @@ import { PostTypeModal } from '../../features/posttypes/PostTypeModal';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
+import { isAxiosError } from 'axios';
+import { getEditablePage } from '../../features/pages/page.service';
+import type { Page } from '../../core/types/layout.types';
 import { usePageStore } from '../../features/pages/pageStore';
 import { useUIStore } from '../../store/uiStore';
 import { usePostStore } from '../../features/posts/postStore';
@@ -36,7 +39,7 @@ export const PortfolioDetailPage: React.FC = () => {
   const { portfolioId } = useParams<{ portfolioId: string }>();
   const navigate = useNavigate();
   const { current: portfolio, fetchOne } = usePortfolioStore();
-  const { pages, fetchAll, create, remove, update, isLoading } = usePageStore();
+  const { pages, fetchAll, create, remove, update, publish, isLoading } = usePageStore();
   const { theme, language, toggleTheme, toggleLanguage } = useUIStore();
   const { user } = useAuthStore();
   const postTypes = usePostStore((state) => state.postTypes);
@@ -45,7 +48,26 @@ export const PortfolioDetailPage: React.FC = () => {
   const fetchPosts = usePostStore((state) => state.fetchPosts);
   const removePost = usePostStore((state) => state.removePost);
   const removePostType = usePostStore((state) => state.removePostType);
-  const { showConfirm } = useAlertStore();
+  const { showConfirm, showAlert } = useAlertStore();
+  const draft = t(language).editor.draft;
+  const [publishing, setPublishing] = useState<string | null>(null);
+  const changeVisibility = async (page: Page) => {
+    if (!portfolioId || publishing) return;
+    const prompt = page.isPublished
+      ? draft.confirmUnpublish
+      : [draft.confirmPublish, page.slug, portfolio?.isPublished ? '' : draft.privateSite].filter(Boolean).join(' ');
+    if (!await showConfirm(prompt)) return;
+    setPublishing(page._id);
+    try {
+      if (page.isPublished) await update(portfolioId, page._id, { isPublished: false });
+      else await publish(portfolioId, page._id);
+    } catch(error) {
+      const message = isAxiosError(error) && error.response?.data?.message;
+      showAlert(typeof message === 'string' ? message : draft.failed, 'error');
+    } finally {
+      setPublishing(null);
+    }
+  };
   const [activeTab, setActiveTab] = useState<'pages' | 'posts'>('pages');
   const [showCreate, setShowCreate] = useState(false);
   const [showIconPicker, setShowIconPicker] = useState(false);
@@ -329,7 +351,8 @@ export const PortfolioDetailPage: React.FC = () => {
             )}
 
             <div className="space-y-3">
-              {pages.map((page) => {
+              {pages.map((storedPage) => {
+                const page = getEditablePage(storedPage);
                 const IconComp = ICONS.find(ic => ic.name === page.meta?.icon)?.component || FileText;
                 return (
                   <div key={page._id} className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-[4px] border-l-[var(--color-text)] shadow-sm hover:shadow-md rounded p-4 sm:p-5 flex items-center gap-4 transition-all duration-200 group">
@@ -345,6 +368,10 @@ export const PortfolioDetailPage: React.FC = () => {
                         <span className="text-xs text-[var(--color-text-muted)]">
                           {page.layout?.sections?.length ?? 0} {(page.layout?.sections?.length ?? 0) !== 1 ? lang.sectionsPlural : lang.sections}
                         </span>
+                        {page.draft && <span className="text-xs font-medium text-amber-500">{draft.draft}</span>}
+                        {page.isPublished && page.slug !== storedPage.slug && (
+                          <span className="text-xs text-[var(--color-text-muted)]">{draft.liveSlug} <code>{storedPage.slug}</code></span>
+                        )}
                         {/* Published status badge */}
                         <span className={`inline-flex items-center gap-1 text-[11px] font-mono font-medium px-1.5 py-0.5 rounded-sm ${page.isPublished
                           ? 'text-emerald-500 bg-emerald-500/10 border border-emerald-500/20'
@@ -359,15 +386,13 @@ export const PortfolioDetailPage: React.FC = () => {
                     <div className="flex items-center gap-1.5">
                       {/* Publish/Unpublish toggle */}
                       <button
-                        onClick={() => {
-                          if (portfolioId)
-                            update(portfolioId, page._id, { isPublished: !page.isPublished } as Parameters<typeof update>[2]);
-                        }}
+                        onClick={() => void changeVisibility(page)}
+                        disabled={!!publishing}
                         className={`p-2 rounded border border-[var(--color-border)] transition-colors ${page.isPublished
                           ? 'text-emerald-500 hover:bg-emerald-500/10 border-emerald-500/30'
                           : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
                           }`}
-                        title={page.isPublished ? 'Unpublish page' : 'Publish page'}
+                        title={page.isPublished ? draft.unpublish : draft.publish}
                       >
                         <Globe size={14} />
                       </button>
@@ -386,7 +411,12 @@ export const PortfolioDetailPage: React.FC = () => {
                         onClick={() => {
                           const json = JSON.stringify(page.layout, null, 2);
                           const w = window.open('', '_blank');
-                          w?.document.write(`<pre style="background:var(--color-bg);color:var(--color-text);padding:2rem;font-family:monospace;font-size:13px;white-space:pre-wrap;">${json}</pre>`);
+                          if (w) {
+                            const pre = w.document.createElement('pre');
+                            pre.style.whiteSpace = 'pre-wrap';
+                            pre.textContent = json;
+                            w.document.body.appendChild(pre);
+                          }
                         }}
                         className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
                         title="Inspect JSON layout"

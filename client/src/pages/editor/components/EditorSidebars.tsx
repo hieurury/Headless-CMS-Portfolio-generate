@@ -4,7 +4,6 @@ import { componentRegistry } from '../../../core/registry/ComponentRegistry';
 import { useEditorContext } from '../../../core/context/EditorContext';
 import { findParent, findSectionById } from '../../../core/utils/layoutUtils';
 import { LayersPanel } from './LayersPanel';
-import { SeoSettingsPanel } from './SeoSettingsPanel';
 import { SmartPropEditor } from './SmartPropEditor';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
@@ -15,6 +14,7 @@ export type LeftTab = 'sections' | 'settings';
 
 interface SidebarProps {
   children: ReactNode;
+  seoPanel: ReactNode;
   showLeftPanel: boolean;
   showRightPanel: boolean;
   onToggleLeft: () => void;
@@ -28,6 +28,7 @@ interface SidebarProps {
 
 export function EditorSidebars({
   children,
+  seoPanel,
   showLeftPanel,
   showRightPanel,
   onToggleLeft,
@@ -127,7 +128,7 @@ export function EditorSidebars({
                 onReplaceEmptySlot={onReplaceEmptySlot}
               />
             )}
-            {leftTab === 'settings' && <SeoSettingsPanel />}
+            {leftTab === 'settings' && seoPanel}
           </div>
 
           <div className="px-3 py-2 border-t border-[var(--color-border)] text-xs text-slate-700 shrink-0 flex justify-between">
