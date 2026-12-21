@@ -13,6 +13,7 @@ import { JwtPayload } from '../common/types/jwt-payload.type';
 import { PosttypeService } from './posttype.service';
 import { CreatePosttypeDto } from './dto/create-posttype.dto';
 import { UpdatePosttypeDto } from './dto/update-posttype.dto';
+import { PublicFieldsDto } from './dto/public-fields.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 
 @UseGuards(JwtAuthGuard)
@@ -33,6 +34,19 @@ export class PosttypeController {
   @Get(':id')
   findOne(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.posttypeService.findOne(id, user.sub);
+  }
+
+  @Patch(':id/public-fields')
+  setPublicFields(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: PublicFieldsDto,
+  ) {
+    return this.posttypeService.setPublicFields(
+      id,
+      user.sub,
+      dto.publicFieldIds,
+    );
   }
 
   @Patch(':id')

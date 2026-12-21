@@ -16,6 +16,11 @@ export const postTypeService = {
     return res.data;
   },
 
+  setPublicFields: async (id: string, publicFieldIds: string[]): Promise<PostType> => {
+    const res = await api.patch<PostType>(`/posttype/${id}/public-fields`, { publicFieldIds });
+    return res.data;
+  },
+
   remove: async (id: string): Promise<void> => {
     await api.delete(`/posttype/${id}`);
   },

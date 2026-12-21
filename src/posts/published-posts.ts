@@ -1,9 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, Types, type Document } from 'mongoose';
 import type { Posttype } from '../posttype/schema/posttype.schema';
 import { POST_STATUS } from './post-status';
 import { Post } from './schemas/post.schema';
+
+type PublicType = Pick<
+  Posttype,
+  '_id' | 'name' | 'slug' | 'description' | 'customFieldsSchema'
+>;
+type PublicPost = Omit<Post, keyof Document | 'postTypeId'> & {
+  _id: Types.ObjectId;
+  postTypeId: PublicType;
+};
 
 @Injectable()
 export class PublishedPosts {
@@ -28,13 +37,18 @@ export class PublishedPosts {
     }));
   }
 
-  async openBySlug(authorId: string, slug: string) {
+  async openBySlug(
+    authorId: string,
+    slug: string,
+  ): Promise<{ post: PublicPost; postType: PublicType }> {
     const post = await this.model
       .findOne({ slug, authorId, status: POST_STATUS.PUBLISHED })
-      .populate<{ postTypeId: Posttype | null }>('postTypeId')
+      .populate<{
+        postTypeId: Posttype | null;
+      }>({ path: 'postTypeId', match: { authorId } })
       .exec();
 
-    if (!post) {
+    if (!post || !post.postTypeId) {
       throw new NotFoundException(
         `Post "${slug}" not found or is not published`,
       );
@@ -42,7 +56,36 @@ export class PublishedPosts {
 
     post.viewCount = (post.viewCount || 0) + 1;
     await post.save();
-    return { post: post.toObject(), postType: post.postTypeId };
+    // Public responses carry the definition twice because the legacy API populates postTypeId.
+    const type = post.postTypeId;
+    const allowed = new Set(type.publicFieldIds);
+    const fields = type.customFieldsSchema.filter(
+      (field) =>
+        allowed.has(String(field._id)) &&
+        type.customFieldsSchema.filter((other) => other.name === field.name)
+          .length === 1,
+    );
+    const publicKeys = new Set(fields.map((field) => field.name));
+    const customFieldsData = Object.fromEntries(
+      Object.entries(post.customFieldsData ?? {}).filter(([key]) =>
+        publicKeys.has(key),
+      ),
+    );
+    const postType = {
+      _id: type._id,
+      name: type.name,
+      slug: type.slug,
+      description: type.description,
+      customFieldsSchema: fields,
+    };
+    return {
+      post: {
+        ...post.toObject<PublicPost>(),
+        postTypeId: postType,
+        customFieldsData,
+      },
+      postType,
+    };
   }
 
   listForSitemap(portfolioId: Types.ObjectId) {

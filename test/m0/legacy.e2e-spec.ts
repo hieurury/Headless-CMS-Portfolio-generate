@@ -461,13 +461,77 @@ describe('M0 legacy contracts', () => {
     ).toBe(1);
   });
 
+  it('TD-14: excludes unapproved values and both copies of their schema until the owner opts in', async () => {
+    const url = `${hub}/cv/post/work-1`,
+      path = `${types}/${works}/public-fields`;
+    const old = await http.get(url).expect(200);
+    expect(old.body.post.customFieldsData).toEqual({});
+    expect(old.body.postType.customFieldsSchema).toEqual([]);
+    const publicFieldIds = fields.slice(0, 2).map((field) => String(field._id));
+    await http
+      .patch(path)
+      .set('Authorization', other)
+      .send({ publicFieldIds })
+      .expect(404);
+    await http
+      .patch(path)
+      .set('Authorization', owner)
+      .send({ publicFieldIds: [String(firstPost)] })
+      .expect(404);
+    await http
+      .patch(path)
+      .set('Authorization', owner)
+      .send({ publicFieldIds })
+      .expect(200);
+    await db
+      .collection('posts')
+      .updateOne(
+        { _id: firstPost },
+        { $set: { 'customFieldsData.unlisted': 'secret-value' } },
+      );
+    const visible = await http.get(url).expect(200);
+    expect(visible.body.post.customFieldsData).toEqual({
+      level: 0,
+      active: false,
+    });
+    expect(
+      visible.body.postType.customFieldsSchema.map(
+        (f: { name: string }) => f.name,
+      ),
+    ).toEqual(['level', 'active']);
+    expect(visible.body.post.postTypeId).toEqual(visible.body.postType);
+    expect(visible.text).not.toMatch(
+      /internalNote|fixture-only|secret-value|publicFieldIds/,
+    );
+    expect(
+      (
+        await http
+          .get(`${posts}/${firstPost}`)
+          .set('Authorization', owner)
+          .expect(200)
+      ).body.customFieldsData,
+    ).toMatchObject(values);
+    await http
+      .patch(path)
+      .set('Authorization', owner)
+      .send({ publicFieldIds: [] })
+      .expect(200);
+    expect(
+      (await http.get(url).expect(200)).body.post.customFieldsData,
+    ).toEqual({});
+  });
+  it('does not expose another author’s schema through legacy populate', async () => {
+    await db
+      .collection('posts')
+      .updateOne(
+        { _id: firstPost },
+        { $set: { postTypeId: legacyFixture().posttypes[1]._id } },
+      );
+    await http.get(`${hub}/cv/post/work-1`).expect(404);
+  });
+
   // Replace the affected observation when its dedicated fix lands.
   describe('known gaps on synthetic data only, not future requirements', () => {
-    it('legacy public detail returns all custom fields, even the fixture note', async () => {
-      const result = await http.get(`${hub}/cv/post/work-1`).expect(200);
-      expect(result.body.post.customFieldsData).toEqual(values);
-    });
-
     it('TD-02/03: sitemap and Explore disagree with the hub for ObjectId authors', async () => {
       const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);
       expect(sitemap.text).toContain('/an-demo/portfolio/home</loc>');

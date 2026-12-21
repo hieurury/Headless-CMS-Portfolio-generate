@@ -37,6 +37,26 @@ export class PosttypeRepository {
       .exec();
   }
 
+  setPublicFields(
+    id: string,
+    authorId: string,
+    publicFieldIds: string[],
+  ): Promise<Posttype | null> {
+    return this.model
+      .findOneAndUpdate(
+        {
+          _id: id,
+          authorId,
+          ...(publicFieldIds.length
+            ? { 'customFieldsSchema._id': { $all: publicFieldIds } }
+            : {}),
+        },
+        { $set: { publicFieldIds } },
+        { returnDocument: 'after' },
+      )
+      .exec();
+  }
+
   remove(id: string, authorId: string): Promise<Posttype | null> {
     return this.model.findOneAndDelete({ _id: id, authorId }).exec();
   }

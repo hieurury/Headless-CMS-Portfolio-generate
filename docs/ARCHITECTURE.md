@@ -68,6 +68,10 @@ SitemapService trả danh sách đường dẫn, lastmod và cờ isPage. Contro
 2. Khi xóa, kiểm tra quyền và tìm Page theo cả ID và portfolio. Gỡ ID bằng `$pull` trước khi xóa Page.
 3. Hai thao tác ghi trong mỗi luồng chưa cùng transaction. Xem [TD-13](TECHNICAL_DEBT.md) trước khi đổi thứ tự hoặc cách ghi.
 
+## Công khai trường Blog
+
+Tài khoản sở hữu PostType chọn danh sách ID qua `PATCH /posttype/:id/public-fields`. Thiếu danh sách hoặc danh sách rỗng thì không công khai trường tùy chỉnh. Chỉ ghép schema cùng tác giả với bài, giới hạn cả postType và post.postTypeId. Khóa trùng hoặc không thuộc schema bị ẩn. Danh sách bài công khai không chứa dữ liệu tùy chỉnh. Người viết xem đủ dữ liệu trong dashboard. Thay đổi áp dụng cho mọi website đang dùng loại bài đó.
+
 ## Khác biệt giữa các luồng đọc
 
 Truy vấn quản trị có thể trả về Mongoose document với dữ liệu populate. Truy vấn public chọn các field cần thiết với `lean()` khi chỉ đọc. Riêng `PublishedPosts.openBySlug` còn ghi lượt xem. Khi dùng lại cho metadata, phải tính đến tác động này. Các vấn đề đã biết nằm trong [technical debt](TECHNICAL_DEBT.md).

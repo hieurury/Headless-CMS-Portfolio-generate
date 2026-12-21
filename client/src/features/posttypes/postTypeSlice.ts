@@ -9,6 +9,7 @@ export interface PostTypeSlice {
   fetchPostTypeById: (id: string) => Promise<void>;
   createPostType: (data: CreatePostTypePayload) => Promise<PostType>;
   removePostType: (id: string) => Promise<void>;
+  setPublicFields: (id: string, fields: string[]) => Promise<void>;
   setCurrentPostType: (pt: PostType | null) => void;
 }
 type RequestState = { isLoading: boolean; error: string | null };
@@ -45,6 +46,14 @@ export const createPostTypeSlice: StateCreator<
     const pt = await postTypeService.create(data);
     set((state) => ({ postTypes: [pt, ...state.postTypes] }));
     return pt;
+  },
+
+  setPublicFields: async (id, fields) => {
+    const updated = await postTypeService.setPublicFields(id, fields);
+    set((state) => ({
+      postTypes: state.postTypes.map((type) => (type._id === id ? updated : type)),
+      currentPostType: state.currentPostType?._id === id ? updated : state.currentPostType,
+    }));
   },
 
   removePostType: async (id) => {

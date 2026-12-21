@@ -12,6 +12,7 @@ export interface PostType {
   slug: string;
   description?: string;
   customFieldsSchema: FieldDefinition[];
+  publicFieldIds?: string[];
   createdAt?: string;
 }
 export interface CreatePostTypePayload {

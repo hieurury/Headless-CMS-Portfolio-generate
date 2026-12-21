@@ -3,6 +3,8 @@ import { Document, Schema as MongooseSchema } from 'mongoose';
 
 @Schema()
 export class FieldDefinition {
+  declare _id?: import('mongoose').Types.ObjectId;
+
   @Prop({ required: true })
   name: string;
 
@@ -32,6 +34,10 @@ export class Posttype extends Document {
 
   @Prop({ type: [FieldDefinitionSchema], default: [] })
   customFieldsSchema: FieldDefinition[];
+
+  // No explicit grant means the field is visible only to the owner.
+  @Prop({ type: [String], default: undefined })
+  publicFieldIds?: string[];
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true })
   authorId: string;

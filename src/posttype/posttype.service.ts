@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { isObjectIdOrHexString } from 'mongoose';
 import { PostsService } from '../posts/posts.service';
 import { CreatePosttypeDto } from './dto/create-posttype.dto';
 import { UpdatePosttypeDto } from './dto/update-posttype.dto';
@@ -29,6 +30,14 @@ export class PosttypeService {
 
   update(id: string, dto: UpdatePosttypeDto, authorId: string) {
     return this.posttypes.update(id, authorId, dto);
+  }
+
+  async setPublicFields(id: string, authorId: string, ids: string[]) {
+    const type =
+      isObjectIdOrHexString(id) &&
+      (await this.posttypes.setPublicFields(id, authorId, ids));
+    if (!type) throw new NotFoundException('Post type or field not found');
+    return type;
   }
 
   async remove(id: string, authorId: string) {

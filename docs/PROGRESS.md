@@ -4,7 +4,7 @@
 
 ## Tiếp tục ở đâu
 
-1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. Tiếp tục TD-14 về quyền công khai từng trường.
+1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. TD-14 đã giới hạn trường tùy chỉnh công khai. Người dùng chọn loại bài trong dashboard rồi mở **Trường công khai** để xác nhận các trường được hiển thị.
 2. Thực hiện M1 theo [kế hoạch](DEVELOPMENT_PLAN.md). Giữ Collection độc lập với Project như [kiến trúc đích](ARCHITECTURE.md#mo-hinh-dich). Không tự gán bài cho website đầu tiên.
 3. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
 
@@ -12,6 +12,7 @@
 
 | Tệp | Kết quả |
 | --- | --- |
+| [task-16](../task/task-16.md) | TD-14 · Chủ tài khoản chọn trường được công khai |
 | [task-15](../task/task-15.md) | TD-01 · Mỗi tài khoản quản lý bài của mình |
 | [task-14](../task/task-14.md) | Lưu mốc refactor và tắt triển khai tự động |
 | [task-1](../task/task-1.md) | Phase 1–2 và kiểm kê M0 |

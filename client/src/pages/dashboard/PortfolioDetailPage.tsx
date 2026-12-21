@@ -4,6 +4,7 @@ import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
 import { usePageStore } from '../../features/pages/pageStore';
 import { useUIStore } from '../../store/uiStore';
 import { usePostStore } from '../../features/posts/postStore';
+import { PublicFields } from '../../features/posttypes/PublicFields';
 import { CATEGORY_LABELS } from '../../core/types/layout.types';
 import { UserNavMenu } from '../../components/common/UserNavMenu';
 import { CategoryPicker } from '../../components/common/CategoryPicker';
@@ -51,6 +52,7 @@ export const PortfolioDetailPage: React.FC = () => {
   const [form, setForm] = useState({ title: '', slug: '', icon: 'FileText' });
   const [creating, setCreating] = useState(false);
   const [selectedPostTypeId, setSelectedPostTypeId] = useState<string>('');
+  const selectedType = postTypes.find(type => type._id === selectedPostTypeId);
 
   // Edit Portfolio modal state
   const [showEditModal, setShowEditModal] = useState(false);
@@ -159,11 +161,12 @@ export const PortfolioDetailPage: React.FC = () => {
         type: f.type,
         options: f.options ? f.options.split(',').map((o) => o.trim()).filter(Boolean) : undefined,
       }));
-      await createPostType({
+      const created = await createPostType({
         name: ptForm.name.trim(),
-        description: ptForm.description.trim() || undefined,
+        description: ptForm.description.trim(),
         customFieldsSchema,
       });
+      setSelectedPostTypeId(created._id);
       setShowPostTypeModal(false);
       setPtForm({ name: '', description: '' });
       setPtFields([]);
@@ -527,6 +530,9 @@ export const PortfolioDetailPage: React.FC = () => {
               )}
             </div>
 
+            {selectedType && (
+              <PublicFields key={selectedType._id} type={selectedType} vi={language === 'vi'} />
+            )}
             {/* Posts list */}
             {posts.length === 0 ? (
               <div className="relative text-center py-14 border border-dashed border-[var(--color-border)] rounded bg-[var(--color-surface)]/50 light-sweep">
