@@ -14,7 +14,7 @@
 
 Sau khi lưu Collection, chọn **Thêm bản ghi**. Bấm **Thêm phần tử** hai lần. Nhập cấp độ 0 và chọn Sai cho kỹ năng đầu, nhập cấp độ 6 cho kỹ năng thứ hai rồi lưu. Form chỉ ra `profile.skills[1].level`. Sửa thành 5, lưu và mở lại để đối chiếu.
 
-Bật **Dùng trường** để ghi giá trị cho trường tùy chọn. Tắt khi sửa để gỡ giá trị đó. Bản ghi mới có trạng thái draft. Form chỉ sửa dữ liệu, giữ trạng thái và ngày xuất bản hiện có. Danh sách Collections chỉ hiển thị loại custom. Blog vẫn dùng trình sửa cũ trong Portfolio.
+Bật **Dùng trường** để ghi giá trị cho trường tùy chọn. Tắt khi sửa để gỡ giá trị đó. Bản ghi mới có trạng thái draft. Từ [M3](M3_PROJECT_SOURCES.md) có thể đổi trạng thái bản ghi trong form, quản lý Blog và kết nối dữ liệu Project từ màn Collections.
 
 ## Giao tiếp với backend
 
@@ -75,5 +75,5 @@ Dùng `id` trả về để gọi `POST /api/v1/collections/:id/entries`
 
 - [Kiểm tra định nghĩa](../src/content/field-schema.ts) và [kiểm tra dữ liệu](../src/content/entry-validation.ts) chạy khi ghi qua [ContentService](../src/content/content.service.ts).
 - [SchemaBuilder](../client/src/features/collections/SchemaBuilder.tsx) định nghĩa trường. [EntryForm](../client/src/features/collections/EntryForm.tsx) tạo form đệ quy. [formValues](../client/src/features/collections/formValues.ts) chuyển đổi giá trị khi tải và lưu.
-- [ERD hiện tại](ARCHITECTURE.md#erd-hien-tai) mô tả nơi lưu. M3 sẽ quyết định từng Project được đọc gì.
+- [ERD hiện tại](ARCHITECTURE.md#erd-hien-tai) mô tả nơi lưu. [M3](M3_PROJECT_SOURCES.md) quản lý quyền đọc theo Project.
 - Kiểm tra HTTP bằng `npm run test:m0` trên MongoDB Docker và kiểm tra hàm chuyển đổi bằng `node --test client/test/collection-forms.test.mjs` với Node hỗ trợ chạy TypeScript trực tiếp.

@@ -4,7 +4,7 @@ services:
     profiles: [local]
     restart: unless-stopped
     ports:
-      - '127.0.0.1:27017:27017'
+      - '127.0.0.1:27018:27017'
     environment:
       - MONGO_INITDB_ROOT_USERNAME
       - MONGO_INITDB_ROOT_PASSWORD
@@ -13,13 +13,32 @@ services:
       - -ec
       - |
         test -n "$$MONGO_INITDB_ROOT_USERNAME" && test -n "$$MONGO_INITDB_ROOT_PASSWORD" || exit 1
-        exec docker-entrypoint.sh mongod
+        if [ ! -s /data/configdb/replica.key ]; then
+          openssl rand -base64 512 > /data/configdb/replica.key
+        fi
+        chown mongodb:mongodb /data/configdb/replica.key
+        chmod 400 /data/configdb/replica.key
+        exec docker-entrypoint.sh mongod --replSet cmsLocal --keyFile /data/configdb/replica.key --bind_ip_all
     volumes:
-      - mongo-data:/data/db
+      - mongo-rs-data:/data/db
+      - mongo-rs-config:/data/configdb
     networks:
       - cms-network
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)"]
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          const admin = db.getSiblingDB('admin');
+          admin.auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD);
+          const state = admin.runCommand({hello: 1});
+          if (state.isreplicaset && !state.setName) {
+            admin.runCommand({replSetInitiate: {_id: 'cmsLocal', members: [{_id: 0, host: 'mongo:27017'}]}});
+          }
+          quit(state.setName === 'cmsLocal' && state.isWritablePrimary ? 0 : 1);
+      start_period: 25s
       interval: 10s
       timeout: 5s
       retries: 10
@@ -76,4 +95,5 @@ networks:
     driver: bridge
 
 volumes:
-  mongo-data:
+  mongo-rs-data:
+  mongo-rs-config:

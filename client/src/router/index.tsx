@@ -126,6 +126,16 @@ const router = createBrowserRouter([
           Component: (await import('../features/collections/CollectionsPage')).default,
         }),
       },
+      {
+        path: '/:username/dashboard/collections/projects/:projectId?',
+        lazy: async () => ({ Component: (await import('../features/collections/ProjectSourcesPage')).default }),
+      },
+      {
+        path: '/:username/dashboard/collections/blog',
+        lazy: async () => ({ Component: (await import('../features/collections/BlogLibrary')).default }),
+      },
+      { path: '/:username/dashboard/collections/blog/new', element: <CreatePostPage /> },
+      { path: '/:username/dashboard/collections/blog/:postId/edit', element: <EditPostPage /> },
       { path: '/:username/dashboard/media', element: <MediaGalleryPage /> },
       { path: '/preview/:portfolioId/:pageId', element: <PortfolioPreviewPage /> },
       { path: '/preview-post/:portfolioId/:postId', element: <PostPreviewPage /> },

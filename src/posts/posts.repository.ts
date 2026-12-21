@@ -1,3 +1,4 @@
+import type { ClientSession } from 'mongoose';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -16,8 +17,8 @@ export class PostsRepository {
     };
   }
 
-  create(data: NewPost): Promise<Post> {
-    return new this.model(data).save();
+  create(data: NewPost, session: ClientSession): Promise<Post> {
+    return new this.model(data).save({ session });
   }
 
   async matchingIds(authorId: string, postTypeId: string, ids: string[]) {
@@ -47,6 +48,7 @@ export class PostsRepository {
     id: string,
     changes: PostChanges,
     collectionId?: string,
+    session?: ClientSession,
   ): Promise<Post | null> {
     // Entry PATCH changes individual keys. The legacy /posts DTO replaces the entire object.
     const { customFieldsData, ...rest } = changes;
@@ -66,7 +68,7 @@ export class PostsRepository {
       .findOneAndUpdate(
         this.scope(authorId, id, collectionId),
         { $set: patch },
-        { returnDocument: 'after' },
+        { returnDocument: 'after', session },
       )
       .exec();
   }
@@ -81,8 +83,15 @@ export class PostsRepository {
       .exec();
   }
 
-  async removeByPostType(postTypeId: string, authorId: string): Promise<void> {
-    await this.model.deleteMany({ postTypeId, authorId }).exec();
+  async removeByPostType(
+    postTypeId: string,
+    authorId: string,
+    session: ClientSession,
+  ): Promise<void> {
+    await this.model
+      .deleteMany({ postTypeId, authorId })
+      .session(session)
+      .exec();
   }
 
   async incrementViewCount(authorId: string, id: string): Promise<boolean> {

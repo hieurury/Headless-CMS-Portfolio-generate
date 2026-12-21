@@ -11,7 +11,7 @@ import {
   type FormError,
   type Translate,
 } from './formValues';
-import type { Entry, FieldDefinition, ValueSchema } from './types';
+import type { Entry, EntryStatus, FieldDefinition, ValueSchema } from './types';
 
 type Context = { t: Translate; options: Record<string, Entry[]>; error?: FormError };
 type Control = {
@@ -249,6 +249,7 @@ export function EntryForm({
   const [data, setData] = useState<Data>(() =>
     row ? convertForm(type.fields, row.data, 'load', t) : initialFields(type.fields),
   );
+  const [status, setStatus] = useState<EntryStatus>(row?.status ?? 'draft');
   const [options, setOptions] = useState<Record<string, Entry[]>>();
   const [error, setError] = useState<FormError>();
   const [busy, setBusy] = useState(false);
@@ -282,7 +283,7 @@ export function EntryForm({
         setError(undefined);
         try {
           const payload = convertForm(type.fields, data, 'save', t);
-          onDone(await collections.save(type.id, row, payload));
+          onDone(await collections.save(type.id, row, payload, status));
         } catch (err) {
           setError(formError(err));
           setBusy(false);
@@ -294,7 +295,26 @@ export function EntryForm({
         {type.name} · {t('Dấu * chỉ trường bắt buộc.', '* indicates a required field.')}
       </p>
       {options && (
-        <fieldset disabled={busy} className="cf-controls">
+        <fieldset disabled={busy} className="cf-controls cf-stack">
+          <label>
+            {t('Trạng thái', 'Status')}
+            <select value={status} onChange={(e) => setStatus(e.target.value as EntryStatus)}>
+              <option value="draft">{t('Bản nháp', 'Draft')}</option>
+              <option value="published">{t('Đã xuất bản', 'Published')}</option>
+              <option value="archived">{t('Lưu trữ', 'Archived')}</option>
+              {row?.status === 'scheduled' && (
+                <option value="scheduled">{t('Đã lên lịch', 'Scheduled')}</option>
+              )}
+            </select>
+          </label>
+          {status === 'published' && (
+            <p>
+              {t(
+                'Project đã được cấp quyền có thể đọc bản ghi này sau khi lưu.',
+                'Authorized projects can read this entry after saving.',
+              )}
+            </p>
+          )}
           <Group
             data={data}
             change={(next) => {

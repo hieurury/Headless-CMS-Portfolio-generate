@@ -10,7 +10,7 @@
 
 ## Lộ trình chuyển đổi mô hình
 
-M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog cho API và client. [M2](M2_SCHEMA_FORMS.md) đã hỗ trợ schema đệ quy và form. Xem [ERD thực tế](ARCHITECTURE.md#erd-hien-tai).
+M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog cho API và client. [M2](M2_SCHEMA_FORMS.md) đã hỗ trợ schema đệ quy và form. [M3](M3_PROJECT_SOURCES.md) đã thêm Project, Page và nguồn dữ liệu theo website. Xem [ERD thực tế](ARCHITECTURE.md#erd-hien-tai).
 
 | Mốc | Công việc | Điều kiện nghiệm thu |
 | --- | --- | --- |

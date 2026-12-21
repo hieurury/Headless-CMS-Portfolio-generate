@@ -141,6 +141,16 @@ export default function CollectionsPage() {
             </button>
           )}
         </div>
+        {!selected && (
+          <nav className="cf-links">
+            <Link to="projects">
+              {t('Nguồn dữ liệu Project', 'Project sources')} <ChevronRight size={15} />
+            </Link>
+            <Link to="blog">
+              {t('Quản lý Blog', 'Manage Blog')} <ChevronRight size={15} />
+            </Link>
+          </nav>
+        )}
         <section className="cf-panel">
           {error && <p role="alert">{error}</p>}
           {!all && !error && <p>{t('Đang tải…', 'Loading…')}</p>}
@@ -162,8 +172,8 @@ export default function CollectionsPage() {
             <>
               <p>
                 {t(
-                  'Dữ liệu riêng của bạn. Bài Blog vẫn được quản lý trong Portfolio.',
-                  'Your private data. Manage Blog posts in Portfolio.',
+                  'Mỗi Collection có thể được kết nối với nhiều Project.',
+                  'Each collection can be connected to multiple projects.',
                 )}
               </p>
               {types.length === 0 && (

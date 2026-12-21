@@ -1,3 +1,9 @@
+import { PosttypeRepository } from '../posttype/posttype.repository';
+import {
+  publicSource,
+  readableBlogFields,
+  type SourcePolicy,
+} from '../projects/project-source';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, type Document } from 'mongoose';
@@ -16,11 +22,45 @@ type PublicPost = Omit<Post, keyof Document | 'postTypeId'> & {
 
 @Injectable()
 export class PublishedPosts {
-  constructor(@InjectModel(Post.name) private readonly model: Model<Post>) {}
+  constructor(
+    @InjectModel(Post.name) private readonly model: Model<Post>,
+    private readonly types: PosttypeRepository,
+  ) {}
 
-  async listByAuthor(authorId: string) {
+  // All public Blog reads use this predicate. Only pre-M3 documents have no policy.
+  private async scope(authorId: string, policy: SourcePolicy | undefined) {
+    const base = { authorId, status: POST_STATUS.PUBLISHED };
+    if (
+      policy &&
+      !policy.sources.some((s) => s.kind === 'blog' && s.access === 'public')
+    )
+      return { ...base, _id: { $in: [] } };
+    const owned = await this.types.ownedIds(authorId);
+    if (policy === undefined) return { ...base, postTypeId: { $in: owned } };
+    const filters = policy.sources
+      .filter(
+        (s) =>
+          s.kind === 'blog' &&
+          s.access === 'public' &&
+          owned.includes(s.collectionId),
+      )
+      .map((s) => ({
+        postTypeId: s.collectionId,
+        ...(s.scope === 'selected' && { _id: { $in: s.entryIds } }),
+        ...(s.scope === 'featured' && { isFeatured: true }),
+      }));
+    return filters.length
+      ? { ...base, $or: filters }
+      : { ...base, _id: { $in: [] } };
+  }
+
+  async count(authorId: string, policy: SourcePolicy | undefined) {
+    return this.model.countDocuments(await this.scope(authorId, policy)).exec();
+  }
+
+  async listForProject(authorId: string, policy: SourcePolicy | undefined) {
     const posts = await this.model
-      .find({ authorId, status: POST_STATUS.PUBLISHED })
+      .find(await this.scope(authorId, policy))
       .select('_id title slug excerpt coverImage viewCount createdAt')
       .sort({ createdAt: -1 })
       .lean()
@@ -37,12 +77,30 @@ export class PublishedPosts {
     }));
   }
 
+  async metadataBySlug(
+    authorId: string,
+    slug: string,
+    policy: SourcePolicy | undefined,
+  ) {
+    const post = await this.model
+      .findOne({ slug, ...(await this.scope(authorId, policy)) })
+      .select('title excerpt coverImage')
+      .lean()
+      .exec();
+    if (!post)
+      throw new NotFoundException(
+        `Post "${slug}" not found or is not published`,
+      );
+    return post;
+  }
+
   async openBySlug(
     authorId: string,
     slug: string,
+    policy: SourcePolicy | undefined,
   ): Promise<{ post: PublicPost; postType: PublicType }> {
     const post = await this.model
-      .findOne({ slug, authorId, status: POST_STATUS.PUBLISHED })
+      .findOne({ slug, ...(await this.scope(authorId, policy)) })
       .populate<{
         postTypeId: Posttype | null;
       }>({ path: 'postTypeId', match: { authorId } })
@@ -54,16 +112,29 @@ export class PublishedPosts {
       );
     }
 
-    post.viewCount = (post.viewCount || 0) + 1;
-    await post.save();
-    // Public responses carry the definition twice because the legacy API populates postTypeId.
+    const viewed = await this.model
+      .findOneAndUpdate(
+        { _id: post._id, authorId, status: POST_STATUS.PUBLISHED },
+        { $inc: { viewCount: 1 } },
+        { returnDocument: 'after', timestamps: false },
+      )
+      .select('viewCount')
+      .lean()
+      .exec();
+    if (!viewed)
+      throw new NotFoundException(
+        `Post "${slug}" not found or is not published`,
+      );
+    post.viewCount = viewed.viewCount;
     const type = post.postTypeId;
-    const allowed = new Set(type.publicFieldIds);
-    const fields = type.customFieldsSchema.filter(
-      (field) =>
-        allowed.has(String(field._id)) &&
-        type.customFieldsSchema.filter((other) => other.name === field.name)
-          .length === 1,
+    const fields = readableBlogFields(
+      type.customFieldsSchema,
+      (f) => String(f._id),
+      (f) => f.name,
+      type.publicFieldIds ?? [],
+      policy === undefined
+        ? undefined
+        : (publicSource(policy, String(type._id))?.fieldIds ?? []),
     );
     const publicKeys = new Set(fields.map((field) => field.name));
     const customFieldsData = Object.fromEntries(
@@ -88,9 +159,43 @@ export class PublishedPosts {
     };
   }
 
-  listForSitemap(portfolioId: Types.ObjectId) {
-    // Giữ bộ lọc portfolio của sitemap cũ, khác với danh sách theo tác giả.
-    const filter = { portfolio: portfolioId, status: POST_STATUS.PUBLISHED };
+  async sourceEntries(
+    authorId: string,
+    policy: SourcePolicy,
+    collectionId: string,
+    id?: string,
+  ) {
+    return this.model
+      .find({
+        $and: [
+          await this.scope(authorId, policy),
+          { postTypeId: collectionId, ...(id && { _id: id }) },
+        ],
+      })
+      .select(
+        '_id title slug excerpt coverImage customFieldsData' +
+          (id ? ' layout' : ''),
+      )
+      .sort({ createdAt: -1 })
+      .lean<
+        Array<
+          Pick<
+            Post,
+            | '_id'
+            | 'title'
+            | 'slug'
+            | 'excerpt'
+            | 'coverImage'
+            | 'customFieldsData'
+          > &
+            Partial<Pick<Post, 'layout'>>
+        >
+      >()
+      .exec();
+  }
+
+  async listForSitemap(authorId: string, policy: SourcePolicy | undefined) {
+    const filter = await this.scope(authorId, policy);
     return this.model
       .find(filter)
       .select('slug updatedAt createdAt')

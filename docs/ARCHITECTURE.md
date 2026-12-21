@@ -1,6 +1,6 @@
 # Kiến trúc Headless CMS
 
-Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M2. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
+Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M3. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
 
 ## Trách nhiệm trong một module
 
@@ -13,12 +13,16 @@ Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp v�
 | Truy vấn công khai | Bộ lọc xuất bản và danh sách field cần cho từng màn hình | [PublishedPortfolios](../src/portfolios/published-portfolios.ts), [PublishedPosts](../src/posts/published-posts.ts) |
 | Schema | Cấu trúc lưu trữ, default, index, tham chiếu model | [PortfolioSchema](../src/portfolios/schemas/portfolio.schema.ts) |
 
-Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc lập. Với Portfolio, fallback danh mục chỉ có một dòng nên nằm ở `create`. Với Post, tạo slug và xác định ngày xuất bản có nhiều nhánh nên nằm ở `post-write.ts`.
+Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc lập. Với Post, tạo slug và xác định ngày xuất bản có nhiều nhánh nên nằm ở `post-write.ts`.
 
-## Quan hệ giữa các module sau Phase 12
+## Quan hệ giữa các module sau M3
 
 ```mermaid
 flowchart LR
+  ProjectsModule --> ContentModule
+  ProjectsModule --> PortfoliosModule
+  ProjectsModule --> PagesModule
+  PublicModule --> ContentModule
   ContentModule --> PosttypeModule
   ContentModule --> PostsModule
   PosttypeModule --> PostsModule
@@ -32,7 +36,8 @@ flowchart LR
   PublicModule --> AccountsModule
 ```
 
-- **Collection và Entry.** [ContentModule](../src/content/content.module.ts) dùng BlogAdapter để gọi PosttypeService và PostsService cho dữ liệu Blog. ContentRepository quản lý riêng `collection_definitions` và `entries`. Các query Entry đều giới hạn theo tài khoản và Collection, kể cả khi sửa hoặc xóa. PublicModule chỉ truy vấn Blog. Xem [bảng ánh xạ và API M1](M1_COLLECTIONS.md).
+- **Project và nguồn dữ liệu.** [ProjectsModule](../src/projects/projects.module.ts) ánh xạ thông tin Portfolio và Page qua service đang sở hữu dữ liệu. ProjectsService xác minh Collection, trường và bản ghi theo JWT trước khi PortfoliosRepository cập nhật một phiên bản quyền. [Đặc tả M3](M3_PROJECT_SOURCES.md) mô tả chuyển quyền website cũ và API.
+- **Collection và Entry.** [ContentModule](../src/content/content.module.ts) dùng BlogAdapter để gọi PosttypeService và PostsService cho dữ liệu Blog. ContentRepository quản lý riêng `collection_definitions` và `entries`. Các query Entry đều giới hạn theo tài khoản và Collection, kể cả khi sửa hoặc xóa. PublicModule dùng PublishedEntries cho nguồn custom và Blog. Xem [bảng ánh xạ và API M1](M1_COLLECTIONS.md).
 - **PostType và Post.** PosttypeDataModule cung cấp repository để xác minh loại bài của cùng tài khoản khi ghi. Mọi thao tác dashboard lọc theo `sub` của JWT, kể cả xóa dây chuyền. Người dùng quản lý nội dung của mình, không có vai trò admin toàn hệ thống. Chỉ khi xóa được loại bài của tác giả mới gọi `PostsService.removeByPostType`. Public cần model Posttype trên cùng kết nối để `populate('postTypeId')`. Xem [ghi chú Phase 1](refactor-posttype-post.md).
 - **Portfolios và Pages.** Portfolios export `PortfoliosService` và `PublishedPortfolios`. Repository là nội bộ. Pages giữ đăng ký model Page. Portfolios tham chiếu tên model `Page` để populate, nên không cần import ngược PagesModule.
 - **Public.** Profile, hub, page và post qua PublicService. PagesModule cung cấp [PublishedPages](../src/pages/published-pages.ts). Chỉ [PortfolioDiscovery](../src/public/portfolio-discovery.ts) truy vấn PortfolioModel ở Public để lọc, đếm và phân trang Explore.
@@ -50,38 +55,38 @@ Khi nhận GET `/api/v1/public/sitemap.xml`, [PublicController](../src/public/pu
 | AccountsService | Username và thời gian cập nhật hồ sơ, ánh xạ accountId sang username |
 | PublishedPortfolios | Chủ sở hữu, slug và thời gian cập nhật website công khai |
 | PublishedPages | Slug trang đã xuất bản trong website. Trang gốc được chuẩn hóa thành home |
-| PublishedPosts | Slug bài và mốc thời gian theo truy vấn cũ. Xem TD-02 về bài bị thiếu |
+| PublishedPosts | Slug bài và mốc thời gian theo cùng phạm vi Project với hub, Explore và chi tiết |
 
-SitemapService trả danh sách đường dẫn, lastmod và cờ isPage. Controller thêm URL tĩnh, gắn tên miền và xuất XML. [MetadataService](../src/public/metadata.service.ts) xử lý thẻ chia sẻ riêng, vẫn có tác dụng tăng view khi đọc bài. Khi lấy layout, PublishedPages kiểm tra lại portfolio và cờ xuất bản. Nếu trang biến mất hoặc bị ẩn sau khi đọc navigation, API trả 404.
+SitemapService trả danh sách đường dẫn, lastmod và cờ isPage. Controller thêm URL tĩnh, gắn tên miền và xuất XML. [MetadataService](../src/public/metadata.service.ts) xử lý thẻ chia sẻ riêng, dùng truy vấn chỉ đọc. Thiếu updatedAt thì bỏ lastmod. Khi lấy layout, PublishedPages kiểm tra lại portfolio và cờ xuất bản. Nếu trang biến mất hoặc bị ẩn sau khi đọc navigation, API trả 404.
 
 ## Hợp đồng Portfolio cần giữ
 
 | Luồng | Điều kiện và kết quả |
 | --- | --- |
-| Tạo portfolio | Kiểm tra slug trong cùng owner. Trùng trả 409. Khi không có danh mục, dùng `['technology']`. DTO vẫn kiểm tra 1–3 phần tử nếu truyền mảng. |
+| Tạo portfolio | Kiểm tra slug trong cùng owner. Trùng trả 409. Bắt buộc chọn 1–3 danh mục. Thiếu danh mục trả 400. |
 | Danh sách quản trị | Lọc owner, sắp xếp `createdAt` giảm dần. Populate Page với `title slug order isPublished`. |
 | Chi tiết, sửa, xóa | Tìm theo ID và populate đầy đủ Page. Thiếu portfolio trả 404. Sai owner trả 403. Chỉ kiểm tra slug khi thay đổi và loại trừ chính tài liệu đang sửa. |
 | PATCH và DELETE | PATCH gán field rồi gọi `save()` để giữ validation và middleware. DELETE trả `{ deleted: true }`. Giữ nguyên hành vi với các Page liên quan. |
-| Route con Pages | `requireForPages` tìm theo cả owner và ID, không populate. Thiếu hoặc sai owner đều trả 404. Sau khi kiểm tra, chỉ cung cấp `addPage` và `removePage` trên portfolio vừa chọn. |
+| Route con Pages | `requireForPages` tìm theo cả owner và ID, không populate. Thiếu hoặc sai owner đều trả 404. Khi ghi liên kết, kiểm tra lại cả ID và owner. |
 | Đọc công khai | Tìm hồ sơ theo username chữ thường, sau đó lọc owner, slug và `isPublished: true`. Thiếu hồ sơ hoặc portfolio trả 404 tương ứng. Danh sách và sitemap chỉ đọc portfolio đã xuất bản. |
 
 ### Thứ tự ghi quan hệ Page
 
-1. Khi tạo, kiểm tra quyền và trùng slug, lưu Page, thêm ID vào mảng `portfolio.pages` rồi lưu portfolio.
-2. Khi xóa, kiểm tra quyền và tìm Page theo cả ID và portfolio. Gỡ ID bằng `$pull` trước khi xóa Page.
-3. Hai thao tác ghi trong mỗi luồng chưa cùng transaction. Xem [TD-13](TECHNICAL_DEBT.md) trước khi đổi thứ tự hoặc cách ghi.
+1. Tạo Page và thêm ID bằng `$addToSet` trong cùng transaction. Xóa Page theo ID và portfolio rồi `$pull` liên kết trong cùng transaction. Page.portfolio là nguồn chuẩn khi truy vấn.
+2. Xóa PostType và các bài cùng tác giả trong một transaction. Tạo bài hoặc đổi loại khóa PostType đích qua cập nhật phiên bản trong transaction để tránh ghi bài mồ côi khi có yêu cầu xóa đồng thời. Dùng cùng session cho mọi lệnh ghi.
+3. Cần MongoDB hỗ trợ transaction. Không tự sửa các tham chiếu cũ. Xem [task 24](../task/task-24.md).
 
 ## Công khai trường Blog
 
-Tài khoản sở hữu PostType chọn danh sách ID qua `PATCH /posttype/:id/public-fields`. Thiếu danh sách hoặc danh sách rỗng thì không công khai trường tùy chỉnh. Chỉ ghép schema cùng tác giả với bài, giới hạn cả postType và post.postTypeId. Khóa trùng hoặc không thuộc schema bị ẩn. Danh sách bài công khai không chứa dữ liệu tùy chỉnh. Người viết xem đủ dữ liệu trong dashboard. Thay đổi áp dụng cho mọi website đang dùng loại bài đó.
+Tài khoản sở hữu PostType chọn danh sách ID qua `PATCH /posttype/:id/public-fields`. Thiếu danh sách hoặc danh sách rỗng thì không công khai trường tùy chỉnh. Chỉ ghép schema cùng tác giả với bài, giới hạn cả postType và post.postTypeId. Khóa trùng hoặc không thuộc schema bị ẩn. Danh sách bài công khai không chứa dữ liệu tùy chỉnh. Người viết xem đủ dữ liệu trong dashboard. Website legacy dùng danh sách này. Website đã chọn nguồn chỉ hiển thị phần giao với fieldIds của Project.
 
 ## Khác biệt giữa các luồng đọc
 
-Truy vấn quản trị có thể trả về Mongoose document với dữ liệu populate. Truy vấn public chọn các field cần thiết với `lean()` khi chỉ đọc. Riêng `PublishedPosts.openBySlug` còn ghi lượt xem. Khi dùng lại cho metadata, phải tính đến tác động này. Các vấn đề đã biết nằm trong [technical debt](TECHNICAL_DEBT.md).
+Truy vấn quản trị có thể trả về Mongoose document với dữ liệu populate. Truy vấn public chọn các field cần thiết với `lean()` khi chỉ đọc. Riêng `PublishedPosts.openBySlug` còn ghi lượt xem. Dùng $inc và giữ nguyên updatedAt khi đếm lượt xem. Các vấn đề đã biết nằm trong [technical debt](TECHNICAL_DEBT.md).
 
 <a id="erd-hien-tai"></a>
 
-## ERD hiện tại · MongoDB sau M2
+## ERD hiện tại · MongoDB sau M3
 
 Tên khối là tên collection vật lý. Mỗi khối chỉ liệt kê các trường cần để đọc quan hệ. `PK` là định danh, `UK` là khóa duy nhất và `FK` chỉ tham chiếu logic do ứng dụng quản lý. Ký hiệu `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều.
 
@@ -90,6 +95,8 @@ erDiagram
     accounts ||--o| user_profiles : accountId
     accounts ||--o{ portfolios : owner
     portfolios ||--o{ pages : portfolio
+    portfolios }o..o{ collection_definitions : sources
+    portfolios }o..o{ posttypes : blogSources
     accounts ||--o{ media : userId
     accounts ||--o{ posttypes : authorId
     accounts ||--o{ posts : authorId
@@ -115,6 +122,7 @@ erDiagram
         ObjectId owner FK
         string slug
         array pages
+        object sourcePolicy
         boolean isPublished
     }
     pages {
@@ -167,10 +175,37 @@ erDiagram
 **Cách đọc sơ đồ**
 
 - Một tài khoản có thể sở hữu nhiều portfolio. `pages.portfolio` liên kết Page với Portfolio. `portfolios.pages[]` giữ danh sách ID theo chiều ngược lại. Hai khóa duy nhất ghép là `(owner, slug)` ở portfolios và `(portfolio, slug)` ở pages.
-- Blog lưu trong `posttypes` và `posts`. Cả hai thuộc tài khoản. **Post chưa có trường portfolio.** Đây là lý do truy vấn sitemap theo portfolio có thể thiếu bài, xem [TD-02](TECHNICAL_DEBT.md).
+- Blog lưu trong `posttypes` và `posts`. Cả hai thuộc tài khoản. **Post chưa có trường portfolio.** [M3](M3_PROJECT_SOURCES.md) truy vấn bài qua nguồn của từng Project, giữ liên kết Post → Posttype.
 - [M2](M2_SCHEMA_FORMS.md) lưu cây trường trong `collection_definitions.fields` và giá trị trong `entries.data`. Object và mảng nằm ngay trong document. Nét đứt thể hiện trường relation tùy chọn với ID nằm trong data. Đích có thể là Entry custom hoặc bài Blog cùng chủ sở hữu.
 - `componentdefinitions` là danh mục loại block. Layout dùng khóa type, không lưu khóa ngoại ObjectId đến danh mục. Một số schema cũ ghi `ref: 'User'` cho ID tài khoản. Sơ đồ thể hiện quan hệ nghiệp vụ với accounts.
-- [Kiểm tra MongoDB](../test/m0/legacy.e2e-spec.ts) đối chiếu tên collection và index. Sơ đồ mô tả schema của code hiện tại. Quan hệ với Workspace, Project và nguồn dữ liệu trong sơ đồ bên dưới thuộc kế hoạch phát triển.
+- [Kiểm tra MongoDB](../test/m0/legacy.e2e-spec.ts) đối chiếu tên collection và index. Sơ đồ mô tả schema của code hiện tại. Project dùng document portfolios. Hai nét đứt từ portfolios thể hiện nguồn Blog và custom được nhúng trong `sourcePolicy.sources[]`. Workspace, Query và Binding bên dưới thuộc kế hoạch phát triển.
+
+### ERD chi tiết · Quyền đọc theo Project
+
+```mermaid
+erDiagram
+    Project ||--o{ Page : contains
+    Project ||--o{ ProjectDataSource : embeds
+    Collection ||--o{ ProjectDataSource : supplies
+    Collection ||--o{ Entry : contains
+    Project {
+        ObjectId id PK
+        ObjectId ownerId FK
+        number revision
+    }
+    ProjectDataSource {
+        ObjectId collectionId FK
+        string kind
+        string access
+        string scope
+        array entryIds
+        array fieldIds
+        string filterFieldId
+        scalar equals
+    }
+```
+
+Đây là quan hệ logic. ProjectDataSource được định danh bởi Project và Collection. Mỗi lần lưu thay toàn bộ danh sách nguồn với điều kiện revision khớp. Xóa Project xóa cùng các kết nối nhúng. Collection và Entry vẫn thuộc tài khoản.
 
 <a id="mo-hinh-dich"></a>
 

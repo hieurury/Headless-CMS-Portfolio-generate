@@ -15,9 +15,9 @@ export class SitemapService {
   // ─── Sitemap Generator ────────────────────────────────────────────────────────
 
   async getSitemapData(): Promise<
-    { urlPath: string; lastmod: Date; isPage: boolean }[]
+    { urlPath: string; lastmod?: Date; isPage: boolean }[]
   > {
-    const data: { urlPath: string; lastmod: Date; isPage: boolean }[] = [];
+    const data: { urlPath: string; lastmod?: Date; isPage: boolean }[] = [];
 
     // 1. Add all users to sitemap
     const allProfiles = await this.accounts.listForSitemap();
@@ -27,7 +27,7 @@ export class SitemapService {
       if (profile.username && !addedUsernames.has(profile.username)) {
         data.push({
           urlPath: `/${profile.username}`,
-          lastmod: profile.updatedAt || new Date(),
+          lastmod: profile.updatedAt,
           isPage: true,
         });
         addedUsernames.add(profile.username);
@@ -52,7 +52,7 @@ export class SitemapService {
       // The hub page (listing posts/pages for this portfolio)
       data.push({
         urlPath: `/${username}/${p.slug}`,
-        lastmod: p.updatedAt || p.createdAt || new Date(),
+        lastmod: p.updatedAt,
         isPage: false,
       });
 
@@ -62,18 +62,21 @@ export class SitemapService {
       for (const page of pages) {
         data.push({
           urlPath: `/${username}/${p.slug}/${normalizeSlug(page.slug)}`,
-          lastmod: page.updatedAt || page.createdAt || new Date(),
+          lastmod: page.updatedAt,
           isPage: true,
         });
       }
 
       // Posts
-      const posts = await this.publishedPosts.listForSitemap(p._id);
+      const posts = await this.publishedPosts.listForSitemap(
+        String(p.owner),
+        p.sourcePolicy,
+      );
 
       for (const post of posts) {
         data.push({
           urlPath: `/${username}/${p.slug}/post/${post.slug}`,
-          lastmod: post.updatedAt || post.createdAt || new Date(),
+          lastmod: post.updatedAt,
           isPage: false,
         });
       }

@@ -17,6 +17,7 @@ export const CreatePostPage: React.FC = () => {
   const postTypeId = searchParams.get("postTypeId") ?? "";
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const returnPath = portfolioId ? `/${user?.username}/dashboard/portfolios/${portfolioId}` : `/${user?.username}/dashboard/collections/blog?type=${postTypeId}`;
   const createPost = usePostStore((state) => state.createPost);
   const fetchPostTypeById = usePostStore((state) => state.fetchPostTypeById);
   const currentPostType = usePostStore((state) => state.currentPostType);
@@ -41,7 +42,7 @@ export const CreatePostPage: React.FC = () => {
     try {
       const payload = postFields({ title, coverImage, customFieldsData, status, tags, excerpt, isFeatured, publishedAt });
       await createPost({ ...payload, postTypeId });
-      navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}`);
+      navigate(returnPath);
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || "Failed to create post";
       setError(Array.isArray(msg) ? msg[0] : msg);
@@ -53,7 +54,7 @@ export const CreatePostPage: React.FC = () => {
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/80 backdrop-blur-md">
         <div className="container-max mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 text-sm">
-            <button onClick={() => navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}`)} className="flex items-center gap-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors">
+            <button onClick={() => navigate(returnPath)} className="flex items-center gap-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors">
               <ArrowLeft size={15} /> Back
             </button>
             <ChevronRight size={13} className="text-[var(--color-border)]" />

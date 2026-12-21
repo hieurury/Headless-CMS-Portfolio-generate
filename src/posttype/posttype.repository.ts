@@ -1,3 +1,4 @@
+import type { ClientSession } from 'mongoose';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -15,6 +16,15 @@ export class PosttypeRepository {
 
   create(data: NewPosttype): Promise<Posttype> {
     return this.model.create(data);
+  }
+
+  async ownedIds(authorId: string) {
+    const types = await this.model
+      .find({ authorId })
+      .select('_id')
+      .lean()
+      .exec();
+    return types.map((row) => String(row._id));
   }
 
   findAllByAuthor(authorId: string): Promise<Posttype[]> {
@@ -57,7 +67,26 @@ export class PosttypeRepository {
       .exec();
   }
 
-  remove(id: string, authorId: string): Promise<Posttype | null> {
-    return this.model.findOneAndDelete({ _id: id, authorId }).exec();
+  // Serialize a new reference with deletion of its parent, including the first post.
+  async lockForPost(id: string, authorId: string, session: ClientSession) {
+    const result = await this.model
+      .updateOne(
+        { _id: id, authorId },
+        { $inc: { __v: 1 } },
+        { session, timestamps: false },
+      )
+      .exec();
+    return result.matchedCount === 1;
+  }
+
+  remove(
+    id: string,
+    authorId: string,
+    session: ClientSession,
+  ): Promise<Posttype | null> {
+    return this.model
+      .findOneAndDelete({ _id: id, authorId })
+      .session(session)
+      .exec();
   }
 }

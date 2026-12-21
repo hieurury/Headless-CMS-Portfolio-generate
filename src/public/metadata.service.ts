@@ -50,7 +50,7 @@ export class MetadataService {
     // 2. Post Page: /:username/:portfolioSlug/post/:postSlug
     if (parts[2] === 'post' && parts.length === 4) {
       const postSlug = parts[3];
-      const { post, portfolio } = await this.publicService.findPublicPost(
+      const { post, portfolio } = await this.publicService.postMetadata(
         username,
         portfolioSlug,
         postSlug,

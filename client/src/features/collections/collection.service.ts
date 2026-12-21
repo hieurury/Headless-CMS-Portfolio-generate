@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
 import api from '../../services/api';
-import type { CollectionDefinition, Entry } from './types';
+import type { CollectionDefinition, Entry, EntryStatus } from './types';
 import type { Data, FormError } from './formValues';
 
 export type CustomCollection = Extract<CollectionDefinition, { kind: 'custom' }>;
@@ -30,10 +30,10 @@ export const collections = {
   async entries(id: string) {
     return (await api.get<Entry[]>(entriesUrl(id))).data;
   },
-  async save(id: string, existing: Entry | undefined, data: Data) {
+  async save(id: string, existing: Entry | undefined, data: Data, status: EntryStatus) {
     const path = entriesUrl(id);
-    if (!existing) return (await api.post<Entry>(path, { data })).data;
+    if (!existing) return (await api.post<Entry>(path, { data, status })).data;
     const unset = Object.keys(existing.data).filter((key) => !Object.hasOwn(data, key));
-    return (await api.patch<Entry>(path + '/' + existing.id, { data, unset })).data;
+    return (await api.patch<Entry>(path + '/' + existing.id, { data, unset, status })).data;
   },
 };

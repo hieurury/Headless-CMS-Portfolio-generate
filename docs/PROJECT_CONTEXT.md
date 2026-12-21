@@ -11,6 +11,7 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 | Việc cần làm | Điểm bắt đầu | Nơi cần đối chiếu |
 | --- | --- | --- |
 | Thay đổi HTTP, JWT, lỗi | [main.ts](../src/main.ts), [common](../src/common), [auth](../src/auth) | [API client](../client/src/services/api.ts), [accounts](../src/accounts) |
+| Sửa quyền nguồn của Project | [projects](../src/projects), [đặc tả M3](M3_PROJECT_SOURCES.md) | [dashboard](../client/src/features/collections/ProjectSourcesPage.tsx), [nguồn công khai](../src/content/published-entries.ts) |
 | Sửa portfolio hoặc trang | [portfolios](../src/portfolios), [pages](../src/pages) | [portfolio.service.ts](../client/src/features/portfolios/portfolio.service.ts), [page.service.ts](../client/src/features/pages/page.service.ts) |
 | Sửa Collection và Entry | [content](../src/content), [bảng ánh xạ M1](M1_COLLECTIONS.md) | [client](../client/src/features/collections), [kiểm tra HTTP](../test/m0/legacy.e2e-spec.ts) |
 | Sửa nội dung động | [posttype](../src/posttype), [posts](../src/posts) | [postStore.ts](../client/src/features/posts/postStore.ts), [post.service.ts](../client/src/features/posts/post.service.ts) |
@@ -39,8 +40,8 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 ## MongoDB local trên Docker
 
 - Dùng [Compose](../docker-compose.yml) tại thư mục gốc. Chạy `docker compose --profile local up -d --wait mongo`, kiểm tra bằng `docker compose --profile local ps mongo` và dừng riêng DB bằng `docker compose --profile local stop mongo`.
-- MongoDB 8.0 lắng nghe tại 127.0.0.1 cổng 27017. Volume mongo-data lưu dữ liệu qua các lần tạo lại container. MONGO_INITDB_ROOT_USERNAME và MONGO_INITDB_ROOT_PASSWORD chỉ khởi tạo khi volume rỗng. Không đưa tài khoản root local lên production.
-- Backend chạy trên máy chủ dùng MONGODB_URI trỏ tới 127.0.0.1, tên DB headless-cms-portfolio và authSource=admin với tài khoản local đã cấu hình. API bên trong Docker cần URI nhìn thấy từ mạng container. Đặt biến của API production trong .env.production khi dùng Compose cho cả hệ thống.
+- MongoDB 8.0 lắng nghe tại 127.0.0.1 cổng 27018. Replica set một node `cmsLocal` phục vụ transaction khi phát triển, không cung cấp dự phòng. Volume mongo-rs-data lưu dữ liệu qua các lần tạo lại container. MONGO_INITDB_ROOT_USERNAME và MONGO_INITDB_ROOT_PASSWORD chỉ khởi tạo khi volume rỗng. Không đưa tài khoản root local lên production.
+- Backend chạy trên máy chủ dùng MONGODB_URI trỏ tới `127.0.0.1:27018`, tên DB headless-cms-portfolio và `?authSource=admin&replicaSet=cmsLocal&directConnection=true` với tài khoản local đã cấu hình. API bên trong Docker cần URI nhìn thấy từ mạng container. Đặt biến của API production trong .env.production khi dùng Compose cho cả hệ thống.
 - Nếu thiếu biến, báo đúng tên biến cần cấp. Không tự chuyển DB, ghép khóa từ môi trường khác hoặc thay bằng dịch vụ giả.
 
 ## Phát hành

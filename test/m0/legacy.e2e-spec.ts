@@ -1,3 +1,5 @@
+import { projectSourceTests } from './project-sources';
+import { ProjectsModule } from '../../src/projects/projects.module';
 import { collectionSchemaTests } from './collections-m2';
 import { ContentModule } from '../../src/content/content.module';
 import { randomBytes } from 'node:crypto';
@@ -63,7 +65,7 @@ describe('M0 legacy contracts', () => {
     const uri = process.env.MONGODB_URI;
     if (
       !uri ||
-      !/^mongodb:\/\/(?:[^@/]+@)?127\.0\.0\.1:27017\//.test(uri) ||
+      !/^mongodb:\/\/(?:[^@/]+@)?127\.0\.0\.1:27018\//.test(uri) ||
       new URL(uri).hostname !== '127.0.0.1'
     )
       throw new Error('Contract checks require the local MongoDB Docker URI');
@@ -74,6 +76,7 @@ describe('M0 legacy contracts', () => {
           directConnection: true,
         }),
         ContentModule,
+        ProjectsModule,
         PagesModule,
         PublicModule,
         MongooseModule.forFeature([
@@ -115,6 +118,122 @@ describe('M0 legacy contracts', () => {
       await collection.deleteMany({});
       await collection.insertMany(rows);
     }
+  });
+
+  it('requires explicit categories on both website creation routes', async () => {
+    for (const route of ['projects', 'portfolios']) {
+      for (const categories of [undefined, [], null]) {
+        await http
+          .post(api + '/' + route)
+          .set('Authorization', owner)
+          .send({ title: 'New site', slug: 'new-site', categories })
+          .expect(400);
+      }
+    }
+  });
+
+  it('omits lastmod when a timestamp is unknown and counts concurrent reads without changing it', async () => {
+    const rows = db.collection('posts');
+    const path = hub + '/portfolio/post/work-1';
+    const previous = await rows.findOne({ _id: firstPost });
+    await Promise.all(
+      Array.from({ length: 6 }, () => http.get(path).expect(200)),
+    );
+    const current = await rows.findOne({ _id: firstPost });
+    expect(current?.viewCount).toBe(8);
+    expect(current?.updatedAt).toEqual(previous?.updatedAt);
+    await rows.updateOne(
+      { _id: firstPost },
+      { $unset: { createdAt: 1, updatedAt: 1 } },
+    );
+    const xml = (await http.get(api + '/public/sitemap.xml').expect(200)).text;
+    const urls = xml
+      .split('<url>')
+      .slice(1)
+      .map((part) => part.split('</url>')[0]);
+    const detail = urls.find((item) =>
+      item.includes('/portfolio/post/work-1</loc>'),
+    );
+    expect(detail).toBeDefined();
+    expect(detail).not.toContain('<lastmod>');
+    expect(urls[0]).not.toContain('<lastmod>');
+    expect(
+      urls.find((item) => item.includes('/portfolio/post/work-2</loc>')),
+    ).toContain('<lastmod>');
+  });
+
+  it('serializes a new post with deletion of its type without leaving an orphan', async () => {
+    const [created] = await Promise.all([
+      http
+        .post(posts)
+        .set('Authorization', owner)
+        .send({ title: 'Concurrent', postTypeId: String(works) }),
+      http
+        .delete(types + '/' + works)
+        .set('Authorization', owner)
+        .expect(200),
+    ]);
+    expect([201, 404]).toContain(created.status);
+    expect(
+      await db
+        .collection('posts')
+        .countDocuments({ postTypeId: works, authorId: an._id }),
+    ).toBe(0);
+    expect(
+      await db.collection('posttypes').countDocuments({ _id: works }),
+    ).toBe(0);
+  });
+
+  it('rolls back Page changes when MongoDB rejects the portfolio link write', async () => {
+    // Constrain only this disposable database to its real initial link count.
+    const links = legacyFixture().portfolios[0].pages;
+    const validator = {
+      $jsonSchema: {
+        properties: {
+          pages: {
+            bsonType: 'array',
+            minItems: links.length,
+            maxItems: links.length,
+          },
+        },
+      },
+    };
+    await db.db!.command({ collMod: 'portfolios', validator });
+    try {
+      await http
+        .post(site + '/pages')
+        .set('Authorization', owner)
+        .send({ title: 'Rejected', slug: '/rejected' })
+        .expect(500);
+      await http
+        .delete(site + '/pages/' + home)
+        .set('Authorization', owner)
+        .expect(500);
+      expect(
+        await db.collection('pages').findOne({ slug: '/rejected' }),
+      ).toBeNull();
+      expect(
+        await db.collection('pages').findOne({ _id: home }),
+      ).not.toBeNull();
+    } finally {
+      await db.db!.command({ collMod: 'portfolios', validator: {} });
+    }
+    const pages = await Promise.all(
+      ['alpha', 'beta'].map((slug) =>
+        http
+          .post(site + '/pages')
+          .set('Authorization', owner)
+          .send({ title: slug, slug: '/' + slug })
+          .expect(201),
+      ),
+    );
+    const updated = await db
+      .collection('portfolios')
+      .findOne({ _id: portfolio });
+    expect(updated?.pages.map(String)).toEqual(
+      expect.arrayContaining(pages.map((page) => page.body._id)),
+    );
+    expect(updated?.pages).toHaveLength(links.length + 2);
   });
 
   it('keeps physical names and indexed keys, including compound key order', async () => {
@@ -276,9 +395,9 @@ describe('M0 legacy contracts', () => {
     const created = await http
       .post(`${api}/portfolios`)
       .set('Authorization', other)
-      .send({ title: 'Another site', slug: 'cv' })
+      .send({ title: 'Another site', slug: 'cv', categories: ['design'] })
       .expect(201);
-    expect(created.body.categories).toEqual(['technology']);
+    expect(created.body.categories).toEqual(['design']);
     await http.get(`${api}/public/user/${binh.username}/cv`).expect(404);
   });
 
@@ -850,34 +969,36 @@ describe('M0 legacy contracts', () => {
   describe('M2 recursive schema', () =>
     collectionSchemaTests(() => http, owner, other));
 
-  describe('known gaps on synthetic data only, not future requirements', () => {
-    it('TD-02/03: sitemap and Explore disagree with the hub for ObjectId authors', async () => {
-      const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);
-      expect(sitemap.text).toContain('/an-demo/portfolio/home</loc>');
-      expect(sitemap.text).toContain('/an-demo/cv</loc>');
-      expect(sitemap.text).not.toContain('/hidden</loc>');
-      expect(sitemap.text).not.toContain('/post/work-1</loc>');
-      const explore = await http
-        .get(`${api}/public`)
-        .query({ category: 'technology', limit: 1 })
-        .expect(200);
-      expect(explore.body).toMatchObject({
-        total: 2,
-        totalPages: 2,
-        page: 1,
-        limit: 1,
-        data: [
-          {
-            slug: 'cv',
-            ownerUsername: an.username,
-            pageCount: 0,
-            postCount: 0,
-          },
-        ],
-      });
+  describe('M3 project access', () =>
+    projectSourceTests(() => http, owner, other));
+  it('TD-02/03: sitemap and Explore agree with legacy hubs for ObjectId authors', async () => {
+    const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);
+    expect(sitemap.text).toContain('/an-demo/portfolio/home</loc>');
+    expect(sitemap.text).toContain('/an-demo/cv</loc>');
+    expect(sitemap.text).not.toContain('/hidden</loc>');
+    expect(sitemap.text).toContain('/post/work-1</loc>');
+    const explore = await http
+      .get(`${api}/public`)
+      .query({ category: 'technology', limit: 1 })
+      .expect(200);
+    expect(explore.body).toMatchObject({
+      total: 2,
+      totalPages: 2,
+      page: 1,
+      limit: 1,
+      data: [
+        {
+          slug: 'cv',
+          ownerUsername: an.username,
+          pageCount: 0,
+          postCount: 4,
+        },
+      ],
     });
+  });
 
-    it('TD-08: post metadata currently records a view', async () => {
+  describe('Metadata and post type contracts', () => {
+    it('TD-08: only a post detail request increments views', async () => {
       const result = await http
         .get(`${api}/public/meta`)
         .query({ path: '/an-demo/portfolio/post/work-1' })
@@ -888,7 +1009,10 @@ describe('M0 legacy contracts', () => {
         image: '/cover.png',
       });
       const post = await db.collection('posts').findOne({ _id: firstPost });
-      expect(post?.viewCount).toBe(3);
+      expect(post?.viewCount).toBe(2);
+      await http.get(hub + '/portfolio/post/work-1').expect(200);
+      const opened = await db.collection('posts').findOne({ _id: firstPost });
+      expect(opened?.viewCount).toBe(3);
     });
 
     it('TD-10: PostType creation without description currently fails validation', async () => {

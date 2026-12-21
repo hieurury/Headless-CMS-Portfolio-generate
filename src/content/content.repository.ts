@@ -1,3 +1,4 @@
+import { EntryStatus } from './content.types';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -97,6 +98,28 @@ export class ContentRepository {
       .exec();
     if (!record) throw new NotFoundException('Collection not found');
     return collection(record);
+  }
+
+  async published(
+    createdBy: string,
+    collectionId: string,
+    selected: string[] | undefined,
+    id?: string,
+    filter?: { key: string; value: string | number | boolean },
+  ) {
+    return this.records
+      .find({
+        createdBy,
+        collectionId,
+        status: EntryStatus.PUBLISHED,
+        ...(filter && { ['data.' + filter.key]: filter.value }),
+        ...(selected && { _id: { $in: selected } }),
+        ...(id && { $and: [{ _id: id }] }),
+      })
+      .select('_id data')
+      .sort({ createdAt: -1 })
+      .lean<Pick<EntryRecord, '_id' | 'data'>[]>()
+      .exec();
   }
 
   async matchingIds(createdBy: string, collectionId: string, ids: string[]) {

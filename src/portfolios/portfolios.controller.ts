@@ -27,8 +27,12 @@ export class PortfoliosController {
    */
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@CurrentUser() user: JwtPayload, @Body() dto: CreatePortfolioDto) {
-    return this.portfoliosService.create(user.sub, dto);
+  async create(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: CreatePortfolioDto,
+  ) {
+    const portfolio = await this.portfoliosService.create(user.sub, dto);
+    return portfolio.toObject({ useProjection: true });
   }
 
   /**

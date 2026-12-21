@@ -26,8 +26,8 @@ export function PublicFields({ type, vi }: { type: PostType; vi: boolean }) {
       </summary>
       <p className="my-3 text-[var(--color-text-muted)]">
         {vi
-          ? 'Các trường được chọn sẽ hiển thị trên mọi website đang dùng loại bài này. Bỏ chọn tất cả để ẩn toàn bộ trường tùy chỉnh.'
-          : 'Selected fields appear on every site using this post type. Clear all to hide all custom fields.'}
+          ? 'Website cũ dùng danh sách này. Project đã cấu hình nguồn chỉ được đọc các trường được chọn ở cả hai nơi. Bỏ chọn để thu hồi trên mọi website.'
+          : 'Legacy sites use these fields. Configured projects need a grant here and in their source. Clear a field to revoke access everywhere.'}
       </p>
       <fieldset disabled={busy} className="flex flex-wrap gap-4">
         {type.customFieldsSchema.map((field) => {

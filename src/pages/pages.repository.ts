@@ -1,3 +1,4 @@
+import type { ClientSession } from 'mongoose';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -20,11 +21,15 @@ export class PagesRepository {
         .exec()) !== null
     );
   }
-  create(portfolioId: string, data: CreatePageDto): Promise<PageDocument> {
+  create(
+    portfolioId: string,
+    data: CreatePageDto,
+    session: ClientSession,
+  ): Promise<PageDocument> {
     return new this.model({
       ...data,
       portfolio: new Types.ObjectId(portfolioId),
-    }).save();
+    }).save({ session });
   }
   list(portfolioId: string): Promise<PageDocument[]> {
     return this.model
@@ -47,7 +52,13 @@ export class PagesRepository {
     Object.assign(page, changes);
     return page.save();
   }
-  async remove(pageId: string) {
-    await this.model.findByIdAndDelete(pageId).exec();
+  remove(portfolioId: string, pageId: string, session: ClientSession) {
+    return this.model
+      .findOneAndDelete({
+        _id: new Types.ObjectId(pageId),
+        portfolio: new Types.ObjectId(portfolioId),
+      })
+      .session(session)
+      .exec();
   }
 }

@@ -1,3 +1,4 @@
+import { PublishedEntries } from './published-entries';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PosttypeModule } from '../posttype/posttype.module';
@@ -23,7 +24,7 @@ import {
     ]),
   ],
   controllers: [ContentController],
-  providers: [ContentService, ContentRepository, BlogAdapter],
-  exports: [ContentService],
+  providers: [PublishedEntries, ContentService, ContentRepository, BlogAdapter],
+  exports: [ContentService, PublishedEntries],
 })
 export class ContentModule {}

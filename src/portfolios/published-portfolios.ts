@@ -5,12 +5,15 @@ import { Portfolio, PortfolioDocument } from './schemas/portfolio.schema';
 
 type PublishedPortfolio = Pick<
   PortfolioDocument,
-  '_id' | 'title' | 'slug' | 'description' | 'meta'
+  '_id' | 'title' | 'slug' | 'description' | 'meta' | 'sourcePolicy'
 >;
 
 type ProfilePortfolio = PublishedPortfolio & Pick<Portfolio, 'categories'>;
 
-type SitemapPortfolio = Pick<PortfolioDocument, '_id' | 'owner' | 'slug'> & {
+type SitemapPortfolio = Pick<
+  PortfolioDocument,
+  '_id' | 'owner' | 'slug' | 'sourcePolicy'
+> & {
   createdAt?: Date;
   updatedAt?: Date;
 };
@@ -36,7 +39,7 @@ export class PublishedPortfolios {
   ): Promise<PublishedPortfolio | null> {
     return this.model
       .findOne({ owner, slug, isPublished: true })
-      .select('_id title slug description meta')
+      .select('_id title slug description meta sourcePolicy')
       .lean<PublishedPortfolio | null>()
       .exec();
   }
@@ -44,7 +47,7 @@ export class PublishedPortfolios {
   listForSitemap(): Promise<SitemapPortfolio[]> {
     return this.model
       .find({ isPublished: true })
-      .select('_id owner slug updatedAt createdAt')
+      .select('_id owner slug updatedAt createdAt sourcePolicy')
       .lean<SitemapPortfolio[]>()
       .exec();
   }

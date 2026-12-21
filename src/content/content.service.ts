@@ -99,6 +99,11 @@ export class ContentService {
     return this.store(definition).update(owner, id, input);
   }
 
+  async containsAll(owner: string, type: CollectionDefinition, ids: string[]) {
+    const matched = await this.store(type).matchingIds(owner, type.id, ids);
+    return matched.size === ids.length;
+  }
+
   async entries(owner: string, id: string) {
     return this.store(await this.get(owner, id)).entries(owner, id);
   }

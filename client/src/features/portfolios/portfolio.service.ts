@@ -16,7 +16,7 @@ export const portfolioService = {
     title: string;
     slug: string;
     description?: string;
-    categories?: string[];
+    categories: string[];
     meta?: { theme?: string; primaryColor?: string; fontFamily?: string; icon?: string; categories?: string[] };
   }): Promise<Portfolio> => {
     const res = await api.post<Portfolio>('/portfolios', data);

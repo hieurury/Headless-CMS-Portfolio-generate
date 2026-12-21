@@ -14,6 +14,6 @@ import { PagesController } from './pages.controller';
   ],
   controllers: [PagesController],
   providers: [PagesService, PagesRepository, PublishedPages],
-  exports: [PublishedPages],
+  exports: [PublishedPages, PagesService],
 })
 export class PagesModule {}

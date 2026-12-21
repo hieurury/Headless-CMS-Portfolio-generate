@@ -1,3 +1,4 @@
+import { PublishedEntries } from '../content/published-entries';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PublishedPages } from '../pages/published-pages';
 import { PublishedPortfolios } from '../portfolios/published-portfolios';
@@ -7,6 +8,7 @@ import { normalizeSlug } from './public-url';
 @Injectable()
 export class PublicService {
   constructor(
+    private readonly entries: PublishedEntries,
     private readonly publishedPages: PublishedPages,
     private readonly publishedPortfolios: PublishedPortfolios,
     private readonly publishedPosts: PublishedPosts,
@@ -35,6 +37,27 @@ export class PublicService {
       );
     }
     return { accountId, profile, portfolio };
+  }
+
+  async readSource(
+    username: string,
+    slug: string,
+    collectionId: string,
+    id?: string,
+  ) {
+    const { accountId, portfolio } = await this.resolvePublishedPortfolio(
+      username,
+      slug,
+    );
+    const rows = await this.entries.list(
+      String(accountId),
+      portfolio.sourcePolicy,
+      collectionId,
+      id,
+    );
+    if (id === undefined) return rows;
+    if (!rows.length) throw new NotFoundException('Entry not found');
+    return rows[0];
   }
 
   // ─── User Public Profile ─────────────────────────────────────────────────────
@@ -88,7 +111,10 @@ export class PublicService {
 
     const pages = await this.publishedPages.list(portfolio._id);
 
-    const posts = await this.publishedPosts.listByAuthor(String(accountId));
+    const posts = await this.publishedPosts.listForProject(
+      String(accountId),
+      portfolio.sourcePolicy,
+    );
 
     return {
       username: profile.username,
@@ -166,6 +192,23 @@ export class PublicService {
 
   // ─── Portfolio Post ──────────────────────────────────────────────────────────
 
+  async postMetadata(
+    username: string,
+    portfolioSlug: string,
+    postSlug: string,
+  ) {
+    const { accountId, portfolio } = await this.resolvePublishedPortfolio(
+      username,
+      portfolioSlug,
+    );
+    const post = await this.publishedPosts.metadataBySlug(
+      String(accountId),
+      postSlug,
+      portfolio.sourcePolicy,
+    );
+    return { post, portfolio };
+  }
+
   /**
    * GET /public/user/:username/:portfolioSlug/post/:postSlug
    * Returns public post data + portfolio meta.
@@ -181,6 +224,7 @@ export class PublicService {
     const { post, postType } = await this.publishedPosts.openBySlug(
       String(accountId),
       postSlug,
+      portfolio.sourcePolicy,
     );
 
     const allPages = await this.publishedPages.navigation(portfolio._id);

@@ -125,8 +125,7 @@ export const CommunitySection: React.FC = () => {
         if (!isMounted) return;
         if (res.data && res.data.length > 0) {
           const mapped: CommunityItem[] = res.data.map((p) => {
-            const rawCategories = (p.meta as any)?.categories || ['technology'];
-            const categories = Array.isArray(rawCategories) && rawCategories.length > 0 ? rawCategories : ['technology'];
+            const categories = p.categories ?? [];
             const avatarLetter = (p.ownerName || p.title || 'P').charAt(0).toUpperCase();
             return {
               id: p._id,

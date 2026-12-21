@@ -1,17 +1,24 @@
 # Tiến độ refactor
 
-**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md) và [M2](M2_SCHEMA_FORMS.md)** trên nhánh `codex/refactor-posttype-post`. Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
+**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md)** trên nhánh `codex/refactor-posttype-post`. Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
 
 ## Tiếp tục ở đâu
 
+Để tự kiểm tra bằng tài khoản và database riêng, chạy `npm.cmd run test:manual` rồi làm theo [checklist M2 và M3](TEST_M2_M3.md). Đã kiểm tra hai phiên trên MongoDB Docker, 39 ca HTTP, 8 ca hàm client, 45 ca hàm backend và các luồng chính trên Chrome.
+
 1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. TD-14 đã giới hạn trường tùy chỉnh công khai. Người dùng chọn loại bài trong dashboard rồi mở **Trường công khai** để xác nhận các trường được hiển thị.
-2. Mở **Dashboard → Collections** để tạo schema và nhập bản ghi. Đối chiếu [ERD hiện tại](ARCHITECTURE.md#erd-hien-tai) trước khi làm [M3](DEVELOPMENT_PLAN.md) về nguồn dữ liệu và quyền từng Project. TD-04 và TD-13 vẫn mở. Giữ React + Vite, chưa chuyển SSR.
+2. Vào **Dashboard → Collections → Nguồn dữ liệu Project** để duyệt website cũ. Xem [M3](M3_PROJECT_SOURCES.md) và [ERD](ARCHITECTURE.md#erd-hien-tai). TD-02 và TD-03 đã sửa. Bước tiếp theo là [M4 về block và editor](DEVELOPMENT_PLAN.md). Đã xử lý TD-04, TD-13, TD-07 và TD-08. Giữ React + Vite, chưa chuyển SSR.
 3. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
 
 ## Nhật ký công việc
 
 | Tệp | Kết quả |
 | --- | --- |
+| [task-24](../task/task-24.md) | Hoàn thiện M3 và kiểm tra giao dịch MongoDB |
+| [task-23](../task/task-23.md) | Rà soát Project, Post và Entry theo kiến trúc và đặc tả M1–M3 |
+| [task-22](../task/task-22.md) | Kiểm tra M2 và M3 trên MongoDB Docker và dashboard |
+| [task-21](../task/task-21.md) | M3 · Project, Page và quyền đọc nguồn dữ liệu |
+| [task-20](../task/task-20.md) | Đẩy M2 lên nhánh refactor |
 | [task-19](../task/task-19.md) | ERD · Đối chiếu MongoDB hiện tại với kiến trúc đích |
 | [task-18](../task/task-18.md) | M2 · Schema đệ quy và form nhập Entry |
 | [task-17](../task/task-17.md) | M1 · Collection và Entry, giữ tương thích Blog |

@@ -1,3 +1,5 @@
+import { InjectConnection } from '@nestjs/mongoose';
+import type { Connection } from 'mongoose';
 import {
   Injectable,
   NotFoundException,
@@ -12,6 +14,7 @@ import { UpdatePageDto } from './dto/update-page.dto';
 @Injectable()
 export class PagesService {
   constructor(
+    @InjectConnection() private readonly db: Connection,
     private readonly pages: PagesRepository,
     private readonly portfolios: PortfoliosService,
   ) {}
@@ -21,18 +24,33 @@ export class PagesService {
     ownerId: string,
     dto: CreatePageDto,
   ): Promise<PageDocument> {
-    const portfolio = await this.portfolios.requireForPages(
-      portfolioId,
-      ownerId,
-    );
+    await this.portfolios.requireForPages(portfolioId, ownerId);
     await this.requireAvailableSlug(portfolioId, dto.slug);
-    const page = await this.pages.create(portfolioId, {
-      ...dto,
-      layout: dto.layout ?? { sections: [] },
-    });
-    await portfolio.addPage(page._id);
-
-    return page;
+    try {
+      return await this.db.transaction(async (session) => {
+        const page = await this.pages.create(
+          portfolioId,
+          {
+            ...dto,
+            layout: dto.layout ?? { sections: [] },
+          },
+          session,
+        );
+        await this.portfolios.linkPage(
+          portfolioId,
+          ownerId,
+          page._id,
+          'add',
+          session,
+        );
+        return page;
+      });
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 11000) {
+        throw new ConflictException(`Page slug "${dto.slug}" already exists`);
+      }
+      throw error;
+    }
   }
 
   async findAll(portfolioId: string, ownerId: string): Promise<PageDocument[]> {
@@ -89,13 +107,18 @@ export class PagesService {
     pageId: string,
     ownerId: string,
   ): Promise<{ deleted: boolean }> {
-    const portfolio = await this.portfolios.requireForPages(
-      portfolioId,
-      ownerId,
-    );
-    const page = await this.findInPortfolio(portfolioId, pageId);
-    await portfolio.removePage(page._id);
-    await this.pages.remove(pageId);
+    await this.portfolios.requireForPages(portfolioId, ownerId);
+    await this.db.transaction(async (session) => {
+      const page = await this.pages.remove(portfolioId, pageId, session);
+      if (!page) throw new NotFoundException(`Page "${pageId}" not found`);
+      await this.portfolios.linkPage(
+        portfolioId,
+        ownerId,
+        page._id,
+        'remove',
+        session,
+      );
+    });
     return { deleted: true };
   }
 }

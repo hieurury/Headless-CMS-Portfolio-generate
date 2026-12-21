@@ -6,7 +6,8 @@ import {
   Portfolio,
   PortfolioDocument,
 } from '../portfolios/schemas/portfolio.schema';
-import { POST_STATUS } from '../posts/post-status';
+import { PublishedPosts } from '../posts/published-posts';
+import type { SourcePolicy } from '../projects/project-source';
 export interface PublicPortfolioCard {
   _id: string;
   title: string;
@@ -23,7 +24,12 @@ export interface PublicPortfolioCard {
   createdAt: string;
 }
 
-type DiscoveryRow = Omit<PublicPortfolioCard, '_id' | 'createdAt'> & {
+type DiscoveryRow = Omit<
+  PublicPortfolioCard,
+  '_id' | 'createdAt' | 'postCount'
+> & {
+  owner: Types.ObjectId;
+  sourcePolicy?: SourcePolicy;
   _id: Types.ObjectId;
   createdAt: Date;
 };
@@ -40,6 +46,7 @@ export class PortfolioDiscovery {
   constructor(
     @InjectModel(Portfolio.name)
     private readonly portfolioModel: Model<PortfolioDocument>,
+    private readonly posts: PublishedPosts,
     private readonly accounts: AccountsService,
   ) {}
   // ─── Explore / List All Published ───────────────────────────────────────────
@@ -59,7 +66,7 @@ export class PortfolioDiscovery {
     if (excludeUsername) {
       const prof = await this.accounts.findPublicProfile(excludeUsername);
       if (prof) {
-        excludeOwnerId = prof.accountId as Types.ObjectId;
+        excludeOwnerId = prof.accountId;
       }
     }
 
@@ -110,28 +117,6 @@ export class PortfolioDiscovery {
           as: 'pageCounts',
         },
       },
-
-      // Count published posts
-      {
-        $lookup: {
-          from: 'posts',
-          let: { ownerId: '$owner' },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ['$authorId', { $toString: '$$ownerId' }] },
-                    { $eq: ['$status', POST_STATUS.PUBLISHED] },
-                  ],
-                },
-              },
-            },
-            { $count: 'n' },
-          ],
-          as: 'postCounts',
-        },
-      },
     ];
 
     if (trimmedQuery.length > 0) {
@@ -167,7 +152,8 @@ export class PortfolioDiscovery {
         ownerAvatar: { $ifNull: ['$ownerProfile.avatar', ''] },
         ownerEmail: { $ifNull: ['$ownerProfile.email', ''] },
         pageCount: { $ifNull: [{ $arrayElemAt: ['$pageCounts.n', 0] }, 0] },
-        postCount: { $ifNull: [{ $arrayElemAt: ['$postCounts.n', 0] }, 0] },
+        owner: 1,
+        sourcePolicy: 1,
         categories: 1,
         meta: 1,
         createdAt: 1,
@@ -189,21 +175,23 @@ export class PortfolioDiscovery {
       .exec();
 
     return {
-      data: results.map((r) => ({
-        _id: String(r._id),
-        title: r.title,
-        slug: r.slug,
-        description: r.description,
-        ownerUsername: r.ownerUsername,
-        ownerName: r.ownerName,
-        ownerAvatar: r.ownerAvatar || '',
-        ownerEmail: r.ownerEmail || '',
-        pageCount: r.pageCount,
-        postCount: r.postCount || 0,
-        categories: r.categories || [],
-        meta: r.meta ?? {},
-        createdAt: r.createdAt.toISOString(),
-      })),
+      data: await Promise.all(
+        results.map(async (r) => ({
+          _id: String(r._id),
+          title: r.title,
+          slug: r.slug,
+          description: r.description,
+          ownerUsername: r.ownerUsername,
+          ownerName: r.ownerName,
+          ownerAvatar: r.ownerAvatar || '',
+          ownerEmail: r.ownerEmail || '',
+          pageCount: r.pageCount,
+          postCount: await this.posts.count(String(r.owner), r.sourcePolicy),
+          categories: r.categories || [],
+          meta: r.meta ?? {},
+          createdAt: r.createdAt.toISOString(),
+        })),
+      ),
       total,
       page,
       limit,

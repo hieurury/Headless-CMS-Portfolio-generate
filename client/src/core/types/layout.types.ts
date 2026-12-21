@@ -184,7 +184,7 @@ export interface Portfolio {
   description?: string;
   isPublished: boolean;
   meta: PortfolioMeta;
-  /** Industry/profession categories — min 1, max 3. Default: ['technology'] */
+  /** Industry/profession categories — min 1, max 3. */
   categories: string[];
   pages: Page[] | string[];
   owner: string;

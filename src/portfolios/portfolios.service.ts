@@ -1,10 +1,11 @@
+import type { ProjectDataSource } from '../projects/project-source';
 import {
   Injectable,
   NotFoundException,
   ForbiddenException,
   ConflictException,
 } from '@nestjs/common';
-import type { Types } from 'mongoose';
+import type { Types, ClientSession } from 'mongoose';
 import type { PortfolioDocument } from './schemas/portfolio.schema';
 import { CreatePortfolioDto } from './dto/create-portfolio.dto';
 import { UpdatePortfolioDto } from './dto/update-portfolio.dto';
@@ -19,10 +20,20 @@ export class PortfoliosService {
     dto: CreatePortfolioDto,
   ): Promise<PortfolioDocument> {
     await this.requireAvailableSlug(ownerId, dto.slug);
-    return this.portfolios.create(ownerId, {
-      ...dto,
-      categories: dto.categories?.length ? dto.categories : ['technology'],
-    });
+    return this.portfolios.create(ownerId, dto);
+  }
+
+  projectRecords(owner: string, id?: string): Promise<PortfolioDocument[]> {
+    return this.portfolios.projectRecords(owner, id);
+  }
+
+  saveSources(
+    owner: string,
+    id: string,
+    revision: number,
+    sources: ProjectDataSource[],
+  ): Promise<PortfolioDocument | null> {
+    return this.portfolios.saveSources(owner, id, revision, sources);
   }
 
   findAllByOwner(ownerId: string): Promise<PortfolioDocument[]> {
@@ -45,20 +56,31 @@ export class PortfoliosService {
     ownerId: string,
     dto: UpdatePortfolioDto,
   ): Promise<PortfolioDocument> {
-    const portfolio = await this.findOne(id, ownerId);
+    return this.updateRecord(await this.findOne(id, ownerId), dto);
+  }
+
+  async updateRecord(portfolio: PortfolioDocument, dto: UpdatePortfolioDto) {
     if (dto.slug && dto.slug !== portfolio.slug) {
-      await this.requireAvailableSlug(ownerId, dto.slug, id);
+      await this.requireAvailableSlug(
+        String(portfolio.owner),
+        dto.slug,
+        String(portfolio._id),
+      );
     }
     return this.portfolios.update(portfolio, dto);
   }
 
   async remove(id: string, ownerId: string): Promise<{ deleted: boolean }> {
     await this.findOne(id, ownerId);
-    await this.portfolios.remove(id);
+    await this.removeOwned(id, ownerId);
     return { deleted: true };
   }
 
-  // Page routes hide ownership failures and need the original, unpopulated array.
+  removeOwned(id: string, ownerId: string) {
+    return this.portfolios.remove(id, ownerId);
+  }
+
+  // Page routes hide ownership failures.
   async requireForPages(portfolioId: string, ownerId: string) {
     const portfolio = await this.portfolios.findByIdAndOwner(
       portfolioId,
@@ -69,13 +91,27 @@ export class PortfoliosService {
         `Portfolio "${portfolioId}" not found or you do not have access`,
       );
     }
+  }
 
-    return {
-      addPage: (pageId: Types.ObjectId) =>
-        this.portfolios.addPage(portfolio, pageId),
-      removePage: (pageId: Types.ObjectId) =>
-        this.portfolios.removePage(portfolioId, pageId),
-    };
+  async linkPage(
+    id: string,
+    ownerId: string,
+    pageId: Types.ObjectId,
+    action: 'add' | 'remove',
+    session: ClientSession,
+  ) {
+    if (
+      !(await this.portfolios.changePageLink(
+        id,
+        ownerId,
+        pageId,
+        action,
+        session,
+      ))
+    )
+      throw new NotFoundException(
+        `Portfolio "${id}" not found or you do not have access`,
+      );
   }
 
   private async requireAvailableSlug(

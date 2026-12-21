@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { usePostStore } from "../../features/posts/postStore";
 import { usePortfolioStore } from "../../features/portfolios/portfolioStore";
 import { useAuthStore } from "../../features/auth/authStore";
@@ -37,6 +37,8 @@ export const EditPostPage: React.FC = () => {
   const { portfolioId, postId } = useParams<{ portfolioId: string; postId: string }>();
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const [params] = useSearchParams();
+  const returnPath = portfolioId ? `/${user?.username}/dashboard/portfolios/${portfolioId}` : `/${user?.username}/dashboard/collections/blog?type=${encodeURIComponent(params.get("postTypeId") ?? "")}`;
   const updatePost = usePostStore((state) => state.updatePost);
   const fetchPostById = usePostStore((state) => state.fetchPostById);
   const fetchPostTypeById = usePostStore((state) => state.fetchPostTypeById);
@@ -101,7 +103,7 @@ export const EditPostPage: React.FC = () => {
     try {
       const payload = postFields({ title, coverImage, customFieldsData, status, tags, excerpt, isFeatured, publishedAt });
       await updatePost(postId, payload);
-      navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}`);
+      navigate(returnPath);
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || "Failed to update post";
       setError(Array.isArray(msg) ? msg[0] : msg);
@@ -125,7 +127,7 @@ export const EditPostPage: React.FC = () => {
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/80 backdrop-blur-md">
         <div className="container-max mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 text-sm">
-            <button onClick={() => navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}`)} className="flex items-center gap-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors">
+            <button onClick={() => navigate(returnPath)} className="flex items-center gap-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors">
               <ArrowLeft size={15} /> Back
             </button>
             <ChevronRight size={13} className="text-[var(--color-border)]" />
@@ -142,15 +144,15 @@ export const EditPostPage: React.FC = () => {
             <button form="create-post-form" type="submit" disabled={saving || !title.trim()} className="flex items-center gap-2 h-9 px-5 rounded-lg border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-sm transition-all disabled:opacity-50 hover:opacity-85">
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
             </button>
-            <button
+            {portfolioId && <button
               type="button"
               onClick={() => window.open(`/preview-post/${portfolioId}/${postId}`, '_blank')}
               className="flex items-center gap-2 h-9 px-4 rounded-lg bg-[var(--color-surface-2)] text-[var(--color-text)] hover:bg-[var(--color-border)] transition-colors text-sm font-medium"
               title="Preview internal"
             >
               <Eye size={14} /> Preview
-            </button>
-            {portfolio && currentPost && currentPost.status === 'published' && (
+            </button>}
+            {portfolioId && portfolio && currentPost && currentPost.status === 'published' && (
               <a
                 href={`/${user?.username ?? ''}/${portfolio.slug}/post/${currentPost.slug}`}
                 target="_blank"

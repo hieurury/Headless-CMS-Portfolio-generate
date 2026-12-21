@@ -1,3 +1,5 @@
+import type { ClientSession } from 'mongoose';
+import type { ProjectDataSource } from '../projects/project-source';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -12,9 +14,44 @@ export class PortfoliosRepository {
     private readonly model: Model<PortfolioDocument>,
   ) {}
 
-  create(ownerId: string, data: CreatePortfolioDto): Promise<PortfolioDocument> {
+  create(
+    ownerId: string,
+    data: CreatePortfolioDto,
+  ): Promise<PortfolioDocument> {
     const owner = new Types.ObjectId(ownerId);
-    return new this.model({ ...data, owner }).save();
+    return new this.model({
+      ...data,
+      owner,
+      sourcePolicy: { revision: 1, sources: [] },
+    }).save();
+  }
+
+  projectRecords(owner: string, id?: string): Promise<PortfolioDocument[]> {
+    return this.model
+      .find({ owner: new Types.ObjectId(owner), ...(id && { _id: id }) })
+      .select('+sourcePolicy')
+      .sort({ createdAt: -1 })
+      .exec();
+  }
+
+  saveSources(
+    owner: string,
+    id: string,
+    revision: number,
+    sources: ProjectDataSource[],
+  ): Promise<PortfolioDocument | null> {
+    const version =
+      revision === 0
+        ? { sourcePolicy: { $exists: false } }
+        : { 'sourcePolicy.revision': revision };
+    return this.model
+      .findOneAndUpdate(
+        { _id: id, owner: new Types.ObjectId(owner), ...version },
+        { $set: { sourcePolicy: { revision: revision + 1, sources } } },
+        { returnDocument: 'after' },
+      )
+      .select('+sourcePolicy')
+      .exec();
   }
 
   async slugExists(
@@ -77,18 +114,34 @@ export class PortfoliosRepository {
     return portfolio.save();
   }
 
-  async remove(id: string): Promise<void> {
-    await this.model.findByIdAndDelete(new Types.ObjectId(id)).exec();
-  }
-
-  async addPage(portfolio: PortfolioDocument, pageId: Types.ObjectId) {
-    portfolio.pages.push(pageId);
-    await portfolio.save();
-  }
-
-  async removePage(portfolioId: string, pageId: Types.ObjectId) {
-    await this.model
-      .findByIdAndUpdate(portfolioId, { $pull: { pages: pageId } })
+  async remove(id: string, ownerId: string) {
+    const result = await this.model
+      .deleteOne({
+        _id: new Types.ObjectId(id),
+        owner: new Types.ObjectId(ownerId),
+      })
       .exec();
+    return result.deletedCount === 1;
+  }
+
+  async changePageLink(
+    id: string,
+    owner: string,
+    pageId: Types.ObjectId,
+    action: 'add' | 'remove',
+    session: ClientSession,
+  ) {
+    const change =
+      action === 'add'
+        ? { $addToSet: { pages: pageId } }
+        : { $pull: { pages: pageId } };
+    const result = await this.model
+      .updateOne(
+        { _id: new Types.ObjectId(id), owner: new Types.ObjectId(owner) },
+        change,
+        { session },
+      )
+      .exec();
+    return result.matchedCount === 1;
   }
 }

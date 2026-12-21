@@ -1,3 +1,4 @@
+import { ProjectsModule } from './projects/projects.module';
 import { ContentModule } from './content/content.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -44,6 +45,7 @@ import { PostsModule } from './posts/posts.module';
     PosttypeModule,
     PostsModule,
     ContentModule,
+    ProjectsModule,
   ],
 })
 export class AppModule {}

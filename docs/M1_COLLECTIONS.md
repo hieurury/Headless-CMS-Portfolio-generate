@@ -18,7 +18,7 @@ Một tài khoản có thể lưu nhiều tập dữ liệu độc lập với w
 | `slug, layout, seoMeta, viewCount` | Các thuộc tính trong `entry.blog` | Chỉ đọc ở API mới. Blog giữ cơ chế tạo slug, bố cục và bộ đếm cũ. |
 | `createdAt`, `updatedAt` | Cùng tên | Do Mongoose quản lý, ngày tạo giữ nguyên. |
 
-[BlogAdapter](../src/content/blog.adapter.ts) gọi PosttypeService và PostsService. Hai model Mongoose vẫn là Posttype và Post, dùng collection `posttypes` và `posts` với index unique `slug_1`. Giữ `ref: 'Posttype'`, populate ở PublishedPosts và `$lookup.from: 'posts'` ở Explore. Các truy vấn public, metadata và sitemap vẫn dùng đường đọc Blog. TD-02 và TD-03 được theo dõi riêng.
+[BlogAdapter](../src/content/blog.adapter.ts) gọi PosttypeService và PostsService. Hai model Mongoose vẫn là Posttype và Post, dùng collection `posttypes` và `posts` với index unique `slug_1`. Giữ `ref: 'Posttype'` và populate ở PublishedPosts. Từ [M3](M3_PROJECT_SOURCES.md), Explore và sitemap đọc Blog theo phạm vi Project.
 
 [Client](../client/src/features/collections/blogAdapter.ts) đọc danh sách loại bài và các bài theo loại qua API mới rồi chuyển về PostType và Post cho dashboard. Màn tất cả bài, xem chi tiết, tạo, sửa, xóa vẫn dùng API cũ. Có thể chuyển hai hàm danh sách về `GET /posttype` và `GET /posts?postTypeId=…` mà không chuyển dữ liệu.
 
@@ -53,8 +53,8 @@ Dùng `id` vừa nhận trong `POST /api/v1/collections/:id/entries`
 { "data": { "question": "Thủ đô Việt Nam là gì?", "points": 0, "active": false } }
 ```
 
-Dữ liệu custom nằm ở `collection_definitions` và `entries`. Server kiểm tra trường bắt buộc, khóa lạ và kiểu text, number, boolean. Kể cả khi status là published, Entry custom chưa xuất hiện ở bất kỳ website nào. M1 chưa cho thay schema hoặc xóa Collection qua API chung. [M2](M2_SCHEMA_FORMS.md) bổ sung schema lồng nhau, màn Collections và sinh form. Kết nối nguồn dữ liệu của Project thuộc M3.
+Dữ liệu custom nằm ở `collection_definitions` và `entries`. Server kiểm tra trường bắt buộc, khóa lạ và kiểu text, number, boolean. Kể cả khi status là published, Entry custom chưa xuất hiện ở bất kỳ website nào. M1 chưa cho thay schema hoặc xóa Collection qua API chung. [M2](M2_SCHEMA_FORMS.md) bổ sung schema lồng nhau, màn Collections và sinh form. Xem [M3](M3_PROJECT_SOURCES.md) về kết nối nguồn dữ liệu của Project.
 
 ## Đối chiếu
 
-Chạy `npm run test:m0` với MongoDB Docker đã cấu hình ở 127.0.0.1:27017. Bộ kiểm tra tạo database riêng theo từng lần chạy, dùng Nest, JWT và MongoDB thật với bộ dữ liệu kiểm soát được. Chỉ database đó bị xóa khi kết thúc. Xem [nhật ký](../task/task-17.md) về phạm vi xác minh. Chưa thực hiện migration hay kiểm kê dữ liệu cá nhân.
+Chạy `npm run test:m0` với MongoDB Docker đã cấu hình ở 127.0.0.1:27018. Bộ kiểm tra tạo database riêng theo từng lần chạy, dùng Nest, JWT và MongoDB thật với bộ dữ liệu kiểm soát được. Chỉ database đó bị xóa khi kết thúc. Xem [nhật ký](../task/task-17.md) về phạm vi xác minh. Chưa thực hiện migration hay kiểm kê dữ liệu cá nhân.

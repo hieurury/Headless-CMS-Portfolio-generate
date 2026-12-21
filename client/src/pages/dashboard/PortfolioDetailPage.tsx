@@ -1,3 +1,4 @@
+import { PostTypeModal } from '../../features/posttypes/PostTypeModal';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
@@ -13,7 +14,7 @@ import {
   ArrowLeft, Plus, FileText, Eye, Trash2,
   Loader2, Code2, ChevronRight, Pencil, Globe, Lock, Check,
   Folder, Briefcase, Code, Palette, Laptop, Camera, Book, Video, Image as ImageIcon, Sun, Moon,
-  Layers, Tag, AlignLeft, Settings, X, GripVertical,
+  Layers, Tag, AlignLeft, X,
 } from 'lucide-react';
 import { useAuthStore } from '../../features/auth/authStore';
 import { useAlertStore } from '../../store/alertStore';
@@ -43,7 +44,6 @@ export const PortfolioDetailPage: React.FC = () => {
   const fetchPostTypes = usePostStore((state) => state.fetchPostTypes);
   const fetchPosts = usePostStore((state) => state.fetchPosts);
   const removePost = usePostStore((state) => state.removePost);
-  const createPostType = usePostStore((state) => state.createPostType);
   const removePostType = usePostStore((state) => state.removePostType);
   const { showConfirm } = useAlertStore();
   const [activeTab, setActiveTab] = useState<'pages' | 'posts'>('pages');
@@ -61,7 +61,7 @@ export const PortfolioDetailPage: React.FC = () => {
     slug: '',
     description: '',
     icon: 'Folder',
-    categories: ['technology'] as string[],
+    categories: [] as string[],
   });
   const [showEditIconPicker, setShowEditIconPicker] = useState(false);
   const [updatingPortfolio, setUpdatingPortfolio] = useState(false);
@@ -69,10 +69,6 @@ export const PortfolioDetailPage: React.FC = () => {
 
   // PostType creation modal state
   const [showPostTypeModal, setShowPostTypeModal] = useState(false);
-  const [ptForm, setPtForm] = useState({ name: '', description: '' });
-  const [ptFields, setPtFields] = useState<Array<{ name: string; label: string; type: string; options: string }>>([]);
-  const [ptSaving, setPtSaving] = useState(false);
-  const [ptError, setPtError] = useState<string | null>(null);
 
   const lang = t(language).dashboard;
   const userId = user?._id;
@@ -104,7 +100,7 @@ export const PortfolioDetailPage: React.FC = () => {
         slug: portfolio.slug || '',
         description: portfolio.description || '',
         icon: portfolio.meta?.icon || 'Folder',
-        categories: portfolio.categories?.length ? [...portfolio.categories] : ['technology'],
+        categories: portfolio.categories?.length ? [...portfolio.categories] : [],
       });
       setEditError(null);
       setShowEditModal(true);
@@ -149,43 +145,6 @@ export const PortfolioDetailPage: React.FC = () => {
       setCreating(false);
     }
   };
-
-  const handleCreatePostType = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPtSaving(true);
-    setPtError(null);
-    try {
-      const customFieldsSchema = ptFields.map((f) => ({
-        name: f.name.trim().replace(/\s+/g, '_').toLowerCase(),
-        label: f.label.trim(),
-        type: f.type,
-        options: f.options ? f.options.split(',').map((o) => o.trim()).filter(Boolean) : undefined,
-      }));
-      const created = await createPostType({
-        name: ptForm.name.trim(),
-        description: ptForm.description.trim(),
-        customFieldsSchema,
-      });
-      setSelectedPostTypeId(created._id);
-      setShowPostTypeModal(false);
-      setPtForm({ name: '', description: '' });
-      setPtFields([]);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Failed to create post type';
-      setPtError(Array.isArray(msg) ? msg[0] : msg);
-    } finally {
-      setPtSaving(false);
-    }
-  };
-
-  const addPtField = () =>
-    setPtFields((prev) => [...prev, { name: '', label: '', type: 'text', options: '' }]);
-
-  const updatePtField = (i: number, key: string, val: string) =>
-    setPtFields((prev) => prev.map((f, idx) => (idx === i ? { ...f, [key]: val } : f)));
-
-  const removePtField = (i: number) =>
-    setPtFields((prev) => prev.filter((_, idx) => idx !== i));
 
   return (
     <div className="min-h-screen">
@@ -238,9 +197,9 @@ export const PortfolioDetailPage: React.FC = () => {
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-text)] mb-1">{portfolio?.title ?? '...'}</h1>
             <p className="text-[var(--color-text-muted)] text-xs sm:text-sm font-mono">/{portfolio?.slug}</p>
-            {(portfolio?.categories ?? ['technology']).length > 0 && (
+            {(portfolio?.categories ?? []).length > 0 && (
               <div className="flex items-center gap-1.5 flex-wrap mt-2">
-                {(portfolio?.categories ?? ['technology']).map((cat) => (
+                {(portfolio?.categories ?? []).map((cat) => (
                   <span
                     key={cat}
                     className="inline-flex items-center px-2 py-0.5 rounded-sm text-[10px] font-mono font-medium border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"
@@ -283,6 +242,9 @@ export const PortfolioDetailPage: React.FC = () => {
                 {portfolio.isPublished ? lang.public : lang.private}
               </button>
             )}
+            <Link className="rounded border border-[var(--color-border)] px-3 py-2 text-xs font-semibold" to={`/${user?.username}/dashboard/collections/projects/${portfolioId}`}>
+              {language === 'vi' ? 'Nguồn dữ liệu' : 'Data sources'}
+            </Link>
             {activeTab === 'pages' && (
               <button
                 id="create-page-btn"
@@ -463,13 +425,16 @@ export const PortfolioDetailPage: React.FC = () => {
         {/* ── Posts Tab ─────────────────────────────────────────────────── */}
         {activeTab === 'posts' && (
           <div className="space-y-6">
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {language === 'vi' ? 'Danh sách bài của tài khoản. Mở Nguồn dữ liệu để chọn bài hiển thị trên website này.' : 'Account posts. Open Data sources to choose which posts appear on this site.'}
+            </p>
             {/* PostType filter row */}
             <div>
               {/* PostType header row */}
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">Post Types</p>
                 <button
-                  onClick={() => { setShowPostTypeModal(true); setPtError(null); }}
+                  onClick={() => { setShowPostTypeModal(true); }}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)] transition-all"
                 >
                   <Plus size={12} /> New Collection Type
@@ -481,7 +446,7 @@ export const PortfolioDetailPage: React.FC = () => {
                   <Layers size={22} className="text-[var(--color-text-muted)]" />
                   <p className="text-xs text-[var(--color-text-muted)] font-mono">No post types configured yet.</p>
                   <button
-                    onClick={() => { setShowPostTypeModal(true); setPtError(null); }}
+                    onClick={() => { setShowPostTypeModal(true); }}
                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] text-xs font-semibold hover:opacity-90 transition-all shadow-sm"
                   >
                     <Plus size={13} /> Create First Post Type
@@ -734,153 +699,7 @@ export const PortfolioDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── Create PostType Modal ──────────────────────────────────────────── */}
-      {showPostTypeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setShowPostTypeModal(false)}>
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <div
-            className="relative w-full max-w-lg bg-[var(--color-surface)] border border-[var(--color-border)] rounded p-6 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
-                <Settings size={16} /> New Post Type
-              </h2>
-              <button onClick={() => setShowPostTypeModal(false)} className="p-1.5 rounded hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] transition-colors">
-                <X size={16} />
-              </button>
-            </div>
-
-            {ptError && (
-              <div className="mb-4 px-4 py-2.5 rounded bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
-                {ptError}
-              </div>
-            )}
-
-            <form onSubmit={handleCreatePostType} className="space-y-4">
-              {/* Name */}
-              <div>
-                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Name *</label>
-                <input
-                  id="posttype-name"
-                  value={ptForm.name}
-                  onChange={(e) => setPtForm({ ...ptForm, name: e.target.value })}
-                  placeholder="e.g. Blog Post, Project, Product"
-                  required
-                  className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all text-xs"
-                />
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Description (optional)</label>
-                <input
-                  value={ptForm.description}
-                  onChange={(e) => setPtForm({ ...ptForm, description: e.target.value })}
-                  placeholder="Short description of this post type"
-                  className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all text-xs"
-                />
-              </div>
-
-              {/* Custom Fields */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-mono text-[var(--color-text-muted)]">Custom Fields</label>
-                  <button
-                    type="button"
-                    onClick={addPtField}
-                    className="flex items-center gap-1 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-                  >
-                    <Plus size={13} /> Add Field
-                  </button>
-                </div>
-
-                {ptFields.length === 0 ? (
-                  <div
-                    onClick={addPtField}
-                    className="flex items-center justify-center py-6 rounded border border-dashed border-[var(--color-border)] text-xs text-[var(--color-text-faint)] hover:border-[var(--color-text-muted)] hover:text-[var(--color-text-muted)] cursor-pointer transition-all gap-2"
-                  >
-                    <Plus size={13} /> Click to add a custom field
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {ptFields.map((field, i) => (
-                      <div key={i} className="flex items-start gap-2 p-3 rounded border border-[var(--color-border)] bg-[var(--color-surface-2)]">
-                        <GripVertical size={14} className="mt-2.5 text-[var(--color-text-faint)] shrink-0" />
-                        <div className="flex-1 grid grid-cols-2 gap-2">
-                          <input
-                            value={field.label}
-                            onChange={(e) => updatePtField(i, 'label', e.target.value)}
-                            placeholder="Label (e.g. Price)"
-                            className="h-8 px-2.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-xs placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all"
-                          />
-                          <input
-                            value={field.name}
-                            onChange={(e) => updatePtField(i, 'name', e.target.value)}
-                            placeholder="Key (e.g. price)"
-                            className="h-8 px-2.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-xs placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all font-mono"
-                          />
-                          <select
-                            value={field.type}
-                            onChange={(e) => updatePtField(i, 'type', e.target.value)}
-                            className="h-8 px-2.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-xs focus:outline-none focus:border-[var(--color-text)] transition-all cursor-pointer"
-                          >
-                            <option value="text">Text</option>
-                            <option value="textarea">Textarea</option>
-                            <option value="markdown">Markdown ✦</option>
-                            <option value="number">Number</option>
-                            <option value="url">URL</option>
-                            <option value="date">Date</option>
-                            <option value="select">Select</option>
-                            <option value="image">Image ✦</option>
-                          </select>
-                          {field.type === 'select' ? (
-                            <input
-                              value={field.options}
-                              onChange={(e) => updatePtField(i, 'options', e.target.value)}
-                              placeholder="Options: A, B, C"
-                              className="h-8 px-2.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] text-xs placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all"
-                            />
-                          ) : (
-                            <div className="h-8" />
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removePtField(i)}
-                          className="p-1.5 mt-0.5 rounded text-[var(--color-text-faint)] hover:text-red-500 hover:bg-red-500/10 transition-colors shrink-0"
-                        >
-                          <X size={13} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPostTypeModal(false)}
-                  className="flex-1 h-10 rounded border border-[var(--color-border)] text-[var(--color-text)] font-medium text-xs transition-all hover:bg-[var(--color-surface-2)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  id="posttype-create-confirm"
-                  type="submit"
-                  disabled={ptSaving || !ptForm.name.trim()}
-                  className="flex-1 flex items-center justify-center gap-2 h-10 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs transition-all disabled:opacity-50 hover:opacity-85 shadow-sm"
-                >
-                  {ptSaving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                  Create
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {showPostTypeModal && <PostTypeModal close={() => setShowPostTypeModal(false)} onCreated={setSelectedPostTypeId} />}
 
       {/* ── Edit Portfolio Modal ──────────────────────────────────────────── */}
       {showEditModal && (
@@ -1040,7 +859,7 @@ export const PortfolioDetailPage: React.FC = () => {
                 <button
                   id="portfolio-edit-confirm"
                   type="submit"
-                  disabled={updatingPortfolio || !editForm.title.trim()}
+                  disabled={updatingPortfolio || !editForm.title.trim() || !editForm.categories.length}
                   className="flex-1 flex items-center justify-center gap-2 h-10 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs transition-all disabled:opacity-60 hover:opacity-90 shadow-sm"
                 >
                   {updatingPortfolio ? (

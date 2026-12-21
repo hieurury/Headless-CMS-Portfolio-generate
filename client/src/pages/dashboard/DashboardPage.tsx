@@ -80,7 +80,7 @@ export const DashboardPage: React.FC = () => {
     slug: '',
     description: '',
     icon: 'Folder',
-    categories: ['technology'] as string[],
+    categories: [] as string[],
   });
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -118,10 +118,10 @@ export const DashboardPage: React.FC = () => {
         slug: cleanSlug,
         description: form.description,
         meta: { icon: form.icon },
-        categories: form.categories.length > 0 ? form.categories : ['technology'],
+        categories: form.categories,
       });
       setShowCreate(false);
-      setForm({ title: '', slug: '', description: '', icon: 'Folder', categories: ['technology'] });
+      setForm({ title: '', slug: '', description: '', icon: 'Folder', categories: [] });
       navigate(`/${user?.username}/dashboard/portfolios/${p._id}`);
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message;
@@ -398,9 +398,9 @@ export const DashboardPage: React.FC = () => {
                         )}
 
                         {/* Category tags */}
-                        {(p.categories ?? ['technology']).length > 0 && (
+                        {(p.categories ?? []).length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-3">
-                            {(p.categories ?? ['technology']).map((cat) => (
+                            {(p.categories ?? []).map((cat) => (
                               <span
                                 key={cat}
                                 className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[9px] font-mono font-medium border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"
@@ -634,7 +634,7 @@ export const DashboardPage: React.FC = () => {
                 <button
                   id="portfolio-create-confirm"
                   type="submit"
-                  disabled={creating}
+                  disabled={creating || !form.categories.length}
                   className="flex-1 flex items-center justify-center gap-2 h-10 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs transition-all disabled:opacity-60 hover:opacity-90 shadow-sm"
                 >
                   {creating ? (

@@ -51,20 +51,17 @@ export class PublicController {
   async getSitemap() {
     const data = await this.sitemap.getSitemapData();
     const frontendUrl = publicFrontendUrl();
-    const now = new Date().toISOString();
 
     const staticUrls = [
       {
         loc: `${frontendUrl}/`,
         changefreq: 'weekly',
         priority: '1.0',
-        lastmod: now,
       },
       {
         loc: `${frontendUrl}/explore`,
         changefreq: 'daily',
         priority: '0.9',
-        lastmod: now,
       },
     ];
 
@@ -73,7 +70,6 @@ export class PublicController {
         (item) => `
   <url>
     <loc>${item.loc}</loc>
-    <lastmod>${item.lastmod}</lastmod>
     <changefreq>${item.changefreq}</changefreq>
     <priority>${item.priority}</priority>
   </url>`,
@@ -84,8 +80,7 @@ export class PublicController {
       .map(
         (item) => `
   <url>
-    <loc>${frontendUrl}${item.urlPath}</loc>
-    <lastmod>${item.lastmod.toISOString()}</lastmod>
+    <loc>${frontendUrl}${item.urlPath}</loc>${item.lastmod ? `\n    <lastmod>${item.lastmod.toISOString()}</lastmod>` : ''}
     <changefreq>${item.isPage ? 'weekly' : 'daily'}</changefreq>
     <priority>${item.isPage ? '0.7' : '0.8'}</priority>
   </url>`,
@@ -156,6 +151,20 @@ Sitemap: ${frontendUrl}/sitemap.xml
     @Param('portfolioSlug') portfolioSlug: string,
   ) {
     return this.publicService.findPublicPortfolio(username, portfolioSlug);
+  }
+
+  // Only explicitly granted sources have public list and detail endpoints.
+  @Get([
+    'user/:username/:portfolioSlug/sources/:collectionId/entries',
+    'user/:username/:portfolioSlug/sources/:collectionId/entries/:entryId',
+  ])
+  readSource(
+    @Param('username') username: string,
+    @Param('portfolioSlug') slug: string,
+    @Param('collectionId') collectionId: string,
+    @Param('entryId') entryId?: string,
+  ) {
+    return this.publicService.readSource(username, slug, collectionId, entryId);
   }
 
   /**

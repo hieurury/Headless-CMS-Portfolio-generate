@@ -1,3 +1,5 @@
+import { InjectConnection } from '@nestjs/mongoose';
+import type { Connection } from 'mongoose';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { isObjectIdOrHexString } from 'mongoose';
 import { PostsService } from '../posts/posts.service';
@@ -8,6 +10,7 @@ import { PosttypeRepository } from './posttype.repository';
 @Injectable()
 export class PosttypeService {
   constructor(
+    @InjectConnection() private readonly db: Connection,
     private readonly posttypes: PosttypeRepository,
     private readonly posts: PostsService,
   ) {}
@@ -41,8 +44,10 @@ export class PosttypeService {
   }
 
   async remove(id: string, authorId: string) {
-    const deleted = await this.posttypes.remove(id, authorId);
-    if (deleted) await this.posts.removeByPostType(id, authorId);
-    return deleted;
+    return this.db.transaction(async (session) => {
+      const deleted = await this.posttypes.remove(id, authorId, session);
+      if (deleted) await this.posts.removeByPostType(id, authorId, session);
+      return deleted;
+    });
   }
 }

@@ -1,3 +1,4 @@
+import type { SourcePolicy } from '../../projects/project-source';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
 
@@ -6,7 +7,6 @@ export type PortfolioDocument = Portfolio & Document;
 /**
  * Canonical list of portfolio category keys.
  * - Min 1, Max 3 per portfolio.
- * - Default: ['technology']
  */
 export const PORTFOLIO_CATEGORIES = [
   'technology',
@@ -188,8 +188,12 @@ export class PortfolioMeta {
   fonts: PortfolioFonts;
 }
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: 'portfolios' })
 export class Portfolio {
+  // Unversioned documents are legacy sites. All creates initialize revision 1 explicitly.
+  @Prop({ type: Object, default: undefined, select: false })
+  sourcePolicy?: SourcePolicy;
+
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   owner: Types.ObjectId;
 
@@ -211,15 +215,21 @@ export class Portfolio {
   /**
    * Industry/profession categories for this portfolio.
    * - Min: 1  Max: 3
-   * - Default: ['technology']
    */
   @Prop({
     type: [String],
     enum: PORTFOLIO_CATEGORIES,
-    default: ['technology'],
+    required: true,
+    default: undefined,
     validate: [
-      { validator: (arr: string[]) => arr.length >= 1, message: 'At least 1 category is required' },
-      { validator: (arr: string[]) => arr.length <= 3, message: 'At most 3 categories are allowed' },
+      {
+        validator: (arr: string[]) => arr.length >= 1,
+        message: 'At least 1 category is required',
+      },
+      {
+        validator: (arr: string[]) => arr.length <= 3,
+        message: 'At most 3 categories are allowed',
+      },
     ],
   })
   categories: string[];
