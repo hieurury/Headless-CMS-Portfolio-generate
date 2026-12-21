@@ -25,10 +25,14 @@ export class PostsService {
     return this.posts.findAll(authorId, postTypeId);
   }
 
-  async findOne(authorId: string, id: string): Promise<Post> {
+  async findOne(
+    authorId: string,
+    id: string,
+    collectionId?: string,
+  ): Promise<Post> {
     return this.requirePost(
       id,
-      await this.posts.findById(authorId, this.validId(id)),
+      await this.posts.findById(authorId, this.validId(id), collectionId),
     );
   }
 
@@ -36,6 +40,7 @@ export class PostsService {
     authorId: string,
     id: string,
     dto: UpdatePostDto,
+    collectionId?: string,
   ): Promise<Post> {
     if (dto.postTypeId !== undefined)
       await this.requireOwnedType(dto.postTypeId, authorId);
@@ -43,12 +48,20 @@ export class PostsService {
       authorId,
       this.validId(id),
       preparePostUpdate(dto),
+      collectionId,
     );
     return this.requirePost(id, post);
   }
 
-  async remove(authorId: string, id: string): Promise<void> {
-    this.requirePost(id, await this.posts.remove(authorId, this.validId(id)));
+  async remove(
+    authorId: string,
+    id: string,
+    collectionId?: string,
+  ): Promise<void> {
+    this.requirePost(
+      id,
+      await this.posts.remove(authorId, this.validId(id), collectionId),
+    );
   }
 
   removeByPostType(postTypeId: string, authorId: string): Promise<void> {

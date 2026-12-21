@@ -7,6 +7,7 @@ import { PosttypeDataModule } from './posttype-data.module';
 @Module({
   imports: [PostsModule, PosttypeDataModule],
   controllers: [PosttypeController],
+  exports: [PosttypeService],
   providers: [PosttypeService],
 })
 export class PosttypeModule {}

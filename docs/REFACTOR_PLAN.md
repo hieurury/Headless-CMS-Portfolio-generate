@@ -10,7 +10,7 @@
 
 ## Lộ trình chuyển đổi mô hình
 
-M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. Client dùng kiểu Post cũ cho tới khi M1 có bộ chuyển đổi.
+M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog cho API và client.
 
 | Mốc | Công việc | Điều kiện nghiệm thu |
 | --- | --- | --- |

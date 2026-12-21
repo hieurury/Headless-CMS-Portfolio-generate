@@ -1,6 +1,6 @@
 # Phát triển sau refactor
 
-Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. Dưới đây là thứ tự đề xuất, chưa triển khai các tính năng này.
+Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14 và [M1](M1_COLLECTIONS.md) đã hoàn thành. TD-04 và TD-13 còn mở. M2–M7 là kế hoạch.
 
 ## Đợt đầu · Quyền truy cập và M1
 
@@ -13,7 +13,7 @@ Mục tiêu đầu tiên là để một tài khoản tạo được Collection 
 | 5 | M1b. Tạo kiểu chung và bộ chuyển đổi Blog. Dùng repository hiện có dưới lớp tương thích. Đưa title, excerpt, coverImage, tags và các quy tắc đặc thù Blog về đúng nơi. | Đọc rồi ghi ngược bài cũ giữ ID, slug, trạng thái, ngày, custom field và giá trị rỗng. Collection ngoài Blog có thể không có tiêu đề bài hoặc ảnh bìa. |
 | 6 | M1c. Cho hợp đồng cũ đi qua bộ chuyển đổi. Rà API quản trị, public, SEO và kiểu client. So sánh dữ liệu trước khi bật đường đọc mới. | Các màn tạo, sửa và xem bài vẫn hoạt động với dữ liệu cũ. Có thể quay lại đường đọc cũ. Entry chưa cần một Project. |
 
-Ưu tiên thay đổi số 1 trước khi mở rộng khả năng chia sẻ. Từng thay đổi quyền có tiêu chí riêng và cập nhật mục tương ứng trong [technical debt](TECHNICAL_DEBT.md). Giữ lịch sử M0 để phân biệt lỗi cũ với hành vi mới mong muốn.
+Xem nhật ký [TD-01](../task/task-15.md), [TD-14](../task/task-16.md) và [M1](../task/task-17.md). Từng thay đổi quyền có tiêu chí riêng và cập nhật mục tương ứng trong [technical debt](TECHNICAL_DEBT.md). Giữ lịch sử M0 để phân biệt lỗi cũ với hành vi mới mong muốn.
 
 ## Các mốc tiếp theo
 

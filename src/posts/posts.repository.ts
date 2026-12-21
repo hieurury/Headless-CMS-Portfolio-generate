@@ -8,6 +8,14 @@ import { Post } from './schemas/post.schema';
 export class PostsRepository {
   constructor(@InjectModel(Post.name) private readonly model: Model<Post>) {}
 
+  private scope(authorId: string, id: string, collectionId?: string) {
+    return {
+      _id: id,
+      authorId,
+      ...(collectionId !== undefined ? { postTypeId: collectionId } : {}),
+    };
+  }
+
   create(data: NewPost): Promise<Post> {
     return new this.model(data).save();
   }
@@ -17,26 +25,51 @@ export class PostsRepository {
     return this.model.find(filter).sort({ createdAt: -1 }).exec();
   }
 
-  findById(authorId: string, id: string): Promise<Post | null> {
-    return this.model.findOne({ _id: id, authorId }).exec();
+  findById(
+    authorId: string,
+    id: string,
+    collectionId?: string,
+  ): Promise<Post | null> {
+    return this.model.findOne(this.scope(authorId, id, collectionId)).exec();
   }
 
   update(
     authorId: string,
     id: string,
     changes: PostChanges,
+    collectionId?: string,
   ): Promise<Post | null> {
+    // Entry PATCH changes individual keys. The legacy /posts DTO replaces the entire object.
+    const { customFieldsData, ...rest } = changes;
+    const patch =
+      collectionId !== undefined && customFieldsData !== undefined
+        ? {
+            ...rest,
+            ...Object.fromEntries(
+              Object.entries(customFieldsData).map(([key, value]) => [
+                'customFieldsData.' + key,
+                value,
+              ]),
+            ),
+          }
+        : changes;
     return this.model
       .findOneAndUpdate(
-        { _id: id, authorId },
-        { $set: changes },
+        this.scope(authorId, id, collectionId),
+        { $set: patch },
         { returnDocument: 'after' },
       )
       .exec();
   }
 
-  remove(authorId: string, id: string): Promise<Post | null> {
-    return this.model.findOneAndDelete({ _id: id, authorId }).exec();
+  remove(
+    authorId: string,
+    id: string,
+    collectionId?: string,
+  ): Promise<Post | null> {
+    return this.model
+      .findOneAndDelete(this.scope(authorId, id, collectionId))
+      .exec();
   }
 
   async removeByPostType(postTypeId: string, authorId: string): Promise<void> {

@@ -20,9 +20,13 @@ export class FieldDefinition {
 const FieldDefinitionSchema = SchemaFactory.createForClass(FieldDefinition);
 
 @Schema({
+  collection: 'posttypes',
   timestamps: true,
 })
 export class Posttype extends Document {
+  declare createdAt: Date;
+  declare updatedAt: Date;
+
   @Prop({ required: true })
   name: string;
 

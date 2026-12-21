@@ -1,6 +1,1 @@
-export enum POST_STATUS {
-  DRAFT = 'draft',
-  PUBLISHED = 'published',
-  ARCHIVED = 'archived',
-  SCHEDULED = 'scheduled',
-}
+export { EntryStatus as POST_STATUS } from '../content/content.types';

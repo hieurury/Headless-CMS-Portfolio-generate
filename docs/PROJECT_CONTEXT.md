@@ -10,6 +10,7 @@ Headless CMS cho phép tác giả thiết kế portfolio, quản lý các trang,
 | --- | --- | --- |
 | Thay đổi HTTP, JWT, lỗi | [main.ts](../src/main.ts), [common](../src/common), [auth](../src/auth) | [API client](../client/src/services/api.ts), [accounts](../src/accounts) |
 | Sửa portfolio hoặc trang | [portfolios](../src/portfolios), [pages](../src/pages) | [portfolio.service.ts](../client/src/features/portfolios/portfolio.service.ts), [page.service.ts](../client/src/features/pages/page.service.ts) |
+| Sửa Collection và Entry | [content](../src/content), [bảng ánh xạ M1](M1_COLLECTIONS.md) | [client](../client/src/features/collections), [kiểm tra HTTP](../test/m0/legacy.e2e-spec.ts) |
 | Sửa nội dung động | [posttype](../src/posttype), [posts](../src/posts) | [postStore.ts](../client/src/features/posts/postStore.ts), [post.service.ts](../client/src/features/posts/post.service.ts) |
 | Kiểm tra trang công khai hoặc SEO | [public.controller.ts](../src/public/public.controller.ts), [public.service.ts](../src/public/public.service.ts) | [Trang public](../client/src/pages/public), [renderer](../client/src/core/renderer) |
 | Thay đổi layout hoặc AI | [components](../src/components), [ai](../src/ai) | [registry](../client/src/core/registry), [kiểu layout](../client/src/core/types/layout.types.ts) |

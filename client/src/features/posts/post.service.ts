@@ -1,9 +1,10 @@
+import { listBlogPosts } from '../collections/blogAdapter';
 import api from '../../services/api';
 import type { Post, CreatePostPayload } from './types';
 export const postService = {
   getAll: async (postTypeId?: string): Promise<Post[]> => {
-    const params = postTypeId ? { postTypeId } : {};
-    const res = await api.get<Post[]>('/posts', { params });
+    if (postTypeId) return listBlogPosts(postTypeId);
+    const res = await api.get<Post[]>('/posts');
     return res.data;
   },
 

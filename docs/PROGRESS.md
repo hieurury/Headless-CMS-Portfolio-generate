@@ -1,17 +1,18 @@
 # Tiến độ refactor
 
-**Đã triển khai Phase 1–12 trên nhánh `codex/refactor-posttype-post`.** M0 là mốc lịch sử trên dữ liệu mẫu. M1–M7 còn ở [kế hoạch phát triển](DEVELOPMENT_PLAN.md). Code hiện vẫn dùng Posttype, Post và Portfolio. Chưa có migration, merge hoặc deploy.
+**Đã hoàn thành Phase 1–12, TD-01, TD-14 và [M1](M1_COLLECTIONS.md)** trên nhánh `codex/refactor-posttype-post`. Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
 
 ## Tiếp tục ở đâu
 
 1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. TD-14 đã giới hạn trường tùy chỉnh công khai. Người dùng chọn loại bài trong dashboard rồi mở **Trường công khai** để xác nhận các trường được hiển thị.
-2. Thực hiện M1 theo [kế hoạch](DEVELOPMENT_PLAN.md). Giữ Collection độc lập với Project như [kiến trúc đích](ARCHITECTURE.md#mo-hinh-dich). Không tự gán bài cho website đầu tiên.
+2. Tiếp theo là M2 về schema lồng nhau và sinh form. TD-04 và TD-13 vẫn mở. Xem [kế hoạch](DEVELOPMENT_PLAN.md) trước khi đổi quy tắc xóa hoặc liên kết.
 3. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
 
 ## Nhật ký công việc
 
 | Tệp | Kết quả |
 | --- | --- |
+| [task-17](../task/task-17.md) | M1 · Collection và Entry, giữ tương thích Blog |
 | [task-16](../task/task-16.md) | TD-14 · Chủ tài khoản chọn trường được công khai |
 | [task-15](../task/task-15.md) | TD-01 · Mỗi tài khoản quản lý bài của mình |
 | [task-14](../task/task-14.md) | Lưu mốc refactor và tắt triển khai tự động |
@@ -30,6 +31,8 @@
 | [task-13](../task/task-13.md) | Thứ tự phát triển tiếp theo |
 
 ## Kiểm tra sau refactor
+
+- Từ [task 15](../task/task-15.md), `npm run test:m0` yêu cầu MongoDB Docker thật. Xem [task 17](../task/task-17.md) về kết quả và kiểm tra tương thích mới nhất.
 
 - Xem [task 11](../task/task-11.md) về kết nối thật. Không gửi email, tạo nội dung AI, upload hoặc xóa media thật trong lượt kiểm tra kết nối.
 - Xem [task 12](../task/task-12.md) về TypeScript, build và kiểm tra hàm AI. Chưa kiểm tra bằng trình duyệt hoặc chạy toàn bộ luồng nghiệp vụ trên dữ liệu thật.

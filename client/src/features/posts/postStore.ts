@@ -39,7 +39,7 @@ export const usePostStore = create<PostStore>((set, get, store) => ({
       const posts = await postService.getAll(postTypeId);
       set({ posts, isLoading: false });
     } catch {
-      set({ error: 'Failed to load posts', isLoading: false });
+      set({ posts: [], error: 'Failed to load posts', isLoading: false });
     }
   },
 

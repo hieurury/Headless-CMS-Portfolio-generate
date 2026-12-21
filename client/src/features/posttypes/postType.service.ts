@@ -1,10 +1,8 @@
+import { listBlogTypes } from '../collections/blogAdapter';
 import api from '../../services/api';
 import type { PostType, CreatePostTypePayload } from './types';
 export const postTypeService = {
-  getAll: async (): Promise<PostType[]> => {
-    const res = await api.get<PostType[]>('/posttype');
-    return res.data;
-  },
+  getAll: listBlogTypes,
 
   getById: async (id: string): Promise<PostType> => {
     const res = await api.get<PostType>(`/posttype/${id}`);

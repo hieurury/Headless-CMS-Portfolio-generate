@@ -1,3 +1,4 @@
+import { ContentModule } from './content/content.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -42,6 +43,7 @@ import { PostsModule } from './posts/posts.module';
     UploadModule,
     PosttypeModule,
     PostsModule,
+    ContentModule,
   ],
 })
 export class AppModule {}

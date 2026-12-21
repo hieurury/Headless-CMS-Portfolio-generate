@@ -1,6 +1,6 @@
 # Kiến trúc Headless CMS
 
-Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
+Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M1. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
 
 ## Trách nhiệm trong một module
 
@@ -19,6 +19,8 @@ Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc
 
 ```mermaid
 flowchart LR
+  ContentModule --> PosttypeModule
+  ContentModule --> PostsModule
   PosttypeModule --> PostsModule
   PostsModule --> PosttypeDataModule
   PosttypeModule --> PosttypeDataModule
@@ -30,6 +32,7 @@ flowchart LR
   PublicModule --> AccountsModule
 ```
 
+- **Collection và Entry.** [ContentModule](../src/content/content.module.ts) dùng BlogAdapter để gọi PosttypeService và PostsService cho dữ liệu Blog. ContentRepository quản lý riêng `collection_definitions` và `entries`. Các query Entry đều giới hạn theo tài khoản và Collection, kể cả khi sửa hoặc xóa. PublicModule chỉ truy vấn Blog. Xem [bảng ánh xạ và API M1](M1_COLLECTIONS.md).
 - **PostType và Post.** PosttypeDataModule cung cấp repository để xác minh loại bài của cùng tài khoản khi ghi. Mọi thao tác dashboard lọc theo `sub` của JWT, kể cả xóa dây chuyền. Người dùng quản lý nội dung của mình, không có vai trò admin toàn hệ thống. Chỉ khi xóa được loại bài của tác giả mới gọi `PostsService.removeByPostType`. Public cần model Posttype trên cùng kết nối để `populate('postTypeId')`. Xem [ghi chú Phase 1](refactor-posttype-post.md).
 - **Portfolios và Pages.** Portfolios export `PortfoliosService` và `PublishedPortfolios`. Repository là nội bộ. Pages giữ đăng ký model Page. Portfolios tham chiếu tên model `Page` để populate, nên không cần import ngược PagesModule.
 - **Public.** Profile, hub, page và post qua PublicService. PagesModule cung cấp [PublishedPages](../src/pages/published-pages.ts). Chỉ [PortfolioDiscovery](../src/public/portfolio-discovery.ts) truy vấn PortfolioModel ở Public để lọc, đếm và phân trang Explore.

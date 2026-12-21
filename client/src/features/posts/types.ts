@@ -1,4 +1,6 @@
-export type PostStatus = 'draft' | 'published' | 'archived' | 'scheduled';
+import type { EntryStatus } from '../collections/types';
+
+export type PostStatus = EntryStatus;
 
 export interface Post {
   _id: string;
@@ -15,6 +17,8 @@ export interface Post {
   publishedAt?: string;
   isFeatured?: boolean;
   viewCount?: number;
+  layout?: unknown;
+  seoMeta?: { metaTitle: string; metaDescription: string };
   readingTime?: number;
   // -----------------------
   createdAt?: string;

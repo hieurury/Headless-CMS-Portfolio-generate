@@ -1,3 +1,4 @@
+import { ContentModule } from '../../src/content/content.module';
 import { randomBytes } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -71,6 +72,7 @@ describe('M0 legacy contracts', () => {
           dbName: database,
           directConnection: true,
         }),
+        ContentModule,
         PagesModule,
         PublicModule,
         MongooseModule.forFeature([
@@ -105,6 +107,8 @@ describe('M0 legacy contracts', () => {
 
   beforeEach(async () => {
     if (db.name !== database) throw new Error('Unexpected database');
+    await db.collection('entries').deleteMany({});
+    await db.collection('collection_definitions').deleteMany({});
     for (const [name, rows] of Object.entries(legacyFixture())) {
       const collection = db.collection(name);
       await collection.deleteMany({});
@@ -116,6 +120,8 @@ describe('M0 legacy contracts', () => {
     const expected = {
       Account: ['accounts', 'email_1!', 'username_1!'],
       UserProfile: ['user_profiles', 'accountId_1!', 'username_1!'],
+      CollectionRecord: ['collection_definitions', 'createdBy_1'],
+      EntryRecord: ['entries', 'createdBy_1_collectionId_1_createdAt_-1'],
       Posttype: ['posttypes', 'slug_1!'],
       Post: ['posts', 'slug_1!'],
       Portfolio: ['portfolios', 'owner_1', 'owner_1_slug_1!'],
@@ -531,6 +537,315 @@ describe('M0 legacy contracts', () => {
   });
 
   // Replace the affected observation when its dedicated fix lands.
+  describe('M1 collections and entries', () => {
+    const collections = api + '/collections';
+    const blog = collections + '/' + works;
+    const first = blog + '/entries/' + firstPost;
+    const questions = {
+      name: 'Questions',
+      fields: [
+        {
+          key: 'points',
+          label: 'Score',
+          required: true,
+          schema: { type: 'number' },
+        },
+        {
+          key: 'active',
+          label: 'Active',
+          required: true,
+          schema: { type: 'boolean' },
+        },
+        { key: 'hint', label: 'Hint', schema: { type: 'text' } },
+      ],
+    };
+
+    it('maps Blog fields and writes back without changing legacy metadata or grants', async () => {
+      await http.get(collections).expect(401);
+      await http.get(blog).set('Authorization', other).expect(404);
+      const grants = [String(fields[0]._id)];
+      await http
+        .patch(types + '/' + works + '/public-fields')
+        .set('Authorization', owner)
+        .send({ publicFieldIds: grants })
+        .expect(200);
+      const renamed = await http
+        .patch(blog)
+        .set('Authorization', owner)
+        .send({ name: 'New name' })
+        .expect(200);
+      expect(renamed.body).toMatchObject({
+        id: String(works),
+        kind: 'blog',
+        name: 'New name',
+        createdBy: String(an._id),
+        blog: { slug: 'works', publicFieldIds: grants },
+        fields: fields.map(({ _id, name, type, label, options }) => ({
+          id: String(_id),
+          key: name,
+          label,
+          schema: { type, options },
+        })),
+      });
+      const path = posts + '/' + firstPost;
+      const original = (
+        await http.get(path).set('Authorization', owner).expect(200)
+      ).body;
+      const entry = (
+        await http.get(first).set('Authorization', owner).expect(200)
+      ).body;
+      expect(entry).toMatchObject({
+        id: String(firstPost),
+        collectionId: String(works),
+        createdBy: String(an._id),
+        data: values,
+        status: original.status,
+        publishedAt: original.publishedAt,
+        blog: {
+          title: original.title,
+          slug: original.slug,
+          layout,
+          seoMeta: original.seoMeta,
+          viewCount: 2,
+        },
+      });
+      await http
+        .patch(first)
+        .set('Authorization', owner)
+        .send({
+          blog: { title: 'Edited', isFeatured: false },
+          status: entry.status,
+          data: { internalNote: '' },
+        })
+        .expect(200);
+      expect(
+        (await http.get(path).set('Authorization', owner).expect(200)).body,
+      ).toEqual({
+        ...original,
+        title: 'Edited',
+        isFeatured: false,
+        customFieldsData: { ...values, internalNote: '' },
+        updatedAt: expect.any(String),
+      });
+      const legacy = await http
+        .patch(path)
+        .set('Authorization', owner)
+        .send({ title: 'Legacy edit' })
+        .expect(200);
+      const list = await http
+        .get(blog + '/entries')
+        .set('Authorization', owner)
+        .expect(200);
+      expect(list.body.find((item) => item.id === entry.id).blog.title).toBe(
+        legacy.body.title,
+      );
+      expect(await db.collection('entries').countDocuments()).toBe(0);
+    });
+
+    it('keeps Blog writes scoped to the collection, even under the same owner', async () => {
+      const type = await http
+        .post(types)
+        .set('Authorization', owner)
+        .send({ name: 'Notes', description: '', customFieldsSchema: [] })
+        .expect(201);
+      const path = collections + '/' + type.body._id + '/entries';
+      const wrong = path + '/' + firstPost;
+      await http.get(wrong).set('Authorization', owner).expect(404);
+      await http
+        .patch(wrong)
+        .set('Authorization', owner)
+        .send({ blog: { title: 'Wrong' } })
+        .expect(404);
+      await http.delete(wrong).set('Authorization', owner).expect(404);
+      await http
+        .patch(first)
+        .set('Authorization', other)
+        .send({ data: { level: 4 } })
+        .expect(404);
+      await http.get(first).set('Authorization', owner).expect(200);
+      await http
+        .post(path)
+        .set('Authorization', owner)
+        .send({ data: {} })
+        .expect(400);
+      await http
+        .patch(first)
+        .set('Authorization', owner)
+        .send({ blog: { slug: 'new-slug' } })
+        .expect(400);
+      const created = await http
+        .post(path)
+        .set('Authorization', owner)
+        .send({
+          blog: { title: 'Scheduled note' },
+          status: 'scheduled',
+          publishedAt: '2030-01-01T12:00:00Z',
+        })
+        .expect(201);
+      expect(created.body.blog.slug).toMatch(/^scheduled-note-/);
+      expect(created.body.publishedAt).toBe('2030-01-01T12:00:00.000Z');
+      const old = await http
+        .get(posts + '/' + created.body.id)
+        .set('Authorization', owner)
+        .expect(200);
+      expect(old.body.postTypeId).toBe(type.body._id);
+      await http
+        .delete(path + '/' + created.body.id)
+        .set('Authorization', owner)
+        .expect(200);
+      await http
+        .get(posts + '/' + created.body.id)
+        .set('Authorization', owner)
+        .expect(404);
+    });
+
+    it('stores custom entries without Blog fields or implicit publication to a site', async () => {
+      const created = await http
+        .post(collections)
+        .set('Authorization', owner)
+        .send(questions)
+        .expect(201);
+      const path = collections + '/' + created.body.id;
+      const entries = path + '/entries';
+      const renamed = await http
+        .patch(path)
+        .set('Authorization', owner)
+        .send({ name: 'Quiz' })
+        .expect(200);
+      expect(renamed.body.fields).toEqual(created.body.fields);
+      expect(new Set(created.body.fields.map((f) => f.id)).size).toBe(3);
+      const all = await http
+        .get(collections)
+        .set('Authorization', owner)
+        .expect(200);
+      expect(all.body.map((c) => c.kind).sort()).toEqual(['blog', 'custom']);
+      const data = { points: 0, active: false, hint: '' };
+      const row = await http
+        .post(entries)
+        .set('Authorization', owner)
+        .send({ data, status: 'published' })
+        .expect(201);
+      expect(row.body).toMatchObject({
+        data,
+        collectionId: created.body.id,
+        createdBy: String(an._id),
+        status: 'published',
+      });
+      const raw = await db
+        .collection('entries')
+        .findOne({ _id: new Types.ObjectId(row.body.id) });
+      for (const key of [
+        'title',
+        'slug',
+        'layout',
+        'blog',
+        'portfolio',
+        'projectId',
+        'postTypeId',
+      ])
+        expect(raw).not.toHaveProperty(key);
+      const item = entries + '/' + row.body.id;
+      const result = await http
+        .patch(item)
+        .set('Authorization', owner)
+        .send({ data: { hint: 'Updated' } })
+        .expect(200);
+      expect(result.body.data).toEqual({ ...data, hint: 'Updated' });
+      const page = await http.get(hub + '/portfolio').expect(200);
+      expect(page.body.posts).toHaveLength(4);
+      await http
+        .get(posts + '/' + row.body.id)
+        .set('Authorization', owner)
+        .expect(404);
+      await http.get(entries).set('Authorization', other).expect(404);
+      await http
+        .post(entries)
+        .set('Authorization', other)
+        .send({ data })
+        .expect(404);
+      await http
+        .patch(item)
+        .set('Authorization', other)
+        .send({ data })
+        .expect(404);
+      await http.delete(item).set('Authorization', other).expect(404);
+      await http.get(item).set('Authorization', owner).expect(200);
+      await http.delete(item).set('Authorization', owner).expect(200);
+      await http.get(item).set('Authorization', owner).expect(404);
+    });
+
+    it('accepts an empty definition and keeps an empty data object on disk', async () => {
+      const type = await http
+        .post(collections)
+        .set('Authorization', owner)
+        .send({ name: 'Events', fields: [] })
+        .expect(201);
+      const path = collections + '/' + type.body.id + '/entries';
+      const created = await http
+        .post(path)
+        .set('Authorization', owner)
+        .send({ data: {} })
+        .expect(201);
+      const saved = await http
+        .get(path + '/' + created.body.id)
+        .set('Authorization', owner)
+        .expect(200);
+      expect(saved.body).toMatchObject({ data: {}, status: 'draft' });
+      expect(saved.body).not.toHaveProperty('blog');
+      await http
+        .post(collections)
+        .set('Authorization', owner)
+        .send({ name: 'Bad', fields: [[]] })
+        .expect(400);
+      await http
+        .patch(first)
+        .set('Authorization', owner)
+        .send({ blog: { isFeatured: 'false' } })
+        .expect(400);
+    });
+
+    it('rejects ambiguous keys, invalid values, owner and Blog injection', async () => {
+      const field = questions.fields[0];
+      for (const fields of [
+        [field, field],
+        [{ ...field, key: 'a.b' }],
+        [{ ...field, key: 'prototype' }],
+        [{ ...field, required: 'false' }],
+      ]) {
+        await http
+          .post(collections)
+          .set('Authorization', owner)
+          .send({ name: 'Bad', fields })
+          .expect(400);
+      }
+      const type = await http
+        .post(collections)
+        .set('Authorization', owner)
+        .send(questions)
+        .expect(201);
+      const path = collections + '/' + type.body.id + '/entries';
+      const data = { points: 0, active: false };
+      for (const input of [
+        { data: {} },
+        { data: { ...data, points: '0' } },
+        { data: { ...data, active: 'false' } },
+        { data: { ...data, x: 1 } },
+        { data, blog: { title: 'No' } },
+        { data, createdBy: String(binh._id) },
+        { data, status: null },
+        { data, status: 'invalid' },
+      ])
+        await http
+          .post(path)
+          .set('Authorization', owner)
+          .send(input)
+          .expect(400);
+      expect(
+        (await http.get(path).set('Authorization', owner).expect(200)).body,
+      ).toEqual([]);
+    });
+  });
+
   describe('known gaps on synthetic data only, not future requirements', () => {
     it('TD-02/03: sitemap and Explore disagree with the hub for ObjectId authors', async () => {
       const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);

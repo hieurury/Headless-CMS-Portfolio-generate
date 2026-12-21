@@ -2,7 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
 import { POST_STATUS } from '../post-status';
 
-@Schema({ timestamps: true })
+@Schema({ collection: 'posts', timestamps: true })
 export class Post extends Document {
   declare createdAt: Date;
   declare updatedAt: Date;
