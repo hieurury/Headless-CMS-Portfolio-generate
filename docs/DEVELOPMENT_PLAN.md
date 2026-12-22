@@ -1,6 +1,6 @@
 # Phát triển sau refactor
 
-Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md) đã hoàn thành. Đã xử lý TD-04, TD-13, TD-07 và TD-08. [M4](M4_BLOCKS_EDITOR.md) đã hoàn thành. [M5 rút gọn](M5_PAGE_DRAFTS.md) và [M6](M6_DYNAMIC_CONTENT.md) đã hoàn thành. Ưu tiên M6.1 đến M6.6 trước M7, sau đó đến M8 và M9.
+Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md) đã hoàn thành. Đã xử lý TD-04, TD-13, TD-07 và TD-08. [M4](M4_BLOCKS_EDITOR.md) đã hoàn thành. [M5 rút gọn](M5_PAGE_DRAFTS.md) và [M6](M6_DYNAMIC_CONTENT.md) đã hoàn thành. M6.1 đã push. M6.2 và M6.2.1 đã triển khai cùng [npm Workspaces](../task/task-37.md). Tiếp theo là M6.3–M6.6 trước M7, M8 và M9.
 
 ## Đợt đầu · Quyền truy cập và M1
 
@@ -25,7 +25,8 @@ Xem nhật ký [TD-01](../task/task-15.md), [TD-14](../task/task-16.md) và [M1]
 | [M5 · Nháp và xuất bản](M5_PAGE_DRAFTS.md) · Đã xong | Một nháp cho mỗi Page, gồm cả slug, SEO, AIO và giao diện. | Lưu và hủy nháp giữ nguyên trang công khai. Xuất bản cập nhật toàn bộ nội dung cùng lúc. |
 | [M6 · Nội dung động](M6_DYNAMIC_CONTENT.md) · Đã xong | Tạo query và binding trên nguồn đã cấp quyền. Hỗ trợ danh sách lặp, trang chi tiết và chuyển một card tĩnh thành mẫu. | Một mẫu hiển thị nhiều Entry. Cả luồng thiết kế trước và nhập liệu trước đều giữ nội dung khi đổi nguồn. |
 | [M6.1 · Trình thiết kế](M6_1_EDITOR.md) | Cải thiện thanh công cụ, Layers, Insert, canvas, đường dẫn block, menu, phím tắt, thuộc tính và kéo thả. | Thao tác trên cây và canvas đồng bộ. Chỉnh sửa được trang cũ và mẫu động. |
-| M6.2 · Responsive và Style System | Thiết lập CSS theo breakpoint, khoảng cách, kích thước và hiệu ứng. | Một trang có thể có kiểu khác nhau ở desktop, tablet và mobile. |
+| [M6.2 · Responsive và Style System](M6_2_RESPONSIVE.md) | Thiết lập CSS theo breakpoint, khoảng cách, kích thước và hiệu ứng. | Một trang có thể có kiểu khác nhau ở desktop, tablet và mobile. |
+| [M6.2.1 · UI editor, Layout Core và CSS Compiler](M6_2_1_EDITOR_UI.md) | Chuẩn hóa điều khiển Radix UI + Tailwind, tách package dùng chung và biên dịch CSS khi xuất bản. | Preview theo khung thiết kế, public theo viewport. CSS bản công khai độc lập với nháp. |
 | M6.3 · Thư viện component | Rà 13 block hiện tại rồi mở rộng điều hướng, nội dung, đa phương tiện và điều khiển form. | Chèn và cấu hình được các block mới trong cả editor và runtime. |
 | M6.4 · Global Component và Theme | Dùng lại thành phần, header, footer và kiểu chung trong Project. | Cập nhật một thành phần dùng chung trên các Page sử dụng nó. |
 | M6.5 · Tìm kiếm, lọc và phân trang | Thêm điều khiển cho khách truy cập, tối ưu truy vấn theo TD-19. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |

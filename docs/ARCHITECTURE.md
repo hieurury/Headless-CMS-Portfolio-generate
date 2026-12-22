@@ -47,7 +47,8 @@ flowchart LR
 - **Tài khoản.** Auth dùng AccountsService. AccountsRepository ghi Account, UserProfilesRepository ghi UserProfile và cung cấp hai truy vấn public. Đổi username vẫn ghi tuần tự hai document.
 - **Nháp trang.** [M5](M5_PAGE_DRAFTS.md) thêm một snapshot tùy chọn vào Pages. PagesService quản lý cả hai nhóm API. PublishedPages chỉ chọn trường gốc đã công khai. Editor và hai trang xem dùng chung PageSurface.
 - **Trang động.** [DynamicModule](../src/dynamic/dynamic.module.ts) dùng PublishedEntries của ContentModule để đọc dữ liệu đã cấp cho Project. ProjectPreviewController và PublicService dùng chung DynamicLayouts. SitemapService tra từng slug hợp lệ theo cùng quyền. Pages lưu cấu hình trong layout và chốt `detailRoute` cùng bản xuất bản. [ProjectCardService](../src/projects/project-card.service.ts) gọi ContentService và ProjectsService trong cùng giao dịch để tạo Collection, xuất bản Entry và cấp quyền sau khi chủ Project xác nhận. Xem [M6](M6_DYNAMIC_CONTENT.md).
-- **Block và editor.** [Danh mục dùng chung](../src/blocks/catalog.ts) cấp metadata cho Components, AI và registry React. [M4](M4_BLOCKS_EDITOR.md) tách lệnh và lịch sử trong `features/editor` khỏi `PageRenderer` dùng chung cho preview và trang công khai. Editor giữ lịch sử theo phiên. Block React nhận thuộc tính từ bên gọi. Chỉ các công cụ chỉnh sửa đọc `EditorContext`. ERD không đổi.
+- **Block và editor.** [Danh mục dùng chung](../packages/layout-core/catalog.ts) cấp metadata cho Components, AI và registry React. [M4](M4_BLOCKS_EDITOR.md) tách lệnh và lịch sử trong `features/editor` khỏi `PageRenderer` dùng chung cho preview và trang công khai. Editor giữ lịch sử theo phiên. Block React nhận thuộc tính từ bên gọi. Chỉ các công cụ chỉnh sửa đọc `EditorContext`. ERD không đổi.
+- **Từ M6.2.1.** React và NestJS cùng dùng [layout-core](../packages/layout-core) qua npm Workspaces. Package khai báo các đường dẫn được phép import trong [exports](../packages/layout-core/package.json). Vite đọc TypeScript, Node đọc JavaScript đã biên dịch. Khi build, TypeScript dùng project references để biên dịch package trước backend. [PagesRepository](../src/pages/pages.repository.ts) biên dịch CSS từ mẫu trước khi nhân bản dữ liệu động. Page lưu `compiledCss` và `styleVersion` trên bản công khai, ngoài `draft`. [PublishedPages](../src/pages/published-pages.ts) chỉ lấy hai trường này khi đọc toàn bộ trang. PublicService trả CSS cùng layout, mỗi bản lặp dùng `styleId` trỏ tới ID block gốc. [Chi tiết và cách thử](M6_2_1_EDITOR_UI.md).
 - **Components và Media.** ComponentRegistrySync gọi ComponentsRepository khi khởi động. UploadService kiểm tra quyền, gọi CloudinaryProvider và MediaRepository. Không tự chạy đồng bộ registry trên cơ sở dữ liệu thật để kiểm tra refactor.
 - **AI.** AiService điều phối agent, tool và lịch sử. Tách quyết định route, prompt, sơ đồ cây, chuẩn hóa và so sánh thành hàm riêng. Xem [các nhánh](../task/task-5.md) và [quy tắc không thay thế dịch vụ](../task/task-11.md).
 - **Client.** [features](../client/src/features) chứa API, type và state theo nghiệp vụ. Phần PostType là một slice của store Post để giữ loading, lỗi và reset. Router, bộ render, registry và i18n vẫn ở vị trí dùng chung.
@@ -136,6 +137,8 @@ erDiagram
         ObjectId portfolio FK
         string slug
         object layout
+        string compiledCss
+        number styleVersion
         object meta
         object draft
         object detailRoute
@@ -187,7 +190,7 @@ erDiagram
 - Blog lưu trong `posttypes` và `posts`. Cả hai thuộc tài khoản. **Post chưa có trường portfolio.** [M3](M3_PROJECT_SOURCES.md) truy vấn bài qua nguồn của từng Project, giữ liên kết Post → Posttype.
 - [M2](M2_SCHEMA_FORMS.md) lưu cây trường trong `collection_definitions.fields` và giá trị trong `entries.data`. Object và mảng nằm ngay trong document. Nét đứt thể hiện trường relation tùy chọn với ID nằm trong data. Đích có thể là Entry custom hoặc bài Blog cùng chủ sở hữu.
 - `componentdefinitions` là danh mục loại block. Layout dùng khóa type, không lưu khóa ngoại ObjectId đến danh mục. Một số schema cũ ghi `ref: 'User'` cho ID tài khoản. Sơ đồ thể hiện quan hệ nghiệp vụ với accounts.
-- [Kiểm tra MongoDB](../test/m0/legacy.e2e-spec.ts) đối chiếu tên collection và index. Sơ đồ mô tả schema của code hiện tại. Project dùng document portfolios. Hai nét đứt từ portfolios thể hiện nguồn Blog và custom được nhúng trong `sourcePolicy.sources[]`. Query và Binding được nhúng trong cây block của layout và của bản nháp. `detailRoute` chỉ mô tả mẫu chi tiết đã xuất bản. Workspace vẫn thuộc kế hoạch phát triển.
+- [Kiểm tra MongoDB](../test/m0/legacy.e2e-spec.ts) đối chiếu tên collection và index. Sơ đồ mô tả schema của code hiện tại. Project dùng document portfolios. Hai nét đứt từ portfolios thể hiện nguồn Blog và custom được nhúng trong `sourcePolicy.sources[]`. Query, Binding và [kiểu theo chiều rộng](M6_2_RESPONSIVE.md) được nhúng trong cây block của layout và của bản nháp. Cấu hình `responsive` trên mỗi block dùng chung quy tắc với editor. Khi xuất bản, server biên dịch CSS từ mẫu. Khi đọc trang, server dựng nội dung động và trả CSS. Trình duyệt áp dụng các media query, React xử lý các thuộc tính riêng của component. `detailRoute` chỉ mô tả mẫu chi tiết đã xuất bản. Workspace vẫn thuộc kế hoạch phát triển.
 
 ### ERD chi tiết · Quyền đọc theo Project
 

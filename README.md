@@ -43,25 +43,30 @@ To protect the database from public exposure, egress traffic is strictly routed 
 ## Local Development & Deployment
 
 ### Prerequisites
-* Node.js v18+
-* Google Cloud CLI (`gcloud`) authenticated with a project owner account.
-* SST CLI
+* Node.js 22.18+ and npm with workspace support
+* For local MongoDB, see the [project setup](docs/PROJECT_CONTEXT.md).
 
 ### 1. Local Setup
-Clone the repository and install dependencies:
+Install dependencies once at the repository root. The API stays at the root, with workspaces in `client/` and `packages/layout-core/`. Commit only the root npm lockfile.
 ```bash
-npm install
+npm ci
 ```
+
+Use public package imports such as `import { breakpointAt } from '@cms/layout-core/responsive'`. Vite reads the TypeScript source. The backend build compiles the shared workspace before the API. Run `npm run build:core` before using the package in a standalone Node script.
 
 ### 2. Compile and run the project
 ```bash
-# development
-npm run start
-
-# watch mode
+# API with shared package watch
 npm run start:dev
 
-# production mode
+# Vite in a second terminal
+npm run dev:client
+
+# Build the frontend with client/.env.development
+npm run build:client -- --mode development
+
+# Build the API and start the compiled server
+npm run build
 npm run start:prod
 ```
 

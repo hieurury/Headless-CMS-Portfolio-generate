@@ -1,6 +1,6 @@
 # M4 · Block và trình chỉnh sửa trang
 
-[Danh mục block](../src/blocks/catalog.ts) kết hợp [định nghĩa của từng loại](../src/blocks/definitions) với [quy tắc lồng block và giới hạn lưới](../src/blocks/rules.ts). Các file này là TypeScript thuần. Khi thêm block, khai báo quy tắc, thêm file định nghĩa, đăng ký trong danh mục rồi nối React component và icon vào [registry của client](../client/src/core/registry/index.tsx). TypeScript kiểm tra đủ khóa. [Backend](../src/components/registry/component-registry.ts) tạo schema từ cùng danh mục. [AI](../src/ai/blocks/block-defs.ts) chỉ nhận các loại cho phép tạo.
+[Danh mục block](../packages/layout-core/catalog.ts) kết hợp [định nghĩa của từng loại](../packages/layout-core/definitions) với [quy tắc lồng block và giới hạn lưới](../packages/layout-core/rules.ts). Các file này là TypeScript thuần. Khi thêm block, khai báo quy tắc, thêm file định nghĩa, đăng ký trong danh mục rồi nối React component và icon vào [registry của client](../client/src/core/registry/index.tsx). TypeScript kiểm tra đủ khóa. [Backend](../src/components/registry/component-registry.ts) tạo schema từ cùng danh mục. [AI](../src/ai/blocks/block-defs.ts) chỉ nhận các loại cho phép tạo.
 
 ## Khả năng của từng loại
 
@@ -17,7 +17,7 @@
 - [Đồng bộ MongoDB](../src/components/components.repository.ts) dùng `$setOnInsert` để thêm loại còn thiếu. Bản ghi đã tồn tại có thể giữ schema cũ. Chỉ xóa loại đã loại bỏ có `isBuiltIn: true`. Đã bỏ `image` và `badge` khỏi danh sách xóa. Không chạy migration.
 - Layout đã lưu giữ ID, thứ tự và cây con. `_empty` đánh dấu vị trí có thể điền. `_colpad` là ô đệm cũ. `_column` bao các con trong dữ liệu cũ. Các khóa nội bộ này không xuất hiện trong danh mục tạo mới.
 - [Prompt](../src/ai/agents/laygent/system-prompt.ts) lấy lựa chọn từ danh mục. Ví dụ nút dùng `solid`, `outline` hoặc `ghost`. [Bộ kiểm tra layout AI](../src/ai/normalize-node.ts) báo lỗi khi loại block, lựa chọn hoặc cấu trúc con vi phạm quy tắc tạo. Giới hạn này chỉ áp dụng cho dữ liệu AI tạo.
-- Vite cần thư mục `src/blocks` ở gốc repo. Docker Compose dùng gốc repo làm ngữ cảnh build client. [Danh sách file cho phép](../client/Dockerfile.dockerignore) giới hạn đầu vào ở mã client cùng các file `catalog.ts`, `types.ts`, `rules.ts` và `definitions/*.ts` trong `src/blocks`. Bước build dùng Node 22 để đáp ứng yêu cầu của `lib0`. Cần truyền `VITE_API_URL` lúc build.
+- Vite cần thư mục `packages/layout-core` ở gốc repo. Docker Compose dùng gốc repo làm ngữ cảnh build client. [Danh sách file cho phép](../client/Dockerfile.dockerignore) giới hạn đầu vào ở hai file npm gốc, mã client và package `packages/layout-core`. Bước build dùng Node 22 để đáp ứng yêu cầu của `lib0`. Cần truyền `VITE_API_URL` lúc build.
 
 ## Sửa, xem trước và lưu
 

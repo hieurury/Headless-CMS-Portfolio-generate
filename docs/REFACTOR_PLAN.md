@@ -22,7 +22,8 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | [M5 rút gọn](M5_PAGE_DRAFTS.md) | Lưu nháp, xuất bản và hủy nháp từng trang, bao gồm SEO, URL và thiết lập giao diện. Hoãn lịch sử phiên bản và release. | Khách chỉ xem nội dung đã chốt. Hủy nháp không làm gián đoạn website. |
 | [M6](M6_DYNAMIC_CONTENT.md) | Thêm Query, Binding, danh sách lặp và trang chi tiết động. Hỗ trợ cả tạo dữ liệu trước và thiết kế trước. | Một mẫu trang hiển thị được nhiều Entry. Có thể chuyển một thẻ tĩnh thành danh sách động mà vẫn giữ nội dung ban đầu. |
 | [M6.1 · Trình thiết kế](M6_1_EDITOR.md) | Cải thiện thanh công cụ, Layers, Insert, canvas, đường dẫn block, menu, phím tắt, thuộc tính và kéo thả. | Thao tác trên cây và canvas đồng bộ. Chỉnh sửa được trang cũ và mẫu động. |
-| M6.2 · Responsive và Style System | Thiết lập CSS theo breakpoint, khoảng cách, kích thước và hiệu ứng. | Một trang có thể có kiểu khác nhau ở desktop, tablet và mobile. |
+| [M6.2 · Responsive và Style System](M6_2_RESPONSIVE.md) | Thiết lập CSS theo breakpoint, khoảng cách, kích thước và hiệu ứng. | Một trang có thể có kiểu khác nhau ở desktop, tablet và mobile. |
+| [M6.2.1 · UI editor, Layout Core và CSS Compiler](M6_2_1_EDITOR_UI.md) | Chuẩn hóa điều khiển Radix UI + Tailwind, tách package dùng chung và biên dịch CSS khi xuất bản. | Preview theo khung thiết kế, public theo viewport. CSS bản công khai độc lập với nháp. |
 | M6.3 · Thư viện component | Rà 13 block hiện tại rồi mở rộng điều hướng, nội dung, đa phương tiện và điều khiển form. | Chèn và cấu hình được các block mới trong cả editor và runtime. |
 | M6.4 · Global Component và Theme | Dùng lại thành phần, header, footer và kiểu chung trong Project. | Cập nhật một thành phần dùng chung trên các Page sử dụng nó. |
 | M6.5 · Tìm kiếm, lọc và phân trang | Thêm điều khiển cho khách truy cập, tối ưu truy vấn theo TD-19. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |

@@ -2,7 +2,7 @@
 
 **Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push [M6](M6_DYNAMIC_CONTENT.md) tại [d55dbe6](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/d55dbe6061b1e3a048b93204d7b6ff1a0228ff28). Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
 
-[M6.1 · Trình thiết kế](M6_1_EDITOR.md) đã triển khai ở local, chưa commit, chưa build và chưa thử trên trình duyệt theo yêu cầu. Mốc kế tiếp là M6.2, thiết lập CSS theo breakpoint.
+Đã push [M6.1 · Trình thiết kế](M6_1_EDITOR.md) tại [4ab235a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/4ab235a97eec50ada4683a21003439615144596d). [M6.2](M6_2_RESPONSIVE.md), [M6.2.1](M6_2_1_EDITOR_UI.md) và npm Workspaces ở commit [275aaac](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/275aaac81ad16599b9937009cc5eecbce632d0a1). Backend và frontend ở chế độ development đã build thành công. Chưa kiểm thử chức năng. Xem [task 37](../task/task-37.md) trước khi tiếp tục M6.3.
 
 ## Tiếp tục ở đâu
 
@@ -17,6 +17,14 @@
 
 | Tệp | Kết quả |
 | --- | --- |
+| [task-37](../task/task-37.md) | Chuẩn hóa import với npm Workspaces và một lockfile gốc. Đã build backend và client với cấu hình development. |
+| [task-36](../task/task-36.md) | Dọn đầu ra build cũ và mới trong `dist/` ở gốc repo, rà phạm vi package dùng chung. |
+| [task-35](../task/task-35.md) | Biên dịch CSS lúc xuất bản, xuất CSS qua API và áp dụng cho trang công khai, preview và nội dung động. |
+| [task-34](../task/task-34.md) | Tách package TypeScript dùng chung cho layout, backend và frontend. |
+| [task-33](../task/task-33.md) | M6.2.1 dùng Radix UI và Tailwind cho editor, phím tắt zoom và thanh cuộn tự ẩn. |
+| [task-32](../task/task-32.md) | Ghi mã lỗi Gemini theo bước tạo layout, loại dữ liệu nhạy cảm khỏi log. Kiểm tra kiểu backend đạt, chưa gọi Gemini thật. |
+| [task-31](../task/task-31.md) | Sửa TS2339 trong M6.2. Backend và frontend đều qua kiểm tra kiểu bằng `tsc --noEmit`. |
+| [task-30](../task/task-30.md) | Push M6.1 và triển khai M6.2 cho desktop, tablet và mobile |
 | [task-29](../task/task-29.md) | Push M6, cập nhật roadmap và triển khai M6.1 cho Page Editor |
 | [task-28](../task/task-28.md) | M6 · Query, Binding, danh sách và trang chi tiết động |
 | [task-27](../task/task-27.md) | M5 rút gọn · Lưu nháp, xuất bản và hủy bản nháp từng trang |

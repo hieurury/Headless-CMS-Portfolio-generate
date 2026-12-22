@@ -13,12 +13,13 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 | Thay đổi HTTP, JWT, lỗi | [main.ts](../src/main.ts), [common](../src/common), [auth](../src/auth) | [API client](../client/src/services/api.ts), [accounts](../src/accounts) |
 | Sửa quyền nguồn của Project | [projects](../src/projects), [đặc tả M3](M3_PROJECT_SOURCES.md) | [dashboard](../client/src/features/collections/ProjectSourcesPage.tsx), [nguồn công khai](../src/content/published-entries.ts) |
 | Sửa portfolio hoặc trang | [portfolios](../src/portfolios), [pages](../src/pages), [M5](M5_PAGE_DRAFTS.md) | [portfolio.service.ts](../client/src/features/portfolios/portfolio.service.ts), [page.service.ts](../client/src/features/pages/page.service.ts) |
+| Kiểu theo chiều rộng | [Quy tắc M6.2](../packages/layout-core/responsive.ts) | [Hướng dẫn](M6_2_RESPONSIVE.md), [bộ dựng trang](../client/src/core/renderer/responsive.tsx) |
 | Chỉnh sửa bố cục và phím tắt | [M6.1](M6_1_EDITOR.md) | [Page Editor](../client/src/pages/editor), [thao tác trên cây](../client/src/features/editor/treeActions.ts) |
 | Cấu hình danh sách và trang chi tiết động | [dynamic](../src/dynamic), [projects](../src/projects), [M6](M6_DYNAMIC_CONTENT.md) | [Dữ liệu động](../client/src/features/dynamic) |
 | Sửa Collection và Entry | [content](../src/content), [bảng ánh xạ M1](M1_COLLECTIONS.md) | [client](../client/src/features/collections), [kiểm tra HTTP](../test/m0/legacy.e2e-spec.ts) |
 | Sửa nội dung động | [posttype](../src/posttype), [posts](../src/posts) | [postStore.ts](../client/src/features/posts/postStore.ts), [post.service.ts](../client/src/features/posts/post.service.ts) |
 | Kiểm tra trang công khai hoặc SEO | [public.controller.ts](../src/public/public.controller.ts), [public.service.ts](../src/public/public.service.ts) | [Trang public](../client/src/pages/public), [renderer](../client/src/core/renderer) |
-| Thay đổi layout hoặc AI | [danh mục chung](../src/blocks/catalog.ts), [components](../src/components), [ai](../src/ai) | [M4](M4_BLOCKS_EDITOR.md), [registry](../client/src/core/registry), [kiểu layout](../client/src/core/types/layout.types.ts) |
+| Thay đổi layout hoặc AI | [danh mục chung](../packages/layout-core/catalog.ts), [components](../src/components), [ai](../src/ai) | [M4](M4_BLOCKS_EDITOR.md), [registry](../client/src/core/registry), [kiểu layout](../client/src/core/types/layout.types.ts) |
 | Làm việc với media | [upload](../src/upload) | Các lệnh upload trong [client](../client/src/features/media) và nơi dùng URL, publicId |
 
 ## Mô hình dữ liệu hiện tại sau Phase 12
@@ -34,10 +35,12 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 
 1. Chọn repository hoặc fork chứa nhánh đang làm. Với fork chỉ có `main`, đối chiếu lịch sử và lấy đúng nhánh refactor trước khi sửa. Xem [PROGRESS.md](PROGRESS.md) để biết các commit của từng giai đoạn.
 2. Kiểm tra `git status -sb`, `git log -5 --oneline` và các đường dẫn trong tài liệu. Một phiên Cloud mới có thể mở ở nhánh mặc định.
-3. Nếu cần cài dependency, chạy `npm ci` ở gốc cho backend và `npm --prefix client ci` cho frontend. Hai thư mục dùng lockfile riêng. Xem [package backend](../package.json) và [package client](../client/package.json) để chọn lệnh cho task.
+3. Chạy `npm ci` một lần ở gốc. npm Workspaces liên kết [backend gốc](../package.json), [client](../client/package.json) và [layout-core](../packages/layout-core/package.json) bằng một [lockfile](../package-lock.json). Chạy `npm run start:dev` và `npm run dev:client` ở hai terminal tại gốc. Khi thêm dependency của giao diện, dùng `npm install <tên> -w client`.
 4. Đối chiếu [.env.example](../.env.example) với [danh sách biến bắt buộc](../src/config/environment.ts). Dùng hai khóa JWT riêng, khai báo rõ cả hai thời hạn. Các giá trị 15m và 7d trong file mẫu chỉ áp dụng khi được điền vào môi trường. Cấu hình GEMINI_API_KEY và một GEMINI_MODEL cho cả bốn vai trò. Không có model dự phòng.
 5. SMTP dùng các biến SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_USERNAME, SMTP_PASSWORD, SMTP_AUTH và SMTP_STARTTLS. Cần xác thực. Với cổng 587 dùng STARTTLS, với 465 dùng TLS trực tiếp. Khi khởi động, MailService xác minh kết nối. Cloudinary dùng tên cloud, key và secret. Không ghi giá trị nhạy cảm vào log.
 6. Vite chạy ở [localhost cổng 5173](http://localhost:5173). FRONTEND_URL là địa chỉ website dùng cho SEO. VITE_API_URL gồm tiền tố /api/v1, cấu hình trong client/.env.development cho local và cấp riêng khi build production hoặc chạy các handler client/api. Xem [biến client](../client/.env.example). Các origin CORS nằm trong [configureHttp](../src/common/configure-http.ts).
+
+Frontend dùng [Radix UI và Tailwind](../client/src/components/ui). Import từ các mục công khai của package như `@cms/layout-core/compiler`. Vite dùng nhánh `browser` của exports để đọc trực tiếp TypeScript. Node dùng JS trong `packages/layout-core/dist`. Chạy `npm run build` để TypeScript build package trước backend bằng project references. Lệnh `start:dev` dùng `tsc-watch` để cập nhật cả hai và khởi động NestJS sau khi biên dịch thành công. Điểm chạy production là `dist/src/main`. Nếu chạy file Node riêng như các ca trong `client/test`, cần `npm run build:core` trước. Xem [kiểm tra editor và CSS](M6_2_1_EDITOR_UI.md).
 
 ## MongoDB local trên Docker
 

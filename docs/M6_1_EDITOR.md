@@ -1,6 +1,6 @@
 # M6.1 · Sử dụng Page Editor
 
-Mở **Dashboard → Portfolio → Trang → Chỉnh sửa**. Dùng hai nút bảng bên trên thanh công cụ để mở hoặc đóng cây lớp bên trái và thuộc tính bên phải. Nút máy tính, máy tính bảng và điện thoại đổi chiều rộng hiển thị. Máy tính dùng chiều rộng khả dụng, máy tính bảng dùng 768 px và điện thoại dùng 390 px. Quy tắc CSS riêng cho mỗi breakpoint thuộc M6.2.
+Mở **Dashboard → Portfolio → Trang → Chỉnh sửa**. Dùng hai nút bảng bên trên thanh công cụ để mở hoặc đóng cây lớp bên trái và thuộc tính bên phải. Nút máy tính, máy tính bảng và điện thoại đổi chiều rộng hiển thị. Từ [M6.2](M6_2_RESPONSIVE.md), ba nút dùng khung 1280, 768 và 390 px. Có thể kéo cạnh phải và chỉnh kiểu riêng theo chiều rộng.
 
 ## Từ thẻ tĩnh đến mẫu động
 
@@ -20,7 +20,7 @@ Mở **Dashboard → Portfolio → Trang → Chỉnh sửa**. Dùng hai nút b�
 | Chọn nhiều | Giữ Shift khi chọn hoặc dùng công cụ khoanh vùng. Khi sao chép cả cha lẫn con, mỗi nhánh chỉ được sao chép một lần. |
 | Thao tác với block | Nhấp chuột phải trên canvas hoặc cây. Dùng Ctrl+C, X, V, D để sao chép, cắt, dán, nhân đôi. Delete hoặc Backspace xóa lựa chọn. Bàn phím Mac dùng ⌘ thay Ctrl. |
 | Sắp xếp | Kéo trên canvas hoặc cây. Trong cây dùng Alt+↑ và Alt+↓ để đổi thứ tự với mục kề bên. |
-| Điều hướng | Giữ Space và kéo hoặc chọn bàn tay. Dùng Ctrl và con lăn, Ctrl +/− hoặc menu tỷ lệ để zoom từ 10% đến 400%. Ctrl+0 về 100%. Hai nút cuối thanh dưới dùng để thu vừa và căn giữa. |
+| Điều hướng | Giữ Space và kéo hoặc chọn bàn tay. Dùng Ctrl và con lăn, Ctrl +/− hoặc menu tỷ lệ để zoom từ 10% đến 400%. Ctrl+0 về 100%. Hai nút cuối thanh dưới dùng để thu vừa và căn giữa. Từ [M6.2.1](M6_2_1_EDITOR_UI.md), Shift+1 thu vừa trang và Shift+2 thu vừa vùng chọn. |
 | Lịch sử | Ctrl+Z hoàn tác, Ctrl+Y hoặc Ctrl+Shift+Z làm lại. Ctrl+S lưu nháp. Khi nhập chữ, thao tác chỉnh sửa văn bản thuộc ô nhập. |
 
 Mức zoom, trạng thái khóa và ẩn không được ghi vào Page. Chúng không kiểm soát quyền truy cập và không làm ẩn nội dung công khai. Undo/Redo dùng lịch sử layout trong phiên. Bộ nhớ sao chép block dùng khóa `cms-editor-clipboard` đã có của trình duyệt. Lưu ảnh đang chờ tải lên trước khi sao chép. Khi nhân đôi, các block nhận ID mới và tên neo trùng được thêm hậu tố.
