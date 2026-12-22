@@ -1,12 +1,15 @@
+import { Input } from '../../components/ui/fields';
 import { useBlockChrome } from './useBlockChrome';
 import { EditableImage } from '../../components/editor/EditableImage';
-import { gridLayout } from './geometry';
+import { flexChildBox, gridLayout, layoutPaint } from './geometry';
+import { useResponsiveSection } from './responsive';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import {
   useSortable,
   SortableContext,
   verticalListSortingStrategy,
   horizontalListSortingStrategy,
+  rectSortingStrategy,
 } from '@dnd-kit/sortable';
 import { useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
@@ -118,6 +121,7 @@ const ColumnsGridRenderer: React.FC<{
     alignX,
     alignY,
     gap: gapValue,
+    reflow,
   } = gridLayout(section);
   const ALIGN_MAP: Record<string, string> = {
     start: 'start',
@@ -152,6 +156,7 @@ const ColumnsGridRenderer: React.FC<{
       colSpans={colSpans}
       totalSpan={totalSpan}
       gridTemplate={gridTemplate}
+      reflow={reflow}
       cells={cells}
       cumulativeSpans={cumulativeSpans}
       ALIGN_MAP={ALIGN_MAP}
@@ -170,6 +175,7 @@ const _ColumnsEditGrid: React.FC<{
   colSpans: number[];
   totalSpan: number;
   gridTemplate: string;
+  reflow: boolean;
   cells: {
     index: number;
     span: number;
@@ -189,6 +195,7 @@ const _ColumnsEditGrid: React.FC<{
   colSpans,
   totalSpan,
   gridTemplate,
+  reflow,
   cells,
   cumulativeSpans,
   ALIGN_MAP,
@@ -213,7 +220,7 @@ const _ColumnsEditGrid: React.FC<{
   const filledIds = cells.filter((c) => c.child !== null).map((c) => c.child!.id);
 
   return (
-    <SortableContext items={filledIds} strategy={horizontalListSortingStrategy}>
+    <SortableContext items={filledIds} strategy={reflow ? rectSortingStrategy : horizontalListSortingStrategy}>
       <div style={{ position: 'relative', width: '100%' }}>
         <div
           style={{
@@ -228,7 +235,7 @@ const _ColumnsEditGrid: React.FC<{
           {cells.map(({ index: i, child, isEmpty, emptyNode, span }) => {
             if (isEmpty) {
               // Use EmptySlotBlock for _empty nodes (new standard)
-              if (emptyNode && span === 1) {
+              if (emptyNode && (reflow || span === 1)) {
                 return (
                   <div key={emptyNode.id} style={{ width: '100%', height: '100%', minHeight: 48 }}>
                     <EmptySlotBlock section={emptyNode} variant="col" />
@@ -237,7 +244,12 @@ const _ColumnsEditGrid: React.FC<{
               }
               // Fallback: ColCellDropZone for null children (legacy / after merge/split)
               return (
-                <ColCellDropZone key={`cell-empty-${i}`} columnsId={section.id} cellIndex={i} span={span} />
+                <ColCellDropZone
+                  key={`cell-empty-${i}`}
+                  columnsId={section.id}
+                  cellIndex={i}
+                  span={reflow ? 1 : span}
+                />
               );
             }
             return <ColCellSortable key={child!.id} child={child!} depth={depth} />;
@@ -245,7 +257,7 @@ const _ColumnsEditGrid: React.FC<{
         </div>
 
         {/* ── Merge buttons between adjacent EMPTY cells ────────────── */}
-        {colCount >= 2 &&
+        {!reflow && colCount >= 2 &&
           cells.slice(0, -1).map(({ index: i, isEmpty: leftEmpty }) => {
             const rightEmpty = cells[i + 1]?.isEmpty;
             if (!leftEmpty || !rightEmpty) return null;
@@ -481,7 +493,7 @@ const InlineFieldPicker: React.FC<{
         <span className="text-xs font-semibold text-[var(--color-text)]">{schema.label}</span>
       </div>
       <div className="p-3 space-y-2">
-        <input
+        <Input bare
           ref={inputRef}
           type="text"
           value={val}
@@ -596,9 +608,11 @@ interface SectionRendererProps {
   parentType?: string;
 }
 
-export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, depth = 0, parentType }) => {
-  const {isHidden}=useEditorContext();
-  if (isHidden(section.id) || section.type === '_colpad') return null;
+export const SectionRenderer: React.FC<SectionRendererProps> = ({ section: raw, depth = 0, parentType }) => {
+  const { isHidden } = useEditorContext();
+  const { section, hidden, box: resolvedBox, hover } = useResponsiveSection(raw);
+  if (hidden || isHidden(section.id) || section.type === '_colpad') return null;
+  const box = parentType === 'flex' ? flexChildBox(resolvedBox) : resolvedBox;
   if (section.type === '_column') {
     return (
       <>
@@ -629,23 +643,30 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section, depth
 
   // ── Columns block: special grid renderer — no _column wrappers ────────────
   if (section.type === 'columns') {
-    return <ColumnsEditorWrapper section={section} depth={depth} />;
+    return <ColumnsEditorWrapper section={section} depth={depth} box={box} hover={hover} />;
   }
 
   // ── Rows block: special grid renderer ────────────
   if (section.type === 'rows') {
-    return <RowsEditorWrapper section={section} depth={depth} />;
+    return <RowsEditorWrapper section={section} depth={depth} box={box} hover={hover} />;
   }
 
   // ── Flex block: flexbox renderer ────────────
   if (section.type === 'flex') {
-    return <FlexEditorWrapper section={section} depth={depth} />;
+    return <FlexEditorWrapper section={section} depth={depth} box={box} hover={hover} />;
   }
 
-  return <EditableBlock section={section} depth={depth} />;
+  return <EditableBlock section={section} depth={depth} box={box} hover={hover} />;
 };
 
-function EditableBlock({ section, depth }: { section: LayoutSection; depth: number }) {
+interface EditorBlockProps {
+  section: LayoutSection;
+  depth: number;
+  box: React.CSSProperties;
+  hover?: string;
+}
+
+function EditableBlock({ section, depth, box, hover }: EditorBlockProps) {
   const {
     isEditorMode,
     previewMode,
@@ -686,8 +707,8 @@ function EditableBlock({ section, depth }: { section: LayoutSection; depth: numb
 
   // ── Stable callback ───────────────────────────────────────────────────────
   const handleFieldChange = useCallback((fieldKey: string, newValue: unknown) => {
-    const newProps = { ...propsRef.current, [fieldKey]: newValue };
-    onPropsChangeRef.current(sectionIdRef.current, newProps);
+    // Only persist the edited field, never the currently resolved breakpoint styles.
+    onPropsChangeRef.current(sectionIdRef.current, { [fieldKey]: newValue });
   }, []);
 
   // ── useEffect: contentEditable activation ─────────────────────────────────
@@ -829,7 +850,8 @@ function EditableBlock({ section, depth }: { section: LayoutSection; depth: numb
         setNodeRef(node);
       }}
       id={section.name || section.id} {...chrome}
-      style={dragStyle}
+      data-box-hover={hover}
+      style={{ ...dragStyle, ...box }}
       // Apply drag listeners to the whole block (delay-based activation separates click from drag)
       {...(isEditorMode && !previewMode ? { ...attributes, ...listeners } : {})}
       className={`relative cms-block select-none touch-none${isContainer ? ' cms-container-block' : ''}${isDragging ? ' shadow-2xl shadow-black/20' : ''}${isSelected ? ' z-10' : ''}`}
@@ -896,10 +918,7 @@ function EditableBlock({ section, depth }: { section: LayoutSection; depth: numb
  * which appends an empty slot at the next cell index and increments `columns` prop.
  * The "−" button dispatches `cms:removeLastCol` to decrement columns + trim children.
  */
-const ColumnsEditorWrapper: React.FC<{
-  section: LayoutSection;
-  depth: number;
-}> = ({ section, depth }) => {
+const ColumnsEditorWrapper: React.FC<EditorBlockProps> = ({ section, depth, box, hover }) => {
   const { isEditorMode, previewMode, pointerMode, selectedSectionIds, onSectionSelect } = useEditorContext();
 
   const isSelected = isEditorMode && !previewMode && selectedSectionIds.includes(section.id);
@@ -924,7 +943,8 @@ const ColumnsEditorWrapper: React.FC<{
     <div
       ref={setNodeRef}
       id={section.name || section.id} {...chrome}
-      style={dragStyle}
+      data-box-hover={hover}
+      style={{ ...dragStyle, ...layoutPaint(section), ...box }}
       {...(isEditorMode && !previewMode && pointerMode !== 'select' ? { ...attributes, ...listeners } : {})}
       className={`relative cms-block select-none touch-none${
         isDragging ? ' shadow-2xl shadow-black/20' : ''

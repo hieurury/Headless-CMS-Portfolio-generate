@@ -1,5 +1,5 @@
 import { BLOCK_DEFS, VALID_BLOCK_TYPES } from '../../blocks/block-defs';
-import { generatedGridSize } from '../../../blocks/catalog';
+import { generatedGridSize } from '@cms/layout-core/catalog';
 
 const generationGuide = VALID_BLOCK_TYPES.map((type) => {
   const definition = BLOCK_DEFS[type];

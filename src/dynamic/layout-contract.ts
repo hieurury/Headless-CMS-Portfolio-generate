@@ -1,6 +1,10 @@
+import { validResponsive } from '@cms/layout-core/responsive';
 import { BadRequestException } from '@nestjs/common';
 import { isObjectIdOrHexString } from 'mongoose';
-import { bindableProps, type BlockQuery } from '../blocks/query';
+import {
+  bindableProps,
+  type BlockQuery,
+} from '@cms/layout-core/query';
 import type { LayoutSection, PageLayout } from '../pages/schemas/page.schema';
 import { normalizeSlug } from '../public/public-url';
 
@@ -74,6 +78,13 @@ export function inspectLayout(layout: PageLayout, slug?: string) {
       object(node) && depth <= 48 && ++nodes <= 5000,
       'Invalid or oversized block tree',
     );
+    requireValid(!Object.hasOwn(node, 'styleId'), 'Reserved layout style ID');
+    if (node.responsive !== undefined) {
+      requireValid(
+        validResponsive(node.type, node.responsive),
+        'Invalid responsive block styles',
+      );
+    }
     if (node.query !== undefined) {
       requireValid(
         !parent && ++count <= 20,

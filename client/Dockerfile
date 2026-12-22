@@ -1,15 +1,17 @@
 # Build Stage
 FROM node:22-bookworm-slim AS builder
 
-WORKDIR /repo/client
+WORKDIR /repo
 
-COPY client/package*.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci --no-fund
+COPY package.json package-lock.json ./
+COPY client/package.json ./client/
+COPY packages/layout-core/package.json ./packages/layout-core/
+RUN --mount=type=cache,target=/root/.npm npm ci --workspace client --workspace @cms/layout-core --no-fund
 
-COPY client/ ./
-COPY src/blocks/ /repo/src/blocks/
+COPY client/ ./client/
+COPY packages/layout-core/ ./packages/layout-core/
 ARG VITE_API_URL
-RUN npm run build
+RUN npm run build --workspace client
 
 # Production Stage
 FROM nginx:alpine AS production

@@ -1,4 +1,4 @@
-import type { BlockQuery } from '../../blocks/query';
+import type { PageLayout } from '@cms/layout-core/layout';
 import type { DetailRoute } from '../../dynamic/layout-contract';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
@@ -9,25 +9,10 @@ import type {
 
 export type PageDocument = Page & Document & { __v?: number };
 
-/**
- * A section within a layout.
- * type maps to a Component Registry entry.
- * props are validated against that component's schema.
- * children enables nested/recursive sections.
- */
-export class LayoutSection {
-  id: string;
-  name?: string;
-  type: string;
-  props: Record<string, unknown>;
-  query?: BlockQuery;
-  bindings?: Record<string, string>;
-  children: LayoutSection[];
-}
-
-export class PageLayout {
-  sections: LayoutSection[];
-}
+export type {
+  LayoutSection,
+  PageLayout,
+} from '@cms/layout-core/layout';
 
 // ─── Design Settings (page-level) ────────────────────────────────────────────
 
@@ -156,6 +141,13 @@ export class Page {
   // Derived from the published template, never supplied by clients.
   @Prop({ type: Object })
   detailRoute?: DetailRoute;
+
+  // Both fields belong exclusively to the live snapshot.
+  @Prop({ type: String, select: false })
+  compiledCss?: string;
+
+  @Prop({ type: Number, select: false })
+  styleVersion?: number;
 
   /** Latest owner-only snapshot. Public reads select only the live fields. */
   @Prop({ type: Object })

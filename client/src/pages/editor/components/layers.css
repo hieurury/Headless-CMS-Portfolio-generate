@@ -197,3 +197,11 @@
   width: max-content;
   max-width: 210px;
 }
+.cms-layer-override {
+  color: color-mix(in srgb, #3284ed 82%, var(--color-text));
+  font-size: 10px;
+  font-weight: 600;
+  min-width: 12px;
+  line-height: 16px;
+  text-align: center;
+}

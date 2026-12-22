@@ -1,3 +1,6 @@
+import { useBreakpoint } from '../../../core/renderer/responsive';
+import { resolveStyle } from '@cms/layout-core/responsive';
+import { MonitorOff } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronRight,
@@ -25,6 +28,8 @@ import {
   type DragMoveEvent,
 } from '@dnd-kit/core';
 import { useEditorContext } from '../../../core/context/EditorContext';
+import { Input } from '../../../components/ui/fields';
+import { Button } from '../../../components/ui/primitives';
 import { componentRegistry } from '../../../core/registry/ComponentRegistry';
 import type { LayoutSection } from '../../../core/types/layout.types';
 import { useAlertStore } from '../../../store/alertStore';
@@ -160,6 +165,10 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
   const parent = ancestors.at(-1);
   const locked = isLocked(id);
   const hidden = isHidden(id);
+  const mode = useBreakpoint();
+  const visibility = resolveStyle(node.responsive, mode, 'visible');
+  const hiddenByStyle = visibility.value === false;
+  const count = Object.keys(node.responsive?.[mode] ?? {}).length;
   const slot = node.type === '_empty';
   const label = slot ? (vi ? 'Ô trống' : 'Empty slot') : layer.label;
   const [editing, setEditing] = useState(false);
@@ -206,6 +215,11 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
   const renameHint = vi
     ? 'Nhấp đúp hoặc F2 để đổi tên neo'
     : 'Double-click or F2 to rename anchor';
+  const layerHint = slot
+    ? tr.addBlockInside
+    : disabled
+      ? label
+      : label + ' · ' + renameHint + ' · Alt + ↑/↓';
 
   return (
     <div
@@ -237,7 +251,7 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
       <div className="cms-layer__target" ref={zone.setNodeRef} />
       {parent && <span className="cms-layer__guide" aria-hidden="true" />}
       {branch ? (
-        <button
+        <Button
           type="button"
           className="cms-layer__arrow"
           aria-expanded={expanded}
@@ -255,13 +269,14 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
           onClick={toggle}
         >
           <ChevronRight size={13} />
-        </button>
+        </Button>
       ) : (
         <span className="cms-layer__arrow" />
       )}
 
       {editing ? (
-        <input
+        <Input
+          bare
           autoFocus
           className="cms-layer__name"
           aria-label={vi ? 'Tên neo của lớp' : 'Layer anchor name'}
@@ -280,19 +295,14 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
           }}
         />
       ) : (
-        <button
+        <Button
+          title={layerHint}
+          aria-label={label}
           type="button"
           className="cms-layer__label"
           data-draggable={!disabled && !slot}
           ref={drag.setNodeRef}
           {...drag.listeners}
-          title={
-            slot
-              ? tr.addBlockInside
-              : disabled
-                ? label
-                : label + ' · ' + renameHint + ' · Alt + ↑/↓'
-          }
           aria-pressed={selected}
           aria-keyshortcuts="F2 Alt+ArrowUp Alt+ArrowDown"
           onClick={(event) => {
@@ -337,34 +347,56 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
         >
           {entry?.icon ?? <SquareDashed size={13} />}
           <span>{label}</span>
+          {hiddenByStyle && (
+            <MonitorOff
+              size={13}
+              aria-label={
+                vi
+                  ? 'Ẩn trên trang ở kích thước này'
+                  : 'Hidden on page at this width'
+              }
+            />
+          )}
+          {count > 0 && (
+            <small
+              className="cms-layer-override"
+              aria-label={
+                vi
+                  ? 'Thuộc tính đặt riêng ở kích thước này'
+                  : 'Local styles for this width'
+              }
+            >
+              {count}
+            </small>
+          )}
           {node.query && <Database size={11} aria-label={node.query.mode} />}
-        </button>
+        </Button>
       )}
       {!editing && !previewMode && (
         <div className="cms-layer__actions">
           {!disabled && (entry?.isContainer || slot) && (
-            <button
-              type="button"
+            <Button
               title={tr.addBlockInside}
+              type="button"
               onClick={() => panel.onAddChild(id)}
             >
               <Plus size={13} />
-            </button>
+            </Button>
           )}
           {!slot && (
             <>
-              <button
-                type="button"
+              <Button
                 title={lockLabel + ' ' + session}
+                type="button"
                 aria-pressed={locked}
                 disabled={!!parent && isLocked(parent)}
                 onClick={() => toggleLock(id)}
               >
                 {locked ? <Lock size={12} /> : <LockOpen size={12} />}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 title={hideLabel + ' ' + session}
+                type="button"
                 aria-pressed={hidden}
                 disabled={!!parent && isHidden(parent)}
                 onClick={() => {
@@ -373,14 +405,14 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
                 }}
               >
                 {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
-              </button>
+              </Button>
             </>
           )}
           {!disabled && (
-            <button
+            <Button
+              title={tr.remove}
               type="button"
               className="cms-layer__delete"
-              title={tr.remove}
               onClick={async () => {
                 if (
                   await useAlertStore
@@ -392,7 +424,7 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
               }}
             >
               <Trash2 size={12} />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -417,6 +449,13 @@ export function LayersPanel(panel: LayerProps) {
   const rows = Array.from(tree.values());
   const branches = rows.filter((item) => item.branch);
   const canExpand = branches.some(({ node }) => collapsed.has(node.id));
+  const toggleLabel = canExpand
+    ? vi
+      ? 'Mở rộng tất cả'
+      : 'Expand all'
+    : vi
+      ? 'Thu gọn tất cả'
+      : 'Collapse all';
 
   // A selection from the canvas may be inside a collapsed branch.
   useEffect(() => {
@@ -457,17 +496,9 @@ export function LayersPanel(panel: LayerProps) {
           {rows.filter(({ node }) => node.type !== '_empty').length}
         </span>
         {!!branches.length && (
-          <button
+          <Button
+            title={toggleLabel}
             type="button"
-            title={
-              canExpand
-                ? vi
-                  ? 'Mở rộng tất cả'
-                  : 'Expand all'
-                : vi
-                  ? 'Thu gọn tất cả'
-                  : 'Collapse all'
-            }
             onClick={() => {
               setCollapsed(
                 new Set(canExpand ? [] : branches.map(({ node }) => node.id)),
@@ -480,12 +511,12 @@ export function LayersPanel(panel: LayerProps) {
             ) : (
               <ChevronsDownUp size={14} />
             )}
-          </button>
+          </Button>
         )}
         {!previewMode && (
-          <button type="button" title={tr.add} onClick={panel.onAddClick}>
+          <Button type="button" onClick={panel.onAddClick}>
             <Plus size={15} /> {tr.add}
-          </button>
+          </Button>
         )}
       </div>
       {!tree.size && <p className="cms-layers__empty">{tr.emptyState}</p>}

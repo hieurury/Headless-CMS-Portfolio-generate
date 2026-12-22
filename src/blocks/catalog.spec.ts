@@ -1,5 +1,9 @@
 import { layoutSystemPrompt } from '../ai/agents/laygent/system-prompt';
-import { blockCatalog, blockTypes, type BlockDefinition } from './catalog';
+import {
+  blockCatalog,
+  blockTypes,
+  type BlockDefinition,
+} from '@cms/layout-core/catalog';
 import {
   BUILT_IN_COMPONENTS,
   REMOVED_COMPONENT_TYPES,

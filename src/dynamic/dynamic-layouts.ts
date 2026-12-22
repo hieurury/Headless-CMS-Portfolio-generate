@@ -79,19 +79,22 @@ class LayoutSession {
       if (!node) return [node];
       const q = node.query;
       if (!q) {
-        if (!node.children?.length) return [node];
-        const groups = await Promise.all(node.children.map(expand));
+        const original = node.children;
+        if (!original?.length) return [node];
+        const groups = await Promise.all(original.map(expand));
         // Preserve fixed grid positions when a list is empty. A repeated cell becomes a vertical group.
         const children =
           node.type === 'rows' || node.type === 'columns'
             ? groups.map((group, i) => {
                 if (group.length === 1) return group[0];
-                const id = node.children[i].id;
+                const id = original[i].id;
                 if (!group.length)
                   return { type: '_empty', id, props: {}, children: [] };
                 return {
                   type: 'flex',
                   id,
+                  // This synthetic grid cell must not inherit the repeated card's CSS.
+                  styleId: '',
                   props: {
                     direction: 'column',
                     align: 'stretch',

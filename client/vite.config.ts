@@ -12,7 +12,10 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       fs: {
-        allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../src/blocks', import.meta.url))],
+        allow: [
+          fileURLToPath(new URL('.', import.meta.url)),
+          fileURLToPath(new URL('../packages/layout-core', import.meta.url)),
+        ],
       },
       proxy: {
         '/api': {

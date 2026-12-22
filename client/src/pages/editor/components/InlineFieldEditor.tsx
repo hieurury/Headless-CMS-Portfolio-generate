@@ -1,11 +1,7 @@
+import { Input, NumberInput, Select, Slider, Switch, Textarea } from '../../../components/ui/fields';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
-import {
-  X,
-  Image as ImageIcon,
-  ChevronDown,
-  ExternalLink,
-} from 'lucide-react';
+import { X, Image as ImageIcon, ExternalLink } from 'lucide-react';
 import type { FieldSchema } from '../../../core/types/registry.types';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
@@ -27,14 +23,6 @@ interface InlineFieldEditorProps {
   /** Open the full prop panel and focus this field */
   onOpenInPanel: () => void;
 }
-
-const INPUT_CLS =
-  'w-full px-3 py-2 rounded-sm bg-[#0d0d1a] border border-[var(--color-border)] text-[var(--color-text)] text-sm ' +
-  'placeholder-slate-600 focus:outline-none focus:border-[var(--color-border)] transition-colors';
-
-const TEXTAREA_CLS =
-  'w-full px-3 py-2 rounded-sm bg-[#0d0d1a] border border-[var(--color-border)] text-[var(--color-text)] text-sm ' +
-  'placeholder-slate-600 focus:outline-none focus:border-[var(--color-border)] transition-colors resize-none leading-relaxed';
 
 export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
   schema,
@@ -82,15 +70,13 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
   // Close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest('.ui-floating')) return;
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
         onClose();
       }
     };
     // Delay to avoid the same click that opened the editor
-    const t = setTimeout(
-      () => document.addEventListener('mousedown', handler),
-      50,
-    );
+    const t = setTimeout(() => document.addEventListener('mousedown', handler), 50);
     return () => {
       clearTimeout(t);
       document.removeEventListener('mousedown', handler);
@@ -105,6 +91,9 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
   // Keyboard: Escape to close, Enter to confirm (except textarea)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      if (e.target instanceof Element && e.target.closest('.ui-floating')) return;
+      if (e.key === 'Enter' && e.target instanceof Element && e.target.closest('button')) return;
       if (e.key === 'Escape') {
         commitAndClose();
       }
@@ -119,7 +108,7 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
   const handleChange = (v: unknown) => {
     setLocalValue(v);
     // Live update for boolean/select
-    if (schema.type === 'boolean' || schema.type === 'select') {
+    if (schema.type === 'boolean' || schema.type === 'select' || schema.type === 'number') {
       onChange(v);
     }
   };
@@ -131,9 +120,7 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
     if (schema.type === 'array') {
       return (
         <div className="space-y-2">
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {tr.listFieldHint}
-          </p>
+          <p className="text-xs text-[var(--color-text-muted)]">{tr.listFieldHint}</p>
           <button
             onClick={onOpenInPanel}
             className="w-full flex items-center justify-center gap-2 py-2 rounded-sm bg-[var(--color-accent)] text-[var(--color-bg)]/20 border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs font-medium hover:bg-[var(--color-accent)] hover:text-[var(--color-bg)]/30 transition-all"
@@ -146,28 +133,28 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
 
     if (schema.type === 'string') {
       return (
-        <input
+        <Input
+          aria-label={schema.label}
           autoFocus
           type="text"
           value={(localValue as string) ?? ''}
           placeholder={schema.placeholder}
           onChange={(e) => handleChange(e.target.value)}
           onBlur={commitAndClose}
-          className={INPUT_CLS}
         />
       );
     }
 
     if (schema.type === 'textarea') {
       return (
-        <textarea
+        <Textarea
+          aria-label={schema.label}
           autoFocus
           value={(localValue as string) ?? ''}
           placeholder={schema.placeholder}
           rows={schema.rows ?? 3}
           onChange={(e) => handleChange(e.target.value)}
           onBlur={commitAndClose}
-          className={TEXTAREA_CLS}
         />
       );
     }
@@ -177,7 +164,10 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
         <div className="space-y-1.5">
           <LinkPickerField
             value={(localValue as string) ?? ''}
-            onChange={(v) => { setLocalValue(v); onChange(v); }}
+            onChange={(v) => {
+              setLocalValue(v);
+              onChange(v);
+            }}
             placeholder={schema.placeholder ?? tr.linkPlaceholder}
             portfolioId={portfolioId}
             pages={storePages}
@@ -195,7 +185,8 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
               size={12}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)]"
             />
-            <input
+            <Input
+              aria-label={schema.label}
               autoFocus
               type="text"
               value={src}
@@ -205,7 +196,7 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
                 setImgError(false);
               }}
               onBlur={commitAndClose}
-              className={INPUT_CLS + ' pl-8'}
+              className="pl-8"
             />
           </div>
           {src && !imgError && (
@@ -219,9 +210,7 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
             </div>
           )}
           {imgError && (
-            <p className="text-xs text-amber-400 bg-amber-500/10 px-2 py-1 rounded">
-              {tr.failedImage}
-            </p>
+            <p className="text-xs text-amber-400 bg-amber-500/10 px-2 py-1 rounded">{tr.failedImage}</p>
           )}
         </div>
       );
@@ -230,66 +219,43 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
     if (schema.type === 'boolean') {
       const checked = Boolean(localValue);
       return (
-        <button
-          type="button"
-          onClick={() => handleChange(!checked)}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${checked ? 'bg-[var(--color-accent)] text-[var(--color-bg)]' : 'bg-[var(--color-surface-2)] hover:brightness-110'}`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`}
-          />
-          <span className="ml-14 text-sm text-[var(--color-text)] whitespace-nowrap">
-            {checked ? tr.booleanOn : tr.booleanOff}
-          </span>
-        </button>
+        <label className="flex gap-2 items-center text-xs">
+          <Switch label={schema.label} checked={checked} onCheckedChange={handleChange} />
+          {checked ? tr.booleanOn : tr.booleanOff}
+        </label>
       );
     }
 
     if (schema.type === 'select') {
       return (
-        <div className="relative">
-          <select
-            autoFocus
-            value={(localValue as string) ?? schema.options?.[0] ?? ''}
-            onChange={(e) => handleChange(e.target.value)}
-            onBlur={commitAndClose}
-            className={INPUT_CLS + ' appearance-none pr-8'}
-          >
-            {schema.options?.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            size={12}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)] pointer-events-none"
-          />
-        </div>
+        <Select
+          autoFocus
+          label={schema.label}
+          value={String(localValue ?? schema.options?.[0] ?? '')}
+          onValueChange={handleChange}
+          options={(schema.options ?? []).map((option) => ({ value: option, label: option }))}
+        />
       );
     }
 
     if (schema.type === 'number') {
       return (
         <div className="space-y-2">
-          <input
+          <NumberInput
             autoFocus
-            type="number"
-            value={(localValue as number) ?? 0}
+            label={schema.label}
             min={schema.min}
             max={schema.max}
-            onChange={(e) => handleChange(Number(e.target.value))}
-            onBlur={commitAndClose}
-            className={INPUT_CLS}
+            value={Number(localValue ?? schema.min ?? 0)}
+            onValueChange={handleChange}
           />
           {schema.min !== undefined && schema.max !== undefined && (
-            <input
-              type="range"
+            <Slider
+              label={schema.label}
               min={schema.min}
               max={schema.max}
-              value={(localValue as number) ?? schema.min}
-              onChange={(e) => handleChange(Number(e.target.value))}
-              className="w-full accent-[var(--color-text)]"
+              value={Number(localValue ?? schema.min)}
+              onValueChange={handleChange}
             />
           )}
         </div>
@@ -302,14 +268,9 @@ export const InlineFieldEditor: React.FC<InlineFieldEditorProps> = ({
   return (
     <div
       ref={panelRef}
-      className="absolute z-[200] w-72 rounded-sm shadow-2xl shadow-black/60 animate-slide-up"
-      style={{
-        top: position.top,
-        left: position.left,
-        background: 'rgba(10, 10, 20, 0.96)',
-        border: '1px solid rgba(255,255,255,0.12)',
-        backdropFilter: 'blur(20px)',
-      }}
+      data-editor-chrome
+      className="absolute z-[200] w-72 rounded-lg shadow-lg bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)]"
+      style={{ top: position.top, left: position.left }}
     >
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--color-border)]">

@@ -1,3 +1,4 @@
+import { Textarea } from '../../../components/ui/fields';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Loader2,
@@ -509,7 +510,7 @@ export const AiGeneratePanel: React.FC<AiGeneratePanelProps> = ({
             isReady ? 'border-[var(--color-border-hover)] shadow-md shadow-black/20' : 'border-[var(--color-border)]'
           }`}
         >
-          <textarea
+          <Textarea bare
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={handleKeyDown}

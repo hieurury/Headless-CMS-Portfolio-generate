@@ -1,3 +1,4 @@
+import { Select, Combobox, Input, NumberInput } from '../../components/ui';
 import { useState } from 'react';
 import type { BlockQuery, LayoutSection, Page } from '../../core/types/layout.types';
 import { useUIStore } from '../../store/uiStore';
@@ -24,15 +25,16 @@ function textOnly(prop: string) {
   return prop === 'url' || prop === 'href';
 }
 function fieldOption(field: SourceField) {
-  return (
-    <option key={field.id} value={field.id}>
-      {field.label} · {field.key}
-    </option>
-  );
+  return { value: field.id, label: field.label + ' · ' + field.key };
 }
 
 export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }: Props) {
   const vi = useUIStore((s) => s.language) === 'vi';
+  const removed = (value: string) => ({
+    value,
+    disabled: true,
+    label: vi ? 'Trường đã bị gỡ' : 'Removed field',
+  });
   const initial = root.query;
   const [collectionId, setCollection] = useState(initial?.collectionId ?? '');
   const [mode, setMode] = useState<BlockQuery['mode']>(initial?.mode ?? 'list');
@@ -127,34 +129,36 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
       <div className="dynamic-grid">
         <label>
           {vi ? 'Nguồn dữ liệu' : 'Source'}
-          <select value={collectionId} onChange={(e) => changeSource(e.target.value)}>
-            <option value="">{vi ? 'Chọn Collection' : 'Select collection'}</option>
-            {collectionId && !source && (
-              <option disabled value={collectionId}>
-                {vi ? 'Nguồn đã bị gỡ' : 'Source removed'}
-              </option>
-            )}
-            {sources.map((s) => (
-              <option key={s.collectionId} value={s.collectionId}>
-                {s.name} ({s.entries.length})
-              </option>
-            ))}
-          </select>
+          <Combobox
+            label={vi ? 'Nguồn dữ liệu' : 'Source'}
+            value={collectionId}
+            onValueChange={changeSource}
+            options={[
+              { value: '', label: vi ? 'Chọn Collection' : 'Select collection' },
+              ...(collectionId && !source
+                ? [{ value: collectionId, disabled: true, label: vi ? 'Nguồn đã bị gỡ' : 'Source removed' }]
+                : []),
+              ...sources.map((s) => ({
+                value: s.collectionId,
+                label: s.name + ' (' + s.entries.length + ')',
+              })),
+            ]}
+          />
         </label>
         <label>
           {vi ? 'Hiển thị' : 'Display'}
-          <select
+          <Select
+            label={vi ? 'Hiển thị' : 'Display'}
             value={mode}
-            onChange={(e) => {
-              setMode(e.target.value as BlockQuery['mode']);
+            onValueChange={(v) => {
+              setMode(v as BlockQuery['mode']);
               selectDetail('');
             }}
-          >
-            <option value="list">{vi ? 'Danh sách lặp' : 'Repeating list'}</option>
-            <option value="detail" disabled={!allowDetail}>
-              {vi ? 'Trang chi tiết' : 'Detail page'}
-            </option>
-          </select>
+            options={[
+              { value: 'list', label: vi ? 'Danh sách lặp' : 'Repeating list' },
+              { value: 'detail', disabled: !allowDetail, label: vi ? 'Trang chi tiết' : 'Detail page' },
+            ]}
+          />
         </label>
       </div>
       {!allowDetail && (
@@ -171,50 +175,58 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
               <div className="dynamic-grid">
                 <label>
                   {vi ? 'Giới hạn (1–50)' : 'Limit (1–50)'}
-                  <input
-                    type="number"
+                  <NumberInput
+                    label={vi ? 'Giới hạn' : 'Limit'}
                     min={1}
                     max={50}
-                    value={limit}
-                    onChange={(e) => setLimit(e.target.value)}
+                    value={limit ? Number(limit) : undefined}
+                    onClear={() => setLimit('')}
+                    onValueChange={(v) => setLimit(String(v))}
                   />
                 </label>
                 <label>
                   {vi ? 'Thứ tự' : 'Sort'}
-                  <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-                    <option value="newest">{vi ? 'Mới nhất' : 'Newest'}</option>
-                    <option value="oldest">{vi ? 'Cũ nhất' : 'Oldest'}</option>
-                  </select>
+                  <Select
+                    label={vi ? 'Thứ tự' : 'Order'}
+                    value={sort}
+                    onValueChange={(v) => setSort(v as typeof sort)}
+                    options={[
+                      { value: 'newest', label: vi ? 'Mới nhất' : 'Newest' },
+                      { value: 'oldest', label: vi ? 'Cũ nhất' : 'Oldest' },
+                    ]}
+                  />
                 </label>
                 <label>
                   {vi ? 'Lọc theo trường' : 'Filter field'}
-                  <select
+                  <Select
+                    label={vi ? 'Lọc theo trường' : 'Filter field'}
                     value={filterId}
-                    onChange={(e) => {
-                      setFilter(e.target.value);
+                    onValueChange={(id) => {
+                      setFilter(id);
                       setRaw('');
                     }}
-                  >
-                    <option value="">{vi ? 'Không lọc' : 'No filter'}</option>
-                    {fields.map(fieldOption)}
-                    {filterId && !filterField && (
-                      <option disabled value={filterId}>
-                        {vi ? 'Trường đã bị gỡ' : 'Removed field'}
-                      </option>
-                    )}
-                  </select>
+                    options={[
+                      { value: '', label: vi ? 'Không lọc' : 'No filter' },
+                      ...fields.map(fieldOption),
+                      ...(filterId && !filterField ? [removed(filterId)] : []),
+                    ]}
+                  />
                 </label>
                 {filterField && (
                   <label>
                     {vi ? 'Bằng' : 'Equals'}
                     {filterField.type === 'boolean' ? (
-                      <select value={raw} onChange={(e) => setRaw(e.target.value)}>
-                        <option value="">—</option>
-                        <option value="true">true</option>
-                        <option value="false">false</option>
-                      </select>
+                      <Select
+                        label={vi ? 'Bằng' : 'Equals'}
+                        value={raw}
+                        onValueChange={setRaw}
+                        options={['', 'true', 'false'].map((value) => ({
+                          value,
+                          label: value || (vi ? 'Chọn' : 'Select'),
+                        }))}
+                      />
                     ) : (
-                      <input type={filterField.type} value={raw} onChange={(e) => setRaw(e.target.value)} />
+                      <Input type={filterField.type} value={raw} onChange={(e) => setRaw(e.target.value)} />
                     )}
                   </label>
                 )}
@@ -222,19 +234,24 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
               {slots.some((s) => s.prop === 'href') && (
                 <label>
                   {vi ? 'Trang chi tiết đã xuất bản' : 'Published detail page'}
-                  <select value={detailPage} onChange={(e) => selectDetail(e.target.value)}>
-                    <option value="">{vi ? 'Không liên kết' : 'No linked page'}</option>
-                    {details.map((p) => (
-                      <option key={p._id} value={p._id}>
-                        {p.title} · {p.slug}
-                      </option>
-                    ))}
-                    {detailPage && !hasDetail && (
-                      <option disabled value={detailPage}>
-                        {vi ? 'Trang không còn khả dụng' : 'Page unavailable'}
-                      </option>
-                    )}
-                  </select>
+                  <Combobox
+                    label={vi ? 'Trang chi tiết đã xuất bản' : 'Published detail page'}
+                    value={detailPage}
+                    onValueChange={selectDetail}
+                    options={[
+                      { value: '', label: vi ? 'Không liên kết' : 'No linked page' },
+                      ...details.map((p) => ({ value: p._id, label: p.title + ' · ' + p.slug })),
+                      ...(detailPage && !hasDetail
+                        ? [
+                            {
+                              value: detailPage,
+                              disabled: true,
+                              label: vi ? 'Trang không còn khả dụng' : 'Page unavailable',
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                   <small>
                     {vi
                       ? 'Chọn trang cùng nguồn, sau đó chọn “Đường dẫn chi tiết” cho href. Bộ lọc danh sách không giới hạn quyền đọc chi tiết.'
@@ -246,14 +263,15 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
           ) : (
             <label>
               {vi ? 'Trường làm slug cho từng bản ghi' : 'Entry slug field'}
-              <select value={slugId} onChange={(e) => setSlugId(e.target.value)}>
-                {fields.filter((f) => f.type === 'text').map(fieldOption)}
-                {!fields.some((f) => f.id === slugId && f.type === 'text') && (
-                  <option disabled value={slugId}>
-                    {vi ? 'Trường đã bị gỡ' : 'Removed field'}
-                  </option>
-                )}
-              </select>
+              <Select
+                label={vi ? 'Trường làm slug' : 'Entry slug field'}
+                value={slugId}
+                onValueChange={setSlugId}
+                options={[
+                  ...fields.filter((f) => f.type === 'text').map(fieldOption),
+                  ...(!fields.some((f) => f.id === slugId && f.type === 'text') ? [removed(slugId)] : []),
+                ]}
+              />
             </label>
           )}
           <h3>{vi ? 'Nối trường vào block' : 'Bind fields to blocks'}</h3>
@@ -267,25 +285,34 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
                   {node.name || node.type} · {prop}
                   <small>{String(node.props[prop] ?? '').slice(0, 70)}</small>
                 </span>
-                <select
+                <Combobox
+                  label={(node.name || node.type) + ' · ' + prop}
                   value={value}
-                  onChange={(e) => {
+                  onValueChange={(fieldId) => {
                     const next = assignments.filter((a) => a.nodeId !== node.id || a.prop !== prop);
-                    if (e.target.value) next.push({ nodeId: node.id, prop, fieldId: e.target.value });
+                    if (fieldId) next.push({ nodeId: node.id, prop, fieldId });
                     setAssignments(next);
                   }}
-                >
-                  <option value="">
-                    {isNew ? (vi ? 'Bỏ qua' : 'Skip') : vi ? 'Giữ nội dung tĩnh' : 'Keep static content'}
-                  </option>
-                  {canLink && <option value="$detail">{vi ? 'Đường dẫn chi tiết' : 'Detail URL'}</option>}
-                  {value && !(canLink && value === '$detail') && !options.some((f) => f.id === value) && (
-                    <option disabled value={value}>
-                      {vi ? 'Trường đã bị gỡ' : 'Removed field'}
-                    </option>
-                  )}
-                  {options.map(fieldOption)}
-                </select>
+                  options={[
+                    {
+                      value: '',
+                      label: isNew
+                        ? vi
+                          ? 'Bỏ qua'
+                          : 'Skip'
+                        : vi
+                          ? 'Giữ nội dung tĩnh'
+                          : 'Keep static content',
+                    },
+                    ...(canLink
+                      ? [{ value: '$detail', label: vi ? 'Đường dẫn chi tiết' : 'Detail URL' }]
+                      : []),
+                    ...(value && !(canLink && value === '$detail') && !options.some((f) => f.id === value)
+                      ? [removed(value)]
+                      : []),
+                    ...options.map(fieldOption),
+                  ]}
+                />
               </label>
             );
           })}

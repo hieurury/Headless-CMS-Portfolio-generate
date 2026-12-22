@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
-import type { FieldSchema } from '../../../../src/blocks/catalog';
+import type { FieldSchema } from '@cms/layout-core/catalog';
 export type { FieldSchema };
 
 // ─── Registry Entry ───────────────────────────────────────────────────────────

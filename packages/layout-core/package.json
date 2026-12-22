@@ -1,0 +1,57 @@
+{
+  "name": "@cms/layout-core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "commonjs",
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "exports": {
+    "./catalog": {
+      "types": "./catalog.ts",
+      "browser": "./catalog.ts",
+      "default": "./dist/catalog.js"
+    },
+    "./compiler": {
+      "types": "./compiler.ts",
+      "browser": "./compiler.ts",
+      "default": "./dist/compiler.js"
+    },
+    "./geometry": {
+      "types": "./geometry.ts",
+      "browser": "./geometry.ts",
+      "default": "./dist/geometry.js"
+    },
+    "./layout": {
+      "types": "./layout.ts",
+      "browser": "./layout.ts",
+      "default": "./dist/layout.js"
+    },
+    "./query": {
+      "types": "./query.ts",
+      "browser": "./query.ts",
+      "default": "./dist/query.js"
+    },
+    "./responsive": {
+      "types": "./responsive.ts",
+      "browser": "./responsive.ts",
+      "default": "./dist/responsive.js"
+    },
+    "./rules": {
+      "types": "./rules.ts",
+      "browser": "./rules.ts",
+      "default": "./dist/rules.js"
+    },
+    "./types": {
+      "types": "./types.ts",
+      "browser": "./types.ts",
+      "default": "./dist/types.js"
+    },
+    "./version": {
+      "types": "./version.ts",
+      "browser": "./version.ts",
+      "default": "./dist/version.js"
+    }
+  }
+}

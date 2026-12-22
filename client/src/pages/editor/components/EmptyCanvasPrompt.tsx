@@ -1,3 +1,4 @@
+import { Textarea } from '../../../components/ui/fields';
 import React, { useState } from 'react';
 import {
   Loader2,
@@ -191,7 +192,7 @@ export const EmptyCanvasPrompt: React.FC<EmptyCanvasPromptProps> = ({
             bg-[var(--color-surface-2)]
           `}
         >
-          <textarea
+          <Textarea bare
             value={prompt}
             onChange={(e) => {
               setPrompt(e.target.value);

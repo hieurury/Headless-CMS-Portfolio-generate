@@ -6,6 +6,7 @@ import { Model, Types } from 'mongoose';
 import { Page, PageDocument, PageSnapshot } from './schemas/page.schema';
 import type { CreatePageDto } from './dto/create-page.dto';
 import { normalizeSlug } from '../public/public-url';
+import { compilePageStyles } from './page-styles';
 
 @Injectable()
 export class PagesRepository {
@@ -33,11 +34,17 @@ export class PagesRepository {
     data: CreatePageDto,
     session: ClientSession,
   ): Promise<PageDocument> {
+    const layout = data.layout ?? { sections: [] };
+    const { detail } = inspectLayout(layout, data.slug);
     return new this.model({
-      ...data,
-      detailRoute: data.layout
-        ? inspectLayout(data.layout, data.slug).detail
-        : undefined,
+      title: data.title,
+      slug: data.slug,
+      order: data.order,
+      meta: data.meta,
+      isPublished: data.isPublished,
+      layout,
+      detailRoute: detail,
+      ...(data.isPublished && compilePageStyles(layout)),
       portfolio: new Types.ObjectId(portfolioId),
     }).save({ session });
   }
@@ -72,6 +79,7 @@ export class PagesRepository {
       {
         $set: {
           ...page.draft,
+          ...compilePageStyles(snapshot.layout),
           isPublished: true,
           ...(detail && { detailRoute: detail }),
         },

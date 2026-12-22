@@ -1,4 +1,4 @@
-import { generatedGridSize } from '../blocks/catalog';
+import { generatedGridSize } from '@cms/layout-core/catalog';
 import { BLOCK_DEFS, VALID_BLOCK_TYPES } from './blocks/block-defs';
 export interface RawNode {
   id?: string;

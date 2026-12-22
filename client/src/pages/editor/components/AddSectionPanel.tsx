@@ -1,4 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Dialog } from 'radix-ui';
+import { Input, Select } from '../../../components/ui/fields';
+import { ScrollArea } from '../../../components/ui/scroll';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, CornerDownLeft, ImageIcon, Plus, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useUIStore } from '../../../store/uiStore';
@@ -47,7 +50,6 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [active, setActive] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const language = useUIStore((state) => state.language);
@@ -116,221 +118,227 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
     onClose();
   };
 
-  useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    input.current?.focus();
-    return () => el.close();
-  }, []);
-
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = 0;
   }, [search, tab, category]);
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="insert-heading"
-      data-editor-chrome
-      className="fixed inset-0 m-auto w-[min(890px,95vw)] h-[min(590px,92dvh)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-2xl overflow-hidden backdrop:bg-black/45"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        event.stopPropagation();
-        if (event.target === event.currentTarget) onClose();
-      }}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.nativeEvent.isComposing || !items.length) return;
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          if (event.target instanceof HTMLSelectElement) return;
-          event.preventDefault();
-          input.current?.focus();
-          select((active + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);
-        } else if (event.target === input.current && event.key === 'Enter' && current) {
-          event.preventDefault();
-          insert(current);
-        }
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
-      <div className="flex h-full flex-col">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <h2 id="insert-heading" className="shrink-0 text-sm font-semibold max-sm:sr-only">
-            {addingToContainer ? tr.addBlockToContainer : tr.addToPage}
-          </h2>
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md bg-[var(--color-bg)] border border-[var(--color-border)] px-3 focus-within:border-[var(--color-text-muted)]">
-            <Search size={15} className="shrink-0 text-[var(--color-text-faint)]" />
-            <input
-              ref={input}
-              role="combobox"
-              aria-expanded="true"
-              aria-label={vi ? 'Tìm thành phần' : 'Find an element'}
-              aria-autocomplete="list"
-              aria-controls="insert-options"
-              aria-activedescendant={current ? 'option-' + current.id : undefined}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setActive(0);
-              }}
-              placeholder={vi ? 'Tìm block, bố cục, mẫu…' : 'Find blocks, layouts, templates…'}
-              className="min-w-0 flex-1 py-2 text-sm outline-none bg-transparent"
-            />
-            {search && (
-              <button
-                aria-label={vi ? 'Xóa tìm kiếm' : 'Clear search'}
-                onClick={() => {
-                  setSearch('');
-                  setActive(0);
-                  input.current?.focus();
-                }}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-          <button aria-label={vi ? 'Đóng' : 'Close'} onClick={onClose} className="p-1">
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1 px-4 pb-3 overflow-x-auto border-b border-[var(--color-border)]">
-          {(['all', ...groups] as const).map((key) => (
-            <button
-              key={key}
-              aria-pressed={tab === key}
-              className={clsx(
-                'flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs whitespace-nowrap',
-                tab === key
-                  ? 'bg-[var(--color-text)] text-[var(--color-bg)]'
-                  : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)]',
-              )}
-              onClick={() => {
-                setTab(key);
-                setCategory('all');
-                setActive(0);
-                input.current?.focus();
-              }}
-            >
-              {key === 'all' ? tr.all : groupNames[key]}
-              <span className="tabular-nums opacity-75">
-                {results.filter((item) => key === 'all' || item.group === key).length}
-              </span>
-            </button>
-          ))}
-          {tab === 'templates' && (
-            <select
-              value={category}
-              aria-label={vi ? 'Danh mục' : 'Category'}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                setActive(0);
-              }}
-              className="ml-auto rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 text-xs"
-            >
-              <option value="all">{vi ? 'Tất cả danh mục' : 'All categories'}</option>
-              {TEMPLATE_CATEGORIES.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {vi ? categoryNames[id] : label}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-
-        <div className="flex min-h-0 flex-1 max-sm:flex-col">
-          <div
-            ref={list}
-            id="insert-options"
-            role="listbox"
-            aria-labelledby="insert-heading"
-            className="min-h-0 w-[42%] max-sm:w-full max-sm:flex-1 overflow-auto overscroll-contain p-2"
-          >
-            {sections.map(
-              ({ group, items: grouped }) =>
-                grouped.length > 0 && (
-                  <div key={group} role="group" aria-label={groupNames[group]}>
-                    <div className="px-3 pt-3 pb-1 text-[11px] font-semibold text-[var(--color-text-muted)]">
-                      {groupNames[group]}
-                    </div>
-                    {grouped.map((item) => (
-                      <button
-                        key={item.id}
-                        role="option"
-                        aria-selected={current === item}
-                        tabIndex={-1}
-                        id={'option-' + item.id}
-                        onMouseMove={() => setActive(items.indexOf(item))}
-                        onClick={() => insert(item)}
-                        className={clsx(
-                          'w-full flex gap-3 items-center text-left rounded-md py-2.5 px-3 text-[13px]',
-                          current === item &&
-                            'bg-[var(--color-surface-2)] ring-1 ring-inset ring-[var(--color-border)]',
-                        )}
-                      >
-                        <span className="shrink-0 [&>svg]:size-4 text-[var(--color-text-muted)]">
-                          {item.icon}
-                        </span>
-                        <span className="truncate">{item.name}</span>
-                        {current === item && <CornerDownLeft size={14} className="ml-auto shrink-0" />}
-                      </button>
-                    ))}
-                  </div>
-                ),
-            )}
-            {!items.length && (
-              <p className="p-4 text-sm break-words">{tr.noResults.replace('{query}', search)}</p>
-            )}
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-3 bg-[var(--color-bg)] border-l max-sm:border-t border-[var(--color-border)] p-5 max-sm:p-3">
-            {current ? (
-              <>
-                <InsertPreview key={current.id} item={current} vi={vi} />
-                <div className="flex items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-semibold truncate">{current.name}</h3>
-                    <p className="mt-1 text-xs text-[var(--color-text-muted)] line-clamp-3">
-                      {current.description}
-                    </p>
-                  </div>
+      <Dialog.Portal>
+        <Dialog.Overlay data-editor-chrome className="fixed inset-0 z-[1000] bg-black/45" />
+        <Dialog.Content
+          aria-modal="true"
+          data-editor-chrome
+          aria-describedby={undefined}
+          className="ui-dialog w-[min(890px,95vw)] h-[min(590px,92dvh)] overflow-hidden"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            input.current?.focus();
+          }}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.nativeEvent.isComposing || !items.length) return;
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              if (
+                event.target instanceof Element &&
+                event.target.closest('.ui-floating,button[role=combobox]')
+              )
+                return;
+              event.preventDefault();
+              input.current?.focus();
+              select((active + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);
+            } else if (event.target === input.current && event.key === 'Enter' && current) {
+              event.preventDefault();
+              insert(current);
+            }
+          }}
+        >
+          <div className="flex h-full flex-col">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <Dialog.Title className="shrink-0 text-sm font-semibold max-sm:sr-only">
+                {addingToContainer ? tr.addBlockToContainer : tr.addToPage}
+              </Dialog.Title>
+              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md bg-[var(--color-bg)] border border-[var(--color-border)] px-3 focus-within:border-[var(--color-text-muted)]">
+                <Search size={15} className="shrink-0 text-[var(--color-text-faint)]" />
+                <Input
+                  bare
+                  ref={input}
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-label={vi ? 'Tìm thành phần' : 'Find an element'}
+                  aria-autocomplete="list"
+                  aria-controls="insert-options"
+                  aria-activedescendant={current ? 'option-' + current.id : undefined}
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setActive(0);
+                  }}
+                  placeholder={vi ? 'Tìm block, bố cục, mẫu…' : 'Find blocks, layouts, templates…'}
+                  className="min-w-0 flex-1 py-2 text-sm outline-none bg-transparent"
+                />
+                {search && (
                   <button
-                    onClick={() => insert(current)}
-                    className="flex shrink-0 items-center gap-1 rounded-md px-3 py-2 text-xs font-medium bg-[var(--color-text)] text-[var(--color-bg)]"
+                    aria-label={vi ? 'Xóa tìm kiếm' : 'Clear search'}
+                    onClick={() => {
+                      setSearch('');
+                      setActive(0);
+                      input.current?.focus();
+                    }}
                   >
-                    <Plus size={14} />
-                    {vi ? 'Chèn' : 'Insert'}
+                    <X size={14} />
                   </button>
-                </div>
-              </>
-            ) : (
-              <div className="m-auto text-center text-sm text-[var(--color-text-muted)]">
-                {tr.tryDifferentKeyword}
+                )}
+              </div>
+              <button aria-label={vi ? 'Đóng' : 'Close'} onClick={onClose} className="p-1">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1 px-4 pb-3 [scrollbar-width:none] overflow-x-auto border-b border-[var(--color-border)]">
+              {(['all', ...groups] as const).map((key) => (
                 <button
-                  className="block underline mt-3 mx-auto"
+                  key={key}
+                  aria-pressed={tab === key}
+                  className={clsx(
+                    'flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs whitespace-nowrap',
+                    tab === key
+                      ? 'bg-[var(--color-text)] text-[var(--color-bg)]'
+                      : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)]',
+                  )}
                   onClick={() => {
-                    setTab('all');
+                    setTab(key);
                     setCategory('all');
-                    setSearch('');
                     setActive(0);
                     input.current?.focus();
                   }}
                 >
-                  {vi ? 'Xóa bộ lọc' : 'Clear filters'}
+                  {key === 'all' ? tr.all : groupNames[key]}
+                  <span className="tabular-nums opacity-75">
+                    {results.filter((item) => key === 'all' || item.group === key).length}
+                  </span>
                 </button>
+              ))}
+              {tab === 'templates' && (
+                <Select
+                  value={category}
+                  label={vi ? 'Danh mục' : 'Category'}
+                  onValueChange={(next) => {
+                    setCategory(next);
+                    setActive(0);
+                  }}
+                  className="ml-auto w-auto shrink-0"
+                  options={[
+                    { value: 'all', label: vi ? 'Tất cả danh mục' : 'All categories' },
+                    ...TEMPLATE_CATEGORIES.map(({ id, label }) => ({
+                      value: id,
+                      label: vi ? categoryNames[id] : label,
+                    })),
+                  ]}
+                />
+              )}
+            </div>
+
+            <div className="flex min-h-0 flex-1 max-sm:flex-col">
+              <ScrollArea
+                viewportRef={list}
+                id="insert-options"
+                role="listbox"
+                aria-label={addingToContainer ? tr.addBlockToContainer : tr.addToPage}
+                className="min-h-0 w-[42%] max-sm:w-full max-sm:flex-1"
+                viewportClassName="p-2"
+              >
+                {sections.map(
+                  ({ group, items: grouped }) =>
+                    grouped.length > 0 && (
+                      <div key={group} role="group" aria-label={groupNames[group]}>
+                        <div className="px-3 pt-3 pb-1 text-[11px] font-semibold text-[var(--color-text-muted)]">
+                          {groupNames[group]}
+                        </div>
+                        {grouped.map((item) => (
+                          <button
+                            key={item.id}
+                            role="option"
+                            aria-selected={current === item}
+                            tabIndex={-1}
+                            id={'option-' + item.id}
+                            onMouseMove={() => setActive(items.indexOf(item))}
+                            onClick={() => insert(item)}
+                            className={clsx(
+                              'w-full flex gap-3 items-center text-left rounded-md py-2.5 px-3 text-[13px]',
+                              current === item &&
+                                'bg-[var(--color-surface-2)] ring-1 ring-inset ring-[var(--color-border)]',
+                            )}
+                          >
+                            <span className="shrink-0 [&>svg]:size-4 text-[var(--color-text-muted)]">
+                              {item.icon}
+                            </span>
+                            <span className="truncate">{item.name}</span>
+                            {current === item && <CornerDownLeft size={14} className="ml-auto shrink-0" />}
+                          </button>
+                        ))}
+                      </div>
+                    ),
+                )}
+                {!items.length && (
+                  <p className="p-4 text-sm break-words">{tr.noResults.replace('{query}', search)}</p>
+                )}
+              </ScrollArea>
+              <div className="flex min-w-0 flex-1 flex-col gap-3 bg-[var(--color-bg)] border-l max-sm:border-t border-[var(--color-border)] p-5 max-sm:p-3">
+                {current ? (
+                  <>
+                    <InsertPreview key={current.id} item={current} vi={vi} />
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-sm font-semibold truncate">{current.name}</h3>
+                        <p className="mt-1 text-xs text-[var(--color-text-muted)] line-clamp-3">
+                          {current.description}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => insert(current)}
+                        className="flex shrink-0 items-center gap-1 rounded-md px-3 py-2 text-xs font-medium bg-[var(--color-text)] text-[var(--color-bg)]"
+                      >
+                        <Plus size={14} />
+                        {vi ? 'Chèn' : 'Insert'}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="m-auto text-center text-sm text-[var(--color-text-muted)]">
+                    {tr.tryDifferentKeyword}
+                    <button
+                      className="block underline mt-3 mx-auto"
+                      onClick={() => {
+                        setTab('all');
+                        setCategory('all');
+                        setSearch('');
+                        setActive(0);
+                        input.current?.focus();
+                      }}
+                    >
+                      {vi ? 'Xóa bộ lọc' : 'Clear filters'}
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+            <div className="flex items-center gap-2 text-[11px] text-[var(--color-text-muted)] py-2 px-4 border-t border-[var(--color-border)] max-sm:hidden">
+              <ArrowUp size={12} />
+              <ArrowDown size={12} /> {vi ? 'Chọn' : 'Select'}
+              <CornerDownLeft size={12} className="ml-3" /> {vi ? 'Chèn' : 'Insert'}
+              <kbd className="ml-auto">Esc</kbd> {vi ? 'Đóng' : 'Close'}
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2 text-[11px] text-[var(--color-text-muted)] py-2 px-4 border-t border-[var(--color-border)] max-sm:hidden">
-          <ArrowUp size={12} />
-          <ArrowDown size={12} /> {vi ? 'Chọn' : 'Select'}
-          <CornerDownLeft size={12} className="ml-3" /> {vi ? 'Chèn' : 'Insert'}
-          <kbd className="ml-auto">Esc</kbd> {vi ? 'Đóng' : 'Close'}
-        </div>
-      </div>
-    </dialog>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

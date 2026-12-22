@@ -10,7 +10,7 @@ export type DynamicSource = {
 };
 export type Assignment = { nodeId: string; prop: string; fieldId: string };
 export type Suggestion = { nodeId: string; prop: string; key: string; label: string; value: string };
-import { bindableProps as bindable } from '../../../../src/blocks/query.ts';
+import { bindableProps as bindable } from '@cms/layout-core/query';
 export function propertiesFor(type: string): readonly string[] {
   return Object.hasOwn(bindable, type) ? bindable[type] : [];
 }

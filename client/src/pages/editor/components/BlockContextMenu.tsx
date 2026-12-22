@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { ContextMenu, Separator } from '../../../components/ui/primitives';
+import { DropdownMenu } from 'radix-ui';
+import { Fragment } from 'react';
 import {
   Copy,
   Scissors,
@@ -44,28 +45,6 @@ export function BlockContextMenu({
     containsLock,
   } = useEditorContext();
   const vi = useUIStore((s) => s.language === 'vi');
-  const menu = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = menu.current;
-    if (!state || !el) return;
-    const place = () => {
-      el.style.left = Math.max(6, Math.min(state.x, window.innerWidth - el.offsetWidth - 6)) + 'px';
-      el.style.top = Math.max(6, Math.min(state.y, window.innerHeight - el.offsetHeight - 6)) + 'px';
-    };
-    place();
-    el.focus({ preventScroll: true });
-    const outside = (e: Event) => {
-      if (!el.contains(e.target as Node)) onClose();
-    };
-    window.addEventListener('pointerdown', outside, true);
-    window.addEventListener('scroll', outside, true);
-    window.addEventListener('resize', place);
-    return () => {
-      window.removeEventListener('pointerdown', outside, true);
-      window.removeEventListener('scroll', outside, true);
-      window.removeEventListener('resize', place);
-    };
-  }, [state, onClose]);
   if (!state) return null;
   const id = state.sectionId;
   const parent = findParent(sections, id)?.parent;
@@ -125,45 +104,23 @@ export function BlockContextMenu({
       disabled: blocked,
     },
   ];
-  return createPortal(
-    <div
-      data-editor-chrome
-      className="editor-menu"
-      role="menu"
-      ref={menu}
-      tabIndex={-1}
-      onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' || e.key === 'Tab') {
-          e.preventDefault();
-          onClose();
-          return;
-        }
-        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-        e.preventDefault();
-        const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'));
-        const index = items.findIndex((item) => item === document.activeElement);
-        items[
-          (index + (e.key === 'ArrowDown' ? 1 : index === -1 ? 0 : -1) + items.length) % items.length
-        ]?.focus();
-      }}
+  return (
+    <ContextMenu
+      x={state.x}
+      y={state.y}
+      label={vi ? 'Thao tác với block' : 'Block actions'}
+      onClose={onClose}
     >
-      {actions.map(({ label, icon: Icon, keys, run, disabled }) => (
-        <button
-          key={label}
-          role="menuitem"
-          disabled={disabled}
-          onClick={() => {
-            onClose();
-            run();
-          }}
-        >
-          <Icon size={14} />
-          {label}
-          {keys && <kbd>{keys}</kbd>}
-        </button>
+      {actions.map(({ label, icon: Icon, keys, run, disabled }, index) => (
+        <Fragment key={label}>
+          {(index === 4 || index === 7) && <Separator />}
+          <DropdownMenu.Item className="ui-option" disabled={disabled} onSelect={run}>
+            <Icon size={14} />
+            {label}
+            {keys && <kbd>{keys}</kbd>}
+          </DropdownMenu.Item>
+        </Fragment>
       ))}
-    </div>,
-    document.body,
+    </ContextMenu>
   );
 }

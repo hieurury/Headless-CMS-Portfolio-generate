@@ -26,14 +26,16 @@ export function useEditorShortcuts(options: EditorShortcuts) {
       if (
         options.disabled ||
         useAlertStore.getState().confirmState.visible ||
-        document.querySelector('dialog[open], [aria-modal="true"]')
+        document.querySelector('dialog[open], [aria-modal="true"], .ui-floating[data-state="open"]')
       )
         return;
       if (save) return void options.handleSave();
       const el = event.target;
       if (
         el instanceof Element &&
-        el.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]')
+        el.closest(
+          'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="menu"],[role="listbox"],[role="slider"],[role="combobox"],[role="dialog"],[role="radiogroup"]',
+        )
       )
         return;
       if (key === 'escape') return options.onEscape();

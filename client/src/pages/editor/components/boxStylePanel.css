@@ -1,0 +1,131 @@
+.cms-box-style {
+  --local-mark: color-mix(in srgb, #4387f8 76%, var(--color-text));
+  font-size: 12px;
+  color: var(--color-text);
+}
+
+.cms-box-style details {
+  border-top: 1px solid var(--color-border);
+  padding-block: 5px;
+}
+
+.cms-box-style summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 31px;
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+  list-style: none;
+}
+
+.cms-box-style summary::-webkit-details-marker {
+  display: none;
+}
+.cms-box-style details:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.cms-box-style summary span {
+  margin-left: auto;
+  color: var(--local-mark);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cms-box-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 0.85fr) minmax(0, 1.4fr) 20px;
+  align-items: center;
+  gap: 4px;
+  padding-block: 4px;
+}
+
+.cms-box-label {
+  color: var(--color-text-muted);
+  line-height: 1.32;
+  font-size: 11.5px;
+}
+.cms-box-label small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+}
+.cms-box-row[data-local='true'] .cms-box-label small {
+  color: var(--local-mark);
+}
+
+.cms-box-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 31px;
+  width: 100%;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.cms-box-control:focus-within,
+.cms-box-style :is(button, summary):focus-visible {
+  outline: 2px solid var(--local-mark);
+  outline-offset: 1px;
+}
+.cms-box-style button {
+  cursor: pointer;
+}
+.cms-box-reset:hover:enabled {
+  background: var(--color-interactive-hover-bg);
+}
+.cms-box-reset {
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--color-text-muted);
+}
+.cms-box-reset:disabled {
+  visibility: hidden;
+}
+.cms-box-value {
+  min-width: 0;
+}
+.cms-box-control input,
+.cms-box-control .cms-box-unit {
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  outline: none;
+  font-size: inherit;
+  color: inherit;
+  min-height: 22px;
+}
+.cms-box-control input[type='text'] {
+  flex: 1 1 0%;
+  width: 0;
+}
+.cms-box-control .ui-number {
+  flex: 0 1 37px;
+}
+.cms-box-control input[type='number'] {
+  text-align: end;
+}
+.cms-box-control .cms-box-unit {
+  width: auto;
+  max-width: 56%;
+}
+.cms-box-control .cms-box-unit,
+.cms-box-control > span:not(.ui-range) {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.cms-box-value [role='alert'] {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.35;
+  color: color-mix(in srgb, #ea5555 78%, var(--color-text));
+}

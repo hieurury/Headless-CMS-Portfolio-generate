@@ -8,7 +8,7 @@ import {
   addChildToSection,
 } from '../../core/utils/layoutUtils.ts';
 import { makeEmptySlot } from '../../core/renderer/dropTargets.ts';
-import { childRuleFor, editorGridSize } from '../../../../src/blocks/rules.ts';
+import { childRuleFor, editorGridSize } from '@cms/layout-core/rules';
 
 const grid = (type: string) => type === 'rows' || type === 'columns';
 const empty = (node?: LayoutSection) => !node || node.type === '_empty' || node.type === '_colpad';

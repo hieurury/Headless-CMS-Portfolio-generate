@@ -1,4 +1,5 @@
 import { useBlockChrome } from '../useBlockChrome';
+import { layoutPaint } from '../geometry';
 import type React from 'react';
 import type { LayoutSection } from '../../types/layout.types';
 import { useEditorContext } from '../../context/EditorContext';
@@ -9,7 +10,9 @@ import FlexGridRenderer from './FlexGridRenderer';
 const FlexEditorWrapper: React.FC<{
   section: LayoutSection;
   depth: number;
-}> = ({ section, depth }) => {
+  box: React.CSSProperties;
+  hover?: string;
+}> = ({ section, depth, box, hover }) => {
   const {
     isEditorMode,
     previewMode,
@@ -38,7 +41,8 @@ const FlexEditorWrapper: React.FC<{
   return (
     <div
       ref={setNodeRef}
-      style={dragStyle}
+      data-box-hover={hover}
+      style={{ ...dragStyle, ...layoutPaint(section), ...box }}
       id={section.name || section.id} {...chrome}
       {...(isEditorMode && !previewMode && pointerMode !== 'select' ? { ...attributes, ...listeners } : {})}
       className={`relative cms-block cms-container-block select-none touch-none${

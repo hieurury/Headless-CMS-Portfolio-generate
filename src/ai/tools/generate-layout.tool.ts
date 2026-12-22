@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LayoutSection } from 'src/pages/schemas/page.schema';
+import type { LayoutSection } from '@cms/layout-core/layout';
 import { ITool, ToolJsonSchema } from '../interfaces/types';
 import {
   AI_ACTION,

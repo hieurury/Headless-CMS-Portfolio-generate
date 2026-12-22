@@ -37,10 +37,16 @@ export class PublishedPages {
   readLayout(portfolio: Types.ObjectId, pageId: Types.ObjectId) {
     return this.model
       .findOne({ _id: pageId, portfolio, isPublished: true })
-      .select('_id title slug layout meta')
+      .select('_id title slug layout meta +compiledCss +styleVersion')
       .lean<Pick<
         PageDocument,
-        '_id' | 'title' | 'slug' | 'layout' | 'meta'
+        | '_id'
+        | 'title'
+        | 'slug'
+        | 'layout'
+        | 'meta'
+        | 'compiledCss'
+        | 'styleVersion'
       > | null>()
       .exec();
   }

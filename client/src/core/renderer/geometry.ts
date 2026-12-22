@@ -1,32 +1,28 @@
-import { editorGridSize } from '../../../../src/blocks/rules.ts';
+import { ALIGN_MAP, GAP_MAP, JUSTIFY_MAP } from '@cms/layout-core/geometry';
+export { gridLayout } from '@cms/layout-core/geometry';
 import type { CSSProperties } from 'react';
 import type { LayoutSection } from '../types/layout.types';
 
-const GAP_MAP: Record<string, string> = {
-  none: '0',
-  sm: '0.5rem',
-  md: '1rem',
-  lg: '1.5rem',
-  xl: '2rem',
-  '2xl': '3rem',
-  '3xl': '4rem',
-  '4xl': '5rem',
-};
-const JUSTIFY_MAP: Record<string, string> = {
-  start: 'flex-start',
-  center: 'center',
-  end: 'flex-end',
-  between: 'space-between',
-  around: 'space-around',
-  evenly: 'space-evenly',
-};
-const ALIGN_MAP: Record<string, string> = {
-  start: 'flex-start',
-  center: 'center',
-  end: 'flex-end',
-  stretch: 'stretch',
-  baseline: 'baseline',
-};
+// These three layouts bypass the registry component. Paint their outer box once,
+// outside the editor's grid controls and the runtime's cell wrappers.
+export function layoutPaint({ props }: LayoutSection): CSSProperties {
+  const value = (key: string) => {
+    const raw = props[key];
+    return typeof raw === 'string' && raw.length ? raw : undefined;
+  };
+  return {
+    margin: value('margin'),
+    padding: value('padding'),
+    color: value('textColor'),
+    backgroundColor: value('backgroundColor'),
+  };
+}
+
+// A flex child sizes against its actual parent instead of a shrink-wrapped
+// intermediate cell. Hidden children then consume neither space nor a gap.
+export function flexChildBox(box: CSSProperties): CSSProperties {
+  return { width: 'auto', height: 'auto', minWidth: 0, flexShrink: 0, ...box };
+}
 
 export function flexLayout(section: LayoutSection): CSSProperties {
   const direction = (section.props?.direction as string) ?? 'row';
@@ -44,35 +40,4 @@ export function flexLayout(section: LayoutSection): CSSProperties {
     flexWrap: wrap as CSSProperties['flexWrap'],
     width: '100%',
   };
-}
-
-const gridGaps: Record<string, string> = {
-  none: '0',
-  sm: '0.5rem',
-  md: '1rem',
-  lg: '2rem',
-  xl: '3rem',
-  '2xl': '4rem',
-  '3xl': '5rem',
-  '4xl': '6rem',
-};
-export function gridLayout(section: LayoutSection) {
-  const columns = section.type === 'columns';
-  const requested = Number(section.props[columns ? 'columns' : 'rows'] ?? 2);
-  const count = Math.max(
-    Number.isInteger(requested) && requested >= editorGridSize.min && requested <= editorGridSize.max
-      ? requested
-      : 0,
-    section.children?.length ?? 0,
-  );
-  const spans = section.props[columns ? 'colSpans' : 'rowSpans'];
-  const weights: number[] =
-    Array.isArray(spans) && spans.length === count && spans.every((n) => Number.isFinite(n) && n > 0)
-      ? spans
-      : Array.from({ length: count }, () => 1);
-  const template = weights.map((n) => (columns ? n + 'fr' : 'auto')).join(' ');
-  const alignX = String(section.props.alignX ?? 'stretch');
-  const alignY = String(section.props.alignY ?? 'stretch');
-  const gap = gridGaps[String(section.props.gap)] ?? '0';
-  return { count, weights, template, alignX, alignY, gap };
 }

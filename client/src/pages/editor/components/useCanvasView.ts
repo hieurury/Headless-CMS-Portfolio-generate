@@ -7,17 +7,35 @@ import {
   type PointerEvent,
 } from 'react';
 
-export type CanvasWidth = 'desktop' | 'tablet' | 'mobile';
-export const frameWidths = { desktop: '100%', tablet: 768, mobile: 390 };
+export type { Breakpoint as CanvasWidth } from '../../../core/types/layout.types';
+export const frameWidths = { desktop: 1280, tablet: 768, mobile: 390 };
+export const frameLimits = { min: 240, max: 3840 };
+export function clampFrame(px: number) {
+  return Math.max(frameLimits.min, Math.min(frameLimits.max, Math.round(px)));
+}
 export const zoomLevels = [10, 25, 50, 75, 100, 125, 150, 200, 300, 400];
 
 type Position = { x: number; y: number };
 type Drag = Position & { id: number; left: number; top: number };
 
-export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
+function selectedBounds(page: HTMLElement) {
+  const boxes = Array.from(page.querySelectorAll('[data-block-id][data-selected]'), (block) =>
+    block.getBoundingClientRect(),
+  ).filter((box) => box.width > 0 && box.height > 0);
+  if (!boxes.length) return;
+  const left = Math.min(...boxes.map((box) => box.left));
+  const top = Math.min(...boxes.map((box) => box.top));
+  const width = Math.max(...boxes.map((box) => box.right)) - left;
+  const height = Math.max(...boxes.map((box) => box.bottom)) - top;
+  return { x: left + width / 2, y: top + height / 2, width, height };
+}
+
+export function useCanvasView(frameWidth: number, disabled: boolean) {
   const viewport = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
+  const resizing = useRef(false);
+  const manualZoom = useRef(false);
   const [zoom, setZoom] = useState(100);
   const [hand, setHand] = useState(false);
   const [space, setSpace] = useState(false);
@@ -36,10 +54,11 @@ export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
 
   // Native zoom keeps the scroll extent and hit testing in sync. Restore
   // the pixel under the pointer (or center) after the page changes size.
-  const scaleTo = useCallback((value: number, anchor?: Position) => {
+  const scaleTo = useCallback((value: number, anchor?: Position, automatic = false) => {
     const view = viewport.current;
     const page = sheet.current;
-    if (!view || !page) return;
+    if (!view || !page || resizing.current) return;
+    manualZoom.current = !automatic;
     const before = page.getBoundingClientRect();
     if (!before.width) return;
     const bounds = view.getBoundingClientRect();
@@ -56,15 +75,40 @@ export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
     setZoom(next);
   }, []);
 
-  function fit() {
+  const fit = useCallback(() => {
     const view = viewport.current;
     const page = sheet.current;
-    if (!view || !page) return;
+    if (!view || !page || resizing.current) return;
     const width = (view.clientWidth - 48) / page.offsetWidth;
     const height = (view.clientHeight - 72) / page.offsetHeight;
     scaleTo(Math.floor(100 * Math.min(width, height)));
     center();
-  }
+  }, [center, scaleTo]);
+
+  const canFitSelection = useCallback(() => {
+    return !!sheet.current && !!selectedBounds(sheet.current);
+  }, []);
+
+  const fitSelection = useCallback(() => {
+    const view = viewport.current;
+    const page = sheet.current;
+    if (!view || !page || resizing.current) return;
+    const bounds = selectedBounds(page);
+    if (!bounds) return;
+    // Selection bounds are in viewport pixels and already include the current zoom.
+    const ratio = Math.min(
+      (view.clientWidth - 48) / bounds.width,
+      (view.clientHeight - 72) / bounds.height,
+    );
+    scaleTo(Math.floor(Number(page.style.zoom) * 100 * ratio), bounds);
+    const after = selectedBounds(page);
+    if (!after) return;
+    const rect = view.getBoundingClientRect();
+    view.scrollBy(
+      after.x - rect.left - view.clientWidth / 2,
+      after.y - rect.top - view.clientHeight / 2,
+    );
+  }, [scaleTo]);
 
   const step = useCallback(
     (direction: number) => {
@@ -83,33 +127,34 @@ export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
     let previousHeight = view.clientHeight;
     const resize = () => {
       // Keep the current horizontal pan and reading position when a sidebar changes width.
-      const previousWidth = page.getBoundingClientRect().width;
-      const width =
-        widthMode === 'desktop'
-          ? Math.max(320, view.clientWidth - 48)
-          : frameWidths[widthMode];
-      page.style.width = width + 'px';
       page.style.minHeight = Math.max(160, view.clientHeight - 72) + 'px';
       view.style.setProperty('--canvas-gutter-x', view.clientWidth / 2 + 'px');
       view.style.setProperty('--canvas-gutter-y', view.clientHeight / 2 + 'px');
-      view.scrollBy(
-        (page.getBoundingClientRect().width - previousWidth) / 2,
-        (view.clientHeight - previousHeight) / 2,
-      );
+      view.scrollBy(0, (view.clientHeight - previousHeight) / 2);
       previousHeight = view.clientHeight;
     };
     resize();
-    scaleTo(
-      Math.min(
-        100,
-        Math.floor((100 * (view.clientWidth - 48)) / page.offsetWidth),
-      ),
-    );
-    center();
     const observer = new ResizeObserver(resize);
     observer.observe(view);
     return () => observer.disconnect();
-  }, [widthMode, center, scaleTo]);
+  }, []);
+
+  useLayoutEffect(() => {
+    const view = viewport.current;
+    const page = sheet.current;
+    if (!view || !page) return;
+    const first = !page.style.width;
+    page.style.width = frameWidth + 'px';
+    // The left edge and zoom must stay still while the user drags the right edge.
+    if (resizing.current) return;
+    const previousTop = view.scrollTop;
+    if (!manualZoom.current) {
+      const fitWidth = Math.floor((100 * (view.clientWidth - 48)) / frameWidth);
+      scaleTo(Math.min(100, fitWidth), undefined, true);
+    }
+    center();
+    if (!first) view.scrollTop = previousTop;
+  }, [frameWidth, center, scaleTo]);
 
   useEffect(() => {
     const view = viewport.current;
@@ -125,13 +170,17 @@ export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
       });
     };
     const keydown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.isComposing) return;
+      if (e.defaultPrevented || e.altKey || e.isComposing || resizing.current) return;
+      if (
+        document.querySelector('dialog[open], [aria-modal="true"], .ui-floating[data-state="open"]')
+      )
+        return;
       const target = e.target;
       if (
         target instanceof HTMLElement &&
         (target.isContentEditable ||
           target.closest(
-            'input,textarea,select,[role="textbox"],[role="dialog"],dialog',
+            'input,textarea,select,[role="textbox"],[role="dialog"],dialog,[role="menu"],[role="listbox"],[role="combobox"],[role="slider"],[role="radiogroup"],[data-radix-popper-content-wrapper]',
           ))
       )
         return;
@@ -142,12 +191,13 @@ export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
           scaleTo(100);
           center();
         } else step(e.key === '-' ? -1 : 1);
+      } else if (e.shiftKey && (e.code === 'Digit1' || e.code === 'Digit2')) {
+        e.preventDefault();
+        if (e.code === 'Digit1') fit();
+        else fitSelection();
       } else if (
         e.code === 'Space' &&
-        !(
-          target instanceof Element &&
-          target.closest('button,a,[role="button"]')
-        )
+        !(target instanceof Element && target.closest('button,a,[role="button"]'))
       ) {
         e.preventDefault();
         setSpace(true);
@@ -172,7 +222,7 @@ export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
       window.removeEventListener('blur', reset);
       reset();
     };
-  }, [disabled, step, scaleTo, center]);
+  }, [disabled, step, scaleTo, center, fit, fitSelection]);
 
   function startPan(e: PointerEvent<HTMLDivElement>) {
     const view = viewport.current;
@@ -192,10 +242,7 @@ export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
   function pan(e: PointerEvent<HTMLDivElement>) {
     const start = drag.current;
     if (!start || start.id !== e.pointerId) return;
-    viewport.current?.scrollTo(
-      start.left + start.x - e.clientX,
-      start.top + start.y - e.clientY,
-    );
+    viewport.current?.scrollTo(start.left + start.x - e.clientX, start.top + start.y - e.clientY);
   }
 
   function endPan(e: PointerEvent<HTMLDivElement>) {
@@ -207,9 +254,12 @@ export function useCanvasView(widthMode: CanvasWidth, disabled: boolean) {
   return {
     viewport,
     sheet,
+    resizing,
     zoom,
     scaleTo,
     fit,
+    fitSelection,
+    canFitSelection,
     step,
     center,
     setHand,

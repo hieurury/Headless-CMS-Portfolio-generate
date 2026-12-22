@@ -1,0 +1,90 @@
+/* Portals inherit the dashboard palette from the document, never a portfolio theme. */
+.ui-floating,
+.ui-tip,
+.ui-dialog {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  box-shadow:
+    0 3px 8px #0001,
+    0 12px 30px #0002;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ui-floating,
+.ui-tip {
+  z-index: 1100;
+  padding: 4px;
+  max-width: calc(100vw - 16px);
+  transform-origin: var(--radix-popper-transform-origin);
+}
+.ui-tip {
+  z-index: 1200;
+  padding: 5px 9px;
+  max-width: min(270px, 90vw);
+  pointer-events: none;
+}
+.ui-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  gap: 8px;
+  padding: 5px 9px;
+  cursor: pointer;
+  border-radius: 5px;
+  outline: none;
+  user-select: none;
+  color: var(--color-text);
+}
+.ui-option:is([data-state='checked'], [aria-selected='true']) {
+  background: var(--color-surface-2);
+  font-weight: 600;
+}
+.ui-option:is([data-highlighted], :focus-visible, :hover):not([data-disabled]) {
+  background: var(--color-surface-3);
+  color: var(--color-text);
+}
+.ui-option:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--color-text-muted);
+}
+.ui-option:is([data-disabled], :disabled) {
+  opacity: 0.46;
+  pointer-events: none;
+}
+.ui-option kbd {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+.ui-dialog {
+  position: fixed;
+  z-index: 1001;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 96vw;
+  max-height: 92dvh;
+  outline: none;
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-floating[data-state='open'],
+  .ui-tip {
+    animation: ui-open 120ms ease-out;
+  }
+  .ui-floating[data-state='closed'] {
+    animation: ui-open 90ms ease-in reverse;
+  }
+}
+@keyframes ui-open {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

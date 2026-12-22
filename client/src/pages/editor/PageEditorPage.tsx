@@ -1,3 +1,8 @@
+import { TooltipProvider } from '../../components/ui/primitives';
+import { breakpointAt } from '@cms/layout-core/responsive';
+import { changeStyle } from '../../features/editor/styleCommands';
+import { FrameContext } from '../../core/renderer/responsive';
+import { frameWidths } from './components/useCanvasView';
 import { useBlockTools, useBlockActions } from '../../features/editor/useBlockTools';
 import { EditorBreadcrumb } from './components/EditorBreadcrumb';
 import './components/workbench.css';
@@ -69,7 +74,8 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   const [selectedFieldKey, setSelectedFieldKey] = useState<string | null>(null);
 
   // ── Preview / Edit mode ────────────────────────────────────────────
-  const [widthMode, setWidthMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [frameWidth, setFrameWidth] = useState(frameWidths.desktop);
+  const widthMode = breakpointAt(frameWidth);
   const [previewMode, setPreviewMode] = useState(false);
 
   // ── Panel state ────────────────────────────────────────────────────
@@ -395,7 +401,8 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   }
 
   return (
-    <>
+    <TooltipProvider delayDuration={380} skipDelayDuration={150}>
+    <FrameContext.Provider value={frameWidth}>
       <EditorSplitView
         showAiPanel={showAiPanel}
         onClose={() => setShowAiPanel(false)}
@@ -452,7 +459,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
           >
             <EditorToolbar
               widthMode={widthMode}
-              onWidthChange={setWidthMode}
+              onWidthChange={(mode) => setFrameWidth(frameWidths[mode])}
               showLeft={showLeftPanel}
               showRight={showRightPanel}
               toggleLeft={() => setShowLeftPanel((p) => !p)}
@@ -479,6 +486,12 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
               savedFeedback={savedFeedback}
             />
             <EditorSidebars
+              onStyleChange={(id, key, value) =>
+                updateLayout(
+                  (layout) => changeStyle(layout, id, widthMode, key, value),
+                  key && value !== undefined ? JSON.stringify(['style', id, widthMode, key]) : undefined,
+                )
+              }
               seoPanel={<SeoSettingsPanel title={page.title} meta={page.meta} onChange={editMeta} />}
               showLeftPanel={showLeftPanel}
               showRightPanel={showRightPanel}
@@ -489,6 +502,8 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
               rightScrollRef={rightScrollRef}
             >
               <EditorViewport
+                frameWidth={frameWidth}
+                onFrameWidth={setFrameWidth}
                 shortcutsDisabled={shortcutsDisabled}
                 widthMode={widthMode}
                 breadcrumb={<EditorBreadcrumb onRoot={() => handleSectionSelect(null)} />}
@@ -544,6 +559,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
           onClose={() => setShowSettingsModal(false)}
         />
       )}
-    </>
+    </FrameContext.Provider>
+    </TooltipProvider>
   );
 }

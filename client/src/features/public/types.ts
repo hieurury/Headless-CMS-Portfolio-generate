@@ -70,7 +70,7 @@ export interface PublicPageResponse {
     ownerUsername?: string;
     meta: PortfolioMeta;
   };
-  page: { _id: string; title: string; slug: string; layout: PageLayout; meta?: PageMeta };
+  page: { _id: string; title: string; slug: string; layout: PageLayout; compiledCss: string; styleVersion: number; meta?: PageMeta };
   allPages: PublicPageNavEntry[];
 }
 

@@ -1,3 +1,6 @@
+import { Button, IconButton } from '../../../components/ui/primitives';
+import { useEditorContext } from '../../../core/context/EditorContext';
+import { findSectionById } from '../../../core/utils/layoutUtils';
 import type { DraftOperation } from '../../../features/editor/useEditorSave';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -84,6 +87,8 @@ export function EditorToolbar({
   savedFeedback,
 }: ToolbarProps) {
   const navigate = useNavigate();
+  const { sections, selectedSectionId } = useEditorContext();
+  const selection = selectedSectionId ? findSectionById(sections, selectedSectionId) : null;
   const username = useAuthStore((state) => state.user?.username);
   const { language, toggleLanguage } = useUIStore();
   const tr = t(language).editor;
@@ -97,13 +102,13 @@ export function EditorToolbar({
       className="workbench-top shrink-0 overflow-x-auto whitespace-nowrap border-b border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-md flex items-center px-3 gap-2 z-40"
       style={{ height: HEADER_H }}
     >
-      <button
+      <Button
         title={vi ? 'Về danh sách trang' : 'Back to pages'}
         onClick={() => navigate(`/${username}/dashboard/portfolios/${portfolioId}`)}
         className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
       >
         <ArrowLeft size={16} />
-      </button>
+      </Button>
       <div className="workbench-title" title={[portfolioTitle, pageTitle].join(' / ')}>
         <small>{portfolioTitle}</small>
         <strong>{pageTitle}</strong>
@@ -112,31 +117,31 @@ export function EditorToolbar({
         {isDirty ? draft.dirty : hasDraft ? draft.draft : isPublished ? draft.live : draft.private}
       </span>
       <div className="workbench-choices">
-        <button aria-pressed={showLeft} title={tr.topbar.toggleLeftPanel} onClick={toggleLeft}>
+        <IconButton aria-pressed={showLeft} title={tr.topbar.toggleLeftPanel} onClick={toggleLeft}>
           <PanelLeft size={15} />
-        </button>
-        <button aria-pressed={showRight} title={tr.topbar.toggleRightPanel} onClick={toggleRight}>
+        </IconButton>
+        <IconButton aria-pressed={showRight} title={tr.topbar.toggleRightPanel} onClick={toggleRight}>
           <PanelRight size={15} />
-        </button>
+        </IconButton>
       </div>
       {/* Undo / Redo */}
       <div className="flex items-center gap-1 mr-2">
-        <button
+        <Button
           onClick={onUndo}
           disabled={!canUndo}
           title="Undo (Ctrl+Z)"
           className="p-1.5 rounded-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
         >
           <Undo2 size={15} />
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={onRedo}
           disabled={!canRedo}
           title="Redo (Ctrl+Y)"
           className="p-1.5 rounded-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
         >
           <Redo2 size={15} />
-        </button>
+        </Button>
       </div>
 
       <div
@@ -146,24 +151,27 @@ export function EditorToolbar({
       >
         {(
           [
-            ['desktop', Monitor, vi ? 'Máy tính' : 'Desktop'],
+            ['desktop', Monitor, vi ? 'Máy tính · 1280px' : 'Desktop · 1280px'],
             ['tablet', Tablet, 'Tablet · 768px'],
             ['mobile', Smartphone, 'Mobile · 390px'],
           ] as const
         ).map(([mode, Icon, label]) => (
-          <button
+          <Button
             key={mode}
-            title={label}
+            data-has-styles={!!selection?.responsive?.[mode] || undefined}
+            title={
+              label + (selection?.responsive?.[mode] ? (vi ? ' · Có kiểu riêng' : ' · Local styles') : '')
+            }
             aria-label={label}
             aria-pressed={widthMode === mode}
             onClick={() => onWidthChange(mode)}
           >
             <Icon size={15} />
-          </button>
+          </Button>
         ))}
       </div>
       {/* AI Toggle */}
-      <button
+      <Button
         onClick={onToggleAi}
         title="AI Assistant"
         className={clsx(
@@ -175,10 +183,10 @@ export function EditorToolbar({
       >
         <Sparkles size={13} />
         <span className="hidden sm:inline">AI</span>
-      </button>
+      </Button>
 
       {/* Language Toggle */}
-      <button
+      <Button
         id="editor-lang-toggle"
         onClick={toggleLanguage}
         title={language === 'en' ? tr.topbar.switchToVietnamese : tr.topbar.switchToEnglish}
@@ -186,10 +194,10 @@ export function EditorToolbar({
       >
         <Globe size={13} />
         <span className="hidden sm:inline">{language.toUpperCase()}</span>
-      </button>
+      </Button>
 
       {/* Add Block */}
-      <button
+      <Button
         title={tr.topbar.add + ' (A)'}
         aria-label={tr.topbar.add}
         onClick={onAdd}
@@ -197,9 +205,9 @@ export function EditorToolbar({
       >
         <Plus size={15} />
         <span className="workbench-caption">{tr.topbar.add}</span>
-      </button>
+      </Button>
 
-      <button
+      <Button
         type="button"
         title={vi ? 'Dữ liệu' : 'Data'}
         aria-label={vi ? 'Dữ liệu' : 'Data'}
@@ -209,10 +217,10 @@ export function EditorToolbar({
       >
         <Database size={13} />
         <span className="workbench-caption">{vi ? 'Dữ liệu' : 'Data'}</span>
-      </button>
+      </Button>
 
       {/* Save Button */}
-      <button
+      <Button
         onClick={onSave}
         title={draft.save}
         aria-label={draft.save}
@@ -238,19 +246,19 @@ export function EditorToolbar({
         <span className="hidden sm:inline">
           {isSaving ? tr.topbar.saving : savedFeedback ? draft.saved : draft.save}
         </span>
-      </button>
+      </Button>
 
       {(hasDraft || isDirty) && (
-        <button
+        <Button
           type="button"
           disabled={busy}
           onClick={onDiscard}
           className="px-2 py-1.5 rounded-sm text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-red-500 disabled:opacity-50"
         >
           {operation === 'discard' ? draft.discarding : draft.discard}
-        </button>
+        </Button>
       )}
-      <button
+      <Button
         type="button"
         disabled={!canPublish}
         title={isDirty ? draft.saveFirst : draft.publish}
@@ -258,17 +266,17 @@ export function EditorToolbar({
         className="px-3 py-1.5 rounded-sm text-xs font-semibold bg-[var(--color-text)] text-[var(--color-bg)] hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {operation === 'publish' ? draft.publishing : draft.publish}
-      </button>
+      </Button>
 
       {/* Settings Button */}
-      <button
+      <Button
         id="editor-page-settings-btn"
         onClick={onSettings}
         title={tr.topbar.pageSettings}
         className="w-8 h-8 flex items-center justify-center rounded-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-black/5 dark:hover:bg-white/5 transition-all shrink-0"
       >
         <Settings size={16} />
-      </button>
+      </Button>
     </header>
   );
 }

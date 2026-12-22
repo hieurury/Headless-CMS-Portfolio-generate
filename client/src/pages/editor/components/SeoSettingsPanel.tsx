@@ -1,3 +1,4 @@
+import { Input, Textarea } from '../../../components/ui/fields';
 import type { AioMeta, PageMeta, SeoMeta } from '../../../core/types/layout.types';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
@@ -37,7 +38,7 @@ export function SeoSettingsPanel({ title, meta, onChange }: Props) {
             <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
               {tr.metaTitle}
             </label>
-            <input
+            <Input bare
               type="text"
               value={seo.title || ''}
               onChange={(e) => setSeo({ ...seo, title: e.target.value })}
@@ -50,7 +51,7 @@ export function SeoSettingsPanel({ title, meta, onChange }: Props) {
             <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
               {tr.metaDescription}
             </label>
-            <textarea
+            <Textarea
               value={seo.description || ''}
               onChange={(e) => setSeo({ ...seo, description: e.target.value })}
               className="w-full text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-sm px-2.5 py-1.5 text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)] min-h-[80px]"
@@ -62,7 +63,7 @@ export function SeoSettingsPanel({ title, meta, onChange }: Props) {
             <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
               {tr.ogImage}
             </label>
-            <input
+            <Input bare
               type="text"
               value={seo.ogImage || ''}
               onChange={(e) => setSeo({ ...seo, ogImage: e.target.value })}
@@ -75,7 +76,7 @@ export function SeoSettingsPanel({ title, meta, onChange }: Props) {
             <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
               {tr.keywords}
             </label>
-            <input
+            <Input bare
               type="text"
               value={seo.keywords?.join(',') || ''}
               onChange={(e) =>
@@ -103,7 +104,7 @@ export function SeoSettingsPanel({ title, meta, onChange }: Props) {
             <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
               {tr.authorName}
             </label>
-            <input
+            <Input bare
               type="text"
               value={aio.authorName || ''}
               onChange={(e) => setAio({ ...aio, authorName: e.target.value })}
@@ -116,7 +117,7 @@ export function SeoSettingsPanel({ title, meta, onChange }: Props) {
             <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
               {tr.jobTitle}
             </label>
-            <input
+            <Input bare
               type="text"
               value={aio.jobTitle || ''}
               onChange={(e) => setAio({ ...aio, jobTitle: e.target.value })}
@@ -129,7 +130,7 @@ export function SeoSettingsPanel({ title, meta, onChange }: Props) {
             <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
               {tr.shortBio}
             </label>
-            <textarea
+            <Textarea
               value={aio.bio || ''}
               onChange={(e) => setAio({ ...aio, bio: e.target.value })}
               className="w-full text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-sm px-2.5 py-1.5 text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)] min-h-[80px]"
@@ -140,7 +141,7 @@ export function SeoSettingsPanel({ title, meta, onChange }: Props) {
 
         <label className="block text-xs font-medium text-[var(--color-text-muted)]">
           {draft.socialLinks}
-          <textarea
+          <Textarea
             value={aio.socialLinks?.join('\n') ?? ''}
             onChange={(e) => setAio({ ...aio, socialLinks: e.target.value.split('\n') })}
             className="mt-1 w-full text-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-sm px-2.5 py-1.5 text-[var(--color-text)]"

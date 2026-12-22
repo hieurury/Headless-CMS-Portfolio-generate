@@ -2,6 +2,7 @@ import { DynamicLayouts } from '../dynamic/dynamic-layouts';
 import { PublishedEntries } from '../content/published-entries';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PublishedPages } from '../pages/published-pages';
+import { publishedStyles } from '../pages/page-styles';
 import { PublishedPortfolios } from '../portfolios/published-portfolios';
 import { PublishedPosts } from '../posts/published-posts';
 import { AccountsService } from '../accounts/accounts.service';
@@ -185,6 +186,7 @@ export class PublicService {
         title: title ?? fullPage.title,
         slug: fullPage.slug,
         layout,
+        ...publishedStyles(fullPage),
         meta: fullPage.meta,
       },
       allPages: allPages

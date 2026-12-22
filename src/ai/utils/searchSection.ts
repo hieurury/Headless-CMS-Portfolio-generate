@@ -1,4 +1,4 @@
-import { LayoutSection } from 'src/pages/schemas/page.schema';
+import type { LayoutSection } from '@cms/layout-core/layout';
 
 /**
  * ════════════════════════════════════════════════════════════
@@ -124,9 +124,7 @@ export function applyModification(
 ): LayoutSection[] {
   const result = applyToArray(sections, mod);
   if (result === null) {
-    console.warn(
-      `[searchSection] targetId "${mod.targetId}" không tìm thấy trong cây layout — bỏ qua thao tác ${mod.type}`,
-    );
+    console.warn('[searchSection] Không tìm thấy block cần chỉnh sửa.');
     return sections;
   }
   return result;

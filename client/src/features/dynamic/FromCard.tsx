@@ -1,3 +1,4 @@
+import { Checkbox, Input } from '../../components/ui';
 import { useState } from 'react';
 import type { LayoutSection } from '../../core/types/layout.types';
 import { useUIStore } from '../../store/uiStore';
@@ -60,7 +61,7 @@ export function FromCard({ root, projectId, project, busy, setBusy, onApply }: P
     <fieldset disabled={busy} className="dynamic-stack">
       <label>
         {vi ? 'Tên Collection' : 'Collection name'}
-        <input value={name} onChange={(e) => setName(e.target.value)} />
+        <Input value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <p>
         {vi
@@ -70,19 +71,17 @@ export function FromCard({ root, projectId, project, busy, setBusy, onApply }: P
       {fields.map((field, i) => (
         <div key={field.key} className="dynamic-field">
           <label>
-            <input
-              type="checkbox"
+            <Checkbox
+              label={field.key}
               checked={field.selected}
-              onChange={(e) => {
+              onCheckedChange={(checked) => {
                 setConfirmed(false);
-                setFields(
-                  fields.map((item, j) => (i === j ? { ...item, selected: e.target.checked } : item)),
-                );
+                setFields(fields.map((item, j) => (i === j ? { ...item, selected: checked } : item)));
               }}
             />{' '}
             {field.key}
           </label>
-          <input
+          <Input
             disabled={!field.selected}
             aria-label={field.key}
             value={field.label}
@@ -95,14 +94,22 @@ export function FromCard({ root, projectId, project, busy, setBusy, onApply }: P
       ))}
       {project.mode === 'legacy' && (
         <label className="dynamic-check">
-          <input type="checkbox" checked={legacy} onChange={(e) => setLegacy(e.target.checked)} />
+          <Checkbox
+            label={vi ? 'Chuyển nguồn' : 'Switch sources'}
+            checked={legacy}
+            onCheckedChange={setLegacy}
+          />
           {vi
             ? 'Chuyển website cũ sang quản lý nguồn theo Project. Các bài Blog chưa cấp quyền sẽ không còn hiển thị.'
             : 'Switch this legacy site to explicit project sources. Unassigned blog posts will no longer appear.'}
         </label>
       )}
       <label className="dynamic-check">
-        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+        <Checkbox
+          label={vi ? 'Xác nhận xuất bản' : 'Confirm publishing'}
+          checked={confirmed}
+          onCheckedChange={setConfirmed}
+        />
         {vi
           ? 'Tôi đồng ý tạo Collection, công khai nguồn trên Project và xuất bản ngay một bản ghi. Hủy nháp trang sẽ không hủy các thay đổi dữ liệu này.'
           : 'Create the collection, enable public access for this project and publish one entry now. Discarding the page draft will not undo these changes.'}

@@ -1,12 +1,16 @@
 import type { LayoutSection, PageLayout } from '../types/layout.types';
 import { componentRegistry } from '../registry/ComponentRegistry';
-import { flexLayout, gridLayout } from './geometry';
+import { flexChildBox, flexLayout, gridLayout, layoutPaint } from './geometry';
+import { useContext, useMemo } from 'react';
+import { FrameContext, useComponentProps } from './responsive';
+import { compileLayoutCss } from '@cms/layout-core/compiler';
 
 function childrenOf(section: LayoutSection) {
   return section.children?.map((child) => child && <RuntimeSection key={child.id} section={child} />);
 }
 
-export function RuntimeSection({ section }: { section: LayoutSection }) {
+export function RuntimeSection({ section, inFlex }: { section: LayoutSection; inFlex?: boolean }) {
+  const box = inFlex ? flexChildBox({}) : {};
   const { type, children } = section;
   const id = section.name || section.id;
   if (type === '_empty' || type === '_colpad') return null;
@@ -17,6 +21,7 @@ export function RuntimeSection({ section }: { section: LayoutSection }) {
     return (
       <div
         id={id}
+        data-cms-style={section.styleId ?? section.id}
         style={{
           display: 'grid',
           ...(columns ? { gridTemplateColumns: template } : { gridTemplateRows: template, height: '100%' }),
@@ -24,6 +29,8 @@ export function RuntimeSection({ section }: { section: LayoutSection }) {
           justifyItems: alignX,
           alignItems: alignY,
           width: '100%',
+          ...layoutPaint(section),
+          ...box,
         }}
       >
         {Array.from({ length: Math.max(count, children?.length ?? 0) }, (_, i) => {
@@ -50,35 +57,70 @@ export function RuntimeSection({ section }: { section: LayoutSection }) {
   }
   if (type === 'flex')
     return (
-      <div id={id} style={flexLayout(section)}>
+      <div
+        id={id}
+        data-cms-style={section.styleId ?? section.id}
+        style={{ ...flexLayout(section), ...layoutPaint(section), ...box }}
+      >
         {children?.map(
           (child) =>
             child &&
             child.type !== '_empty' &&
-            child.type !== '_colpad' && (
-              <div key={child.id} style={{ flexShrink: 0 }}>
-                <RuntimeSection section={child} />
-              </div>
-            ),
+            child.type !== '_colpad' && <RuntimeSection key={child.id} section={child} inFlex />,
         )}
       </div>
     );
+  return <RegistrySection section={section} id={id} box={box} />;
+}
+
+function RegistrySection({
+  section,
+  id,
+  box,
+}: {
+  section: LayoutSection;
+  id: string;
+  box: React.CSSProperties;
+}) {
+  const props = useComponentProps(section);
+  const type = section.type;
   const Component = componentRegistry.resolve(type);
   if (!Component) return import.meta.env.DEV ? <div>Unknown block type {type}</div> : null;
   return (
-    <div id={id} style={{ width: '100%', height: '100%', minWidth: 0 }}>
+    <div
+      id={id}
+      data-cms-style={section.styleId ?? section.id}
+      style={{ width: '100%', height: '100%', minWidth: 0, ...box }}
+    >
       {/* Persisted props must never enable editor controls. */}
-      <Component {...section.props} sectionId={id} isEditing={false} onTableChange={undefined}>
+      <Component {...props} sectionId={id} isEditing={false} onTableChange={undefined}>
         {childrenOf(section)}
       </Component>
     </div>
   );
 }
 
-export function PageRenderer({ layout, className = '' }: { layout: PageLayout; className?: string }) {
+export function PageRenderer({
+  layout,
+  compiledCss,
+  detached = false,
+  className = '',
+}: {
+  layout: PageLayout;
+  compiledCss?: string;
+  detached?: boolean;
+  className?: string;
+}) {
+  const width = useContext(FrameContext);
+  const viewport = width === null || detached ? width : 'container';
+  const css = useMemo(
+    () => (viewport === null || !layout?.sections?.length ? compiledCss : compileLayoutCss(layout, viewport)),
+    [layout, viewport, compiledCss],
+  );
   if (!layout?.sections?.length) return null;
   return (
-    <div className={`page-renderer ${className}`}>
+    <div className={`page-renderer cms-runtime ${className}`}>
+      {css && <style>{css}</style>}
       {layout.sections.map((section) => (
         <RuntimeSection section={section} key={section.id} />
       ))}

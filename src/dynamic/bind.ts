@@ -40,6 +40,7 @@ export function bindItem(
   const { bindings, ...copy } = node;
   delete copy.query;
   if (repeat) {
+    copy.styleId = node.id;
     copy.id = node.id + '--' + item.id;
     if (copy.name) copy.name = copy.name + '--' + item.id;
   }

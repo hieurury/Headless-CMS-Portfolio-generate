@@ -1,4 +1,6 @@
+import { FrameContext } from '../../core/renderer/responsive';
 import React from 'react';
+import { tabletStart } from '@cms/layout-core/responsive';
 
 // ─── Shared position maps ─────────────────────────────────────────────────────
 type AlignX = 'left' | 'center' | 'right';
@@ -46,8 +48,8 @@ const SIZE_MAP: Record<string, string> = {
   xl: 'text-xl',
   '2xl': 'text-2xl',
   '3xl': 'text-3xl',
-  '4xl': 'text-4xl md:text-5xl',
-  '5xl': 'text-5xl md:text-7xl',
+  '4xl': 'text-4xl',
+  '5xl': 'text-5xl',
 };
 
 const TEXT_ALIGN_MAP: Record<string, string> = {
@@ -75,13 +77,28 @@ export const HeadingBlock: React.FC<HeadingBlockProps> = ({
   const safeLevel = String(level).startsWith('h') ? String(level).toLowerCase() : `h${level}`;
   const validLevels = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
   const Tag = (validLevels.includes(safeLevel) ? safeLevel : 'h2') as React.ElementType;
-  const sizeClass = SIZE_MAP[size] ?? 'text-xl';
+  const frame = React.useContext(FrameContext);
+  const large = size === '4xl' ? 'text-5xl' : size === '5xl' ? 'text-7xl' : '';
+  const mobile = SIZE_MAP[size] ?? 'text-xl';
+  const sizeClass =
+    frame === null
+      ? size === '4xl'
+        ? 'text-4xl md:text-5xl'
+        : size === '5xl'
+          ? 'text-5xl md:text-7xl'
+          : mobile
+      : frame >= tabletStart && large
+        ? large
+        : mobile;
   const textAlignClass = TEXT_ALIGN_MAP[textAlign] ?? 'text-left';
-  const textClass = gradient ? 'bg-clip-text text-transparent bg-gradient-to-r from-[var(--color-text)] via-[var(--color-text-muted)] to-[var(--color-text-faint)]' : '';
+  const textClass = gradient
+    ? 'bg-clip-text text-transparent bg-gradient-to-r from-[var(--color-text)] via-[var(--color-text-muted)] to-[var(--color-text-faint)]'
+    : '';
   const trackingClass = `tracking-${letterSpacing}`;
 
   return (
     <div
+      data-cms-text
       id={sectionId}
       style={{
         width: '100%',

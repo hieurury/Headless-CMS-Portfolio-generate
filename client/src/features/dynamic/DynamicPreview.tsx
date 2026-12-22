@@ -1,3 +1,4 @@
+import { Combobox } from '../../components/ui';
 import { useEffect, useState } from 'react';
 import type { PageLayout } from '../../core/types/layout.types';
 import { PageRenderer } from '../../core/renderer/PageRenderer';
@@ -57,20 +58,25 @@ function EntryPicker({
         {selectId && (
           <label className="flex items-center gap-2">
             {vi ? 'Xem bản ghi' : 'Preview entry'}
-            <select
+            <Combobox
+              label={vi ? 'Xem bản ghi' : 'Preview entry'}
               value={entryId}
-              onChange={(e) => setEntryId(e.target.value)}
-              className="max-w-56 px-2 py-1 bg-[var(--color-surface)] rounded-sm border border-[var(--color-border)]"
-            >
-              <option value="">
-                {detail ? (vi ? 'Chọn một bản ghi' : 'Select an entry') : vi ? 'Cả danh sách' : 'Full list'}
-              </option>
-              {source?.entries.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={setEntryId}
+              className="max-w-56"
+              options={[
+                {
+                  value: '',
+                  label: detail
+                    ? vi
+                      ? 'Chọn một bản ghi'
+                      : 'Select an entry'
+                    : vi
+                      ? 'Cả danh sách'
+                      : 'Full list',
+                },
+                ...(source?.entries ?? []).map((entry) => ({ value: entry.id, label: entry.label })),
+              ]}
+            />
           </label>
         )}
         {source?.entries.length === 0 && (

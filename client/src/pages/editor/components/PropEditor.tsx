@@ -1,3 +1,4 @@
+import { Textarea } from '../../../components/ui/fields';
 import React, { useState, useEffect } from 'react';
 import { Check, AlertCircle } from 'lucide-react';
 import { useUIStore } from '../../../store/uiStore';
@@ -70,7 +71,7 @@ export const PropEditor: React.FC<PropEditorProps> = ({
       </div>
 
       <div className="relative">
-        <textarea
+        <Textarea bare
           value={json}
           onChange={(e) => {
             setJson(e.target.value);

@@ -3,7 +3,7 @@ import {
   blockTypes,
   type BlockType,
   type BlockDefinition,
-} from '../../../../src/blocks/catalog';
+} from '@cms/layout-core/catalog';
 import { makeEmptySlot } from '../renderer/dropTargets';
 import React from 'react';
 import {

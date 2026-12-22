@@ -4,7 +4,7 @@ import {
   blockTypes,
   type BlockDefinition,
   type FieldSchema,
-} from '../../blocks/catalog';
+} from '@cms/layout-core/catalog';
 
 function jsonField(field: FieldSchema) {
   if (field.type === 'table') return { type: 'object' };

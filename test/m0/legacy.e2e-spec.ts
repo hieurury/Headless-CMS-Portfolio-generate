@@ -1,4 +1,5 @@
-import { blockCatalog, blockTypes } from '../../src/blocks/catalog';
+import { blockCatalog, blockTypes } from '@cms/layout-core/catalog';
+import { STYLE_VERSION } from '@cms/layout-core/version';
 import { projectSourceTests } from './project-sources';
 import { pageDraftTests } from './page-drafts';
 import { dynamicPageTests } from './dynamic-pages';
@@ -489,6 +490,8 @@ describe('M0 legacy contracts', () => {
       title: '/',
       slug: '/',
       layout,
+      compiledCss: expect.any(String),
+      styleVersion: STYLE_VERSION,
     });
     expect(
       page.body.allPages.map((p: { urlSlug: string }) => p.urlSlug),

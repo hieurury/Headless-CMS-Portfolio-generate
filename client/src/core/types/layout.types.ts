@@ -1,24 +1,7 @@
-/**
- * Layout JSON types — mirror the backend Page schema.
- * These are the runtime contracts between CMS data and the renderer.
- */
-
-import type {BlockQuery} from '../../../../src/blocks/query';
-export type {BlockQuery};
-
-export interface LayoutSection {
-  query?: BlockQuery;
-  bindings?: Record<string, string>;
-  id: string;
-  type: string; // Maps to ComponentRegistry key (e.g. 'hero', 'navbar')
-  name?: string; // Anchor/class name for scroll-link targeting (e.g. 'hero', 'about')
-  props: Record<string, unknown>;
-  children?: LayoutSection[]; // Nested sections support
-}
-
-export interface PageLayout {
-  sections: LayoutSection[];
-}
+import type { PageLayout } from '@cms/layout-core/layout';
+export type { LayoutSection, PageLayout } from '@cms/layout-core/layout';
+export type { Breakpoint, ResponsiveStyles, StyleValue } from '@cms/layout-core/responsive';
+export type { BlockQuery } from '@cms/layout-core/query';
 
 // ─── CMS Data Models ─────────────────────────────────────────────────────────
 
@@ -107,7 +90,7 @@ export const AVAILABLE_FONTS = [
   'Source Code Pro',
 ] as const;
 
-export type AvailableFont = typeof AVAILABLE_FONTS[number];
+export type AvailableFont = (typeof AVAILABLE_FONTS)[number];
 
 // ─── Portfolio Categories ─────────────────────────────────────────────────────
 
@@ -142,29 +125,29 @@ export type PortfolioCategory = (typeof PORTFOLIO_CATEGORIES)[number];
 
 /** Display labels for each category key in Vietnamese and English */
 export const CATEGORY_LABELS: Record<string, { vi: string; en: string }> = {
-  technology:   { vi: 'Công nghệ & Lập trình',       en: 'Technology & Programming' },
-  design:       { vi: 'Thiết kế & Sáng tạo',          en: 'Design & Creative' },
-  marketing:    { vi: 'Marketing & Truyền thông',      en: 'Marketing & Communications' },
-  photography:  { vi: 'Nhiếp ảnh & Quay phim',        en: 'Photography & Videography' },
-  music:        { vi: 'Âm nhạc & Âm thanh',           en: 'Music & Audio' },
-  writing:      { vi: 'Viết lách & Nội dung',          en: 'Writing & Content' },
-  architecture: { vi: 'Kiến trúc & Nội thất',         en: 'Architecture & Interior' },
-  education:    { vi: 'Giáo dục & Đào tạo',           en: 'Education & Training' },
-  business:     { vi: 'Kinh doanh & Khởi nghiệp',     en: 'Business & Entrepreneurship' },
-  finance:      { vi: 'Tài chính & Đầu tư',           en: 'Finance & Investment' },
-  healthcare:   { vi: 'Y tế & Sức khỏe',              en: 'Healthcare & Medicine' },
-  legal:        { vi: 'Pháp lý & Tư vấn',             en: 'Legal & Consulting' },
-  engineering:  { vi: 'Kỹ thuật & Cơ khí',            en: 'Engineering & Manufacturing' },
-  data_science: { vi: 'Khoa học Dữ liệu & AI',        en: 'Data Science & AI' },
-  art:          { vi: 'Nghệ thuật & Thủ công',        en: 'Art & Crafts' },
-  fashion:      { vi: 'Thời trang & Làm đẹp',         en: 'Fashion & Beauty' },
-  hospitality:  { vi: 'Du lịch & Khách sạn',          en: 'Hospitality & Tourism' },
-  sports:       { vi: 'Thể thao & Fitness',           en: 'Sports & Fitness' },
-  real_estate:  { vi: 'Bất động sản',                 en: 'Real Estate' },
-  media:        { vi: 'Truyền thông & Báo chí',       en: 'Media & Journalism' },
-  nonprofit:    { vi: 'Tổ chức phi lợi nhuận',        en: 'Nonprofit & Social Impact' },
-  gaming:       { vi: 'Game & Giải trí số',            en: 'Gaming & Digital Entertainment' },
-  research:     { vi: 'Nghiên cứu & Học thuật',       en: 'Research & Academia' },
+  technology: { vi: 'Công nghệ & Lập trình', en: 'Technology & Programming' },
+  design: { vi: 'Thiết kế & Sáng tạo', en: 'Design & Creative' },
+  marketing: { vi: 'Marketing & Truyền thông', en: 'Marketing & Communications' },
+  photography: { vi: 'Nhiếp ảnh & Quay phim', en: 'Photography & Videography' },
+  music: { vi: 'Âm nhạc & Âm thanh', en: 'Music & Audio' },
+  writing: { vi: 'Viết lách & Nội dung', en: 'Writing & Content' },
+  architecture: { vi: 'Kiến trúc & Nội thất', en: 'Architecture & Interior' },
+  education: { vi: 'Giáo dục & Đào tạo', en: 'Education & Training' },
+  business: { vi: 'Kinh doanh & Khởi nghiệp', en: 'Business & Entrepreneurship' },
+  finance: { vi: 'Tài chính & Đầu tư', en: 'Finance & Investment' },
+  healthcare: { vi: 'Y tế & Sức khỏe', en: 'Healthcare & Medicine' },
+  legal: { vi: 'Pháp lý & Tư vấn', en: 'Legal & Consulting' },
+  engineering: { vi: 'Kỹ thuật & Cơ khí', en: 'Engineering & Manufacturing' },
+  data_science: { vi: 'Khoa học Dữ liệu & AI', en: 'Data Science & AI' },
+  art: { vi: 'Nghệ thuật & Thủ công', en: 'Art & Crafts' },
+  fashion: { vi: 'Thời trang & Làm đẹp', en: 'Fashion & Beauty' },
+  hospitality: { vi: 'Du lịch & Khách sạn', en: 'Hospitality & Tourism' },
+  sports: { vi: 'Thể thao & Fitness', en: 'Sports & Fitness' },
+  real_estate: { vi: 'Bất động sản', en: 'Real Estate' },
+  media: { vi: 'Truyền thông & Báo chí', en: 'Media & Journalism' },
+  nonprofit: { vi: 'Tổ chức phi lợi nhuận', en: 'Nonprofit & Social Impact' },
+  gaming: { vi: 'Game & Giải trí số', en: 'Gaming & Digital Entertainment' },
+  research: { vi: 'Nghiên cứu & Học thuật', en: 'Research & Academia' },
 };
 
 /** Default design settings for a new portfolio */
@@ -230,8 +213,8 @@ export interface Page extends PageSnapshot {
 
 export interface User {
   _id: string;
-  email: string;          // public per product requirements
-  username: string;       // unique URL identifier
+  email: string; // public per product requirements
+  username: string; // unique URL identifier
   fullName?: string | null; // optional display name
   isEmailVerified: boolean;
   isActive: boolean;

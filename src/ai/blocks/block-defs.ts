@@ -3,7 +3,7 @@ import {
   blockTypes,
   type BlockDefinition,
   type FieldSchema,
-} from '../../blocks/catalog';
+} from '@cms/layout-core/catalog';
 
 export type PropKind = 'string' | 'text' | 'boolean' | 'color' | 'number';
 

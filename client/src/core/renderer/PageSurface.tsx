@@ -1,8 +1,11 @@
+import { useContext } from 'react';
+import { FrameContext } from './responsive';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { useUIStore } from '../../store/uiStore';
 import type { PageMeta } from '../types/layout.types';
 
 export function PageSurface({ meta, children }: { meta?: PageMeta; children: ReactNode }) {
+  const width = useContext(FrameContext);
   const theme = useUIStore((state) => state.theme);
   const palette = meta?.colors?.[theme];
   const layout = meta?.pageLayout;
@@ -24,6 +27,9 @@ export function PageSurface({ meta, children }: { meta?: PageMeta; children: Rea
     ...Object.fromEntries(
       (palette?.accents ?? []).map((value, index) => ['--color-accent-' + (index + 1), value]),
     ),
+    ...(layout?.type === 'fluid' && width !== null
+      ? { paddingInline: width >= 1024 ? '2rem' : width >= 640 ? '1.5rem' : '1rem' }
+      : {}),
     paddingTop: padding?.top ? padding.top + 'px' : undefined,
     paddingRight: padding?.right ? padding.right + 'px' : undefined,
     paddingBottom: padding?.bottom ? padding.bottom + 'px' : undefined,

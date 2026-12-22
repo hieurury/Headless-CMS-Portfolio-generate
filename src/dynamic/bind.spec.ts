@@ -14,7 +14,7 @@ describe('dynamic page contracts', () => {
       ['invalid', 'javascript:void(0)'],
     ]),
   };
-  const card: LayoutSection = {
+  const card: LayoutSection & { children: LayoutSection[] } = {
     id: 'card',
     type: 'container',
     props: {},
@@ -39,14 +39,15 @@ describe('dynamic page contracts', () => {
 
   it('preserves zero and false, isolates IDs and keeps original values in the editor only', () => {
     const rendered = bindItem(card, row, true);
-    expect(rendered.children[0].id).toBe('title--entry-1');
-    expect(rendered.children[0].props.text).toBe('0');
-    expect(rendered.children[1].props).toEqual({
+    expect(rendered.children?.[0].id).toBe('title--entry-1');
+    expect(rendered.children?.[0].styleId).toBe('title');
+    expect(rendered.children?.[0].props.text).toBe('0');
+    expect(rendered.children?.[1].props).toEqual({
       label: 'false',
       href: '/works/example',
     });
     expect(rendered).not.toHaveProperty('query');
-    expect(rendered.children[0]).not.toHaveProperty('bindings');
+    expect(rendered.children?.[0]).not.toHaveProperty('bindings');
     expect(card.children[0].props.text).toBe('old');
   });
 

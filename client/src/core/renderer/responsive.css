@@ -1,0 +1,28 @@
+/* Keep motion separate from the sortable transform and respect reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-renderer [data-box-hover] {
+    transition-property: translate, scale, filter;
+    transition-duration: var(--cms-motion-ms, 180ms);
+    transition-timing-function: ease-out;
+  }
+  @media (hover: hover) {
+    .page-renderer:not([data-dragging]) [data-box-hover='lift']:hover {
+      translate: 0 -4px;
+    }
+    .page-renderer:not([data-dragging]) [data-box-hover='grow']:hover {
+      scale: 1.035;
+    }
+    .page-renderer:not([data-dragging]) [data-box-hover='fade']:hover {
+      filter: opacity(0.7);
+    }
+  }
+  .page-renderer [data-box-hover='lift']:has(:focus-visible) {
+    translate: 0 -4px;
+  }
+  .page-renderer [data-box-hover='grow']:has(:focus-visible) {
+    scale: 1.035;
+  }
+  .page-renderer [data-box-hover='fade']:has(:focus-visible) {
+    filter: opacity(0.7);
+  }
+}

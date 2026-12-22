@@ -1,4 +1,5 @@
-import { RuntimeSection } from './PageRenderer';
+import { useBreakpoint, responsiveSection } from './responsive';
+import { PageRenderer } from './PageRenderer';
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { componentRegistry } from '../registry/ComponentRegistry';
@@ -104,6 +105,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({ layout, className = 
   } = useEditorContext();
 
   // Track which section is being dragged so DragOverlay can clone it
+  const mode = useBreakpoint();
   const [activeId, setActiveId] = useState<string | null>(null);
 
   type Hint = { id: string; position: Position; axis: 'x' | 'y' };
@@ -122,11 +124,15 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({ layout, className = 
     const bounds = args.droppableRects.get(id);
     if (!node || !bounds) return [];
     const parent = findParent(sections, id)?.parent;
+    const props = parent && responsiveSection(parent, mode).section.props;
     const horizontal =
-      parent?.type === 'columns' || (parent?.type === 'flex' && parent.props.direction !== 'column');
-    const ratio = horizontal
+      (parent?.type === 'columns' && props?.gridColumns !== 1) ||
+      (parent?.type === 'flex' && !String(props?.direction).startsWith('column'));
+    const offset = horizontal
       ? (pointer.x - bounds.left) / bounds.width
       : (pointer.y - bounds.top) / bounds.height;
+    const ratio =
+      parent?.type === 'flex' && String(props?.direction).endsWith('-reverse') ? 1 - offset : offset;
     const grid = node.type === 'rows' || node.type === 'columns';
     const hasRoom =
       !grid ||
@@ -327,7 +333,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({ layout, className = 
         - dropAnimation: smooth snap-back if dropped in invalid zone.
         - The original block remains at source with reduced opacity (handled
           by useSortable's isDragging style in SectionRenderer).
-        - RuntimeSection renders the clone without editing controls.
+        - PageRenderer renders the clone without editing controls.
       */}
       {createPortal(
         <DragOverlay
@@ -348,7 +354,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({ layout, className = 
                 transformOrigin: 'top left',
               }}
             >
-              <RuntimeSection section={activeSection} />
+              <PageRenderer detached layout={{ sections: [activeSection] }} />
             </div>
           ) : null}
         </DragOverlay>,

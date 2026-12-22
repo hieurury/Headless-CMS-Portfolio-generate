@@ -1,7 +1,6 @@
-import { useEditorContext } from '../../context/EditorContext';
 import { gridLayout } from '../geometry';
 import React from 'react';
-import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+
 import { useCallback } from 'react';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Merge } from 'lucide-react';
@@ -42,21 +41,6 @@ const _RowsEditGrid: React.FC<{
   cumulativeSpans,
   ALIGN_MAP,
 }) => {
-  const { onReorderChildren } = useEditorContext();
-  const handleDragEnd = useCallback(
-    (event: import('@dnd-kit/core').DragEndEvent) => {
-      const { active, over } = event;
-      if (!over || active.id === over.id) return;
-      const items = section.children ?? [];
-      const from = items.findIndex((c) => c?.id === active.id);
-      const to = items.findIndex((c) => c?.id === over.id);
-      if (from !== -1 && to !== -1) onReorderChildren(section.id, from, to);
-    },
-    [section, onReorderChildren],
-  );
-
-  const reorderSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
-
   const handleMerge = useCallback(
     (aboveIndex: number) => {
       window.dispatchEvent(
@@ -76,63 +60,59 @@ const _RowsEditGrid: React.FC<{
   const filledIds = cells.filter((c) => c.child !== null).map((c) => c.child!.id);
 
   return (
-    <DndContext sensors={reorderSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <SortableContext items={filledIds} strategy={verticalListSortingStrategy}>
-        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-          <div
-            id={section.name || section.id}
-            style={{
-              display: 'grid',
-              gridTemplateRows: gridTemplate,
-              gap: gridLayout(section).gap,
-              justifyItems: ALIGN_MAP[alignX] ?? 'stretch',
-              alignItems: ALIGN_MAP[alignY] ?? 'stretch',
-              width: '100%',
-              height: '100%',
-            }}
-          >
-            {cells.map(({ index: i, child, isEmpty, emptyNode, span }) => {
-              if (isEmpty) {
-                // Use EmptySlotBlock for _empty nodes (new standard)
-                if (emptyNode && span === 1) {
-                  return (
-                    <div key={emptyNode.id} style={{ width: '100%', height: '100%', minHeight: 48 * span }}>
-                      <EmptySlotBlock section={emptyNode} variant="row" />
-                    </div>
-                  );
-                }
-                // Merged cells expose the split action on the drop zone.
+    <SortableContext items={filledIds} strategy={verticalListSortingStrategy}>
+      <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateRows: gridTemplate,
+            gap: gridLayout(section).gap,
+            justifyItems: ALIGN_MAP[alignX] ?? 'stretch',
+            alignItems: ALIGN_MAP[alignY] ?? 'stretch',
+            width: '100%',
+            height: '100%',
+          }}
+        >
+          {cells.map(({ index: i, child, isEmpty, emptyNode, span }) => {
+            if (isEmpty) {
+              // Use EmptySlotBlock for _empty nodes (new standard)
+              if (emptyNode && span === 1) {
                 return (
-                  <RowCellDropZone key={`cell-empty-${i}`} rowId={section.id} cellIndex={i} span={span} />
+                  <div key={emptyNode.id} style={{ width: '100%', height: '100%', minHeight: 48 * span }}>
+                    <EmptySlotBlock section={emptyNode} variant="row" />
+                  </div>
                 );
               }
-              return <RowCellSortable key={child!.id} child={child!} depth={depth} span={span} />;
-            })}
-          </div>
+              // Merged cells expose the split action on the drop zone.
+              return <RowCellDropZone key={`cell-empty-${i}`} rowId={section.id} cellIndex={i} span={span} />;
+            }
+            return <RowCellSortable key={child!.id} child={child!} depth={depth} span={span} />;
+          })}
+        </div>
 
-          {/* ── Merge buttons between adjacent EMPTY cells ────────────── */}
-          {rowCount >= 2 &&
-            cells.slice(0, -1).map(({ index: i, isEmpty: topEmpty }) => {
-              const bottomEmpty = cells[i + 1]?.isEmpty;
-              if (!topEmpty || !bottomEmpty) return null;
-              const pct = (cumulativeSpans[i] / totalSpan) * 100;
-              return (
-                <button
-                  key={`merge-${i}`}
-                  data-editor-chrome
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleMerge(i);
-                  }}
-                  title={`Merge rows (${rowSpans[i]}fr + ${rowSpans[i + 1]}fr = ${rowSpans[i] + rowSpans[i + 1]}fr)`}
-                  style={{
-                    position: 'absolute',
-                    left: '50%',
-                    top: `${pct}%`,
-                    transform: 'translate(-50%, -50%)',
-                    zIndex: 30,
-                  }}
-                  className="
+        {/* ── Merge buttons between adjacent EMPTY cells ────────────── */}
+        {rowCount >= 2 &&
+          cells.slice(0, -1).map(({ index: i, isEmpty: topEmpty }) => {
+            const bottomEmpty = cells[i + 1]?.isEmpty;
+            if (!topEmpty || !bottomEmpty) return null;
+            const pct = (cumulativeSpans[i] / totalSpan) * 100;
+            return (
+              <button
+                key={`merge-${i}`}
+                data-editor-chrome
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleMerge(i);
+                }}
+                title={`Merge rows (${rowSpans[i]}fr + ${rowSpans[i + 1]}fr = ${rowSpans[i] + rowSpans[i + 1]}fr)`}
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: `${pct}%`,
+                  transform: 'translate(-50%, -50%)',
+                  zIndex: 30,
+                }}
+                className="
                                         w-6 h-6 rounded-full
                                             bg-[var(--color-surface)] border border-[var(--color-border-hover)]
                                             flex items-center justify-center
@@ -141,14 +121,13 @@ const _RowsEditGrid: React.FC<{
                                             hover:shadow-lg hover:shadow-black/20
                                             transition-all duration-150 cursor-pointer
                                         "
-                >
-                  <Merge size={11} />
-                </button>
-              );
-            })}
-        </div>
-      </SortableContext>
-    </DndContext>
+              >
+                <Merge size={11} />
+              </button>
+            );
+          })}
+      </div>
+    </SortableContext>
   );
 };
 

@@ -1,5 +1,13 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { X, Check, Loader2, RotateCcw, ChevronDown, Plus, Trash2 } from 'lucide-react';
+import {
+  ColorPicker as EditorColor,
+  Combobox,
+  Dialog,
+  Input,
+  NumberInput,
+  ScrollArea,
+} from '../../../components/ui';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { X, Check, Loader2, RotateCcw, Plus, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 import { t } from '../../../i18n';
 import { useUIStore } from '../../../store/uiStore';
@@ -11,19 +19,16 @@ import type {
   PortfolioFonts,
   ColorScheme,
 } from '../../../core/types/layout.types';
-import {
-  AVAILABLE_FONTS,
-  DEFAULT_PORTFOLIO_SETTINGS,
-} from '../../../core/types/layout.types';
+import { AVAILABLE_FONTS, DEFAULT_PORTFOLIO_SETTINGS } from '../../../core/types/layout.types';
 
 // ─── Google Fonts — preloaded via single CDN link ────────────────────────────
 // We load all available fonts upfront in one request instead of lazy loading
 // individual font families at runtime. This ensures instant rendering when
 // the user picks a font from the selector.
 
-const FONT_FAMILIES_QUERY = AVAILABLE_FONTS
-  .map((f) => `family=${encodeURIComponent(f)}:wght@400;500;600;700`)
-  .join('&');
+const FONT_FAMILIES_QUERY = AVAILABLE_FONTS.map(
+  (f) => `family=${encodeURIComponent(f)}:wght@400;500;600;700`,
+).join('&');
 
 const FONT_CDN_URL = `https://fonts.googleapis.com/css2?${FONT_FAMILIES_QUERY}&display=swap`;
 
@@ -103,7 +108,12 @@ const LayoutPreview: React.FC<{
       </div>
 
       <div className="text-center">
-        <p className={clsx('text-sm font-semibold', selected ? 'text-[var(--color-text)]' : 'text-[var(--color-text-muted)]')}>
+        <p
+          className={clsx(
+            'text-sm font-semibold',
+            selected ? 'text-[var(--color-text)]' : 'text-[var(--color-text-muted)]',
+          )}
+        >
           {label}
         </p>
         <p className="text-xs text-[var(--color-text-faint)] mt-0.5">{desc}</p>
@@ -114,98 +124,38 @@ const LayoutPreview: React.FC<{
 
 // ─── Color Picker ────────────────────────────────────────────────────────────
 
-const ColorPicker: React.FC<{
+interface SettingField {
   label: string;
   value: string;
-  onChange: (v: string) => void;
-}> = ({ label, value, onChange }) => {
-  const inputRef = useRef<HTMLInputElement>(null);
+  onChange: (value: string) => void;
+}
+
+function ColorPicker({ label, value, onChange }: SettingField) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-xs font-medium text-[var(--color-text-muted)]">{label}</label>
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => inputRef.current?.click()}
-          className="w-9 h-9 rounded-sm border-2 border-[var(--color-border)] shadow-sm cursor-pointer flex-shrink-0 transition-transform hover:scale-105"
-          style={{ backgroundColor: value }}
-          title={value}
-        />
-        <input ref={inputRef} type="color" value={value} onChange={(e) => onChange(e.target.value)} className="sr-only" />
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => { const v = e.target.value; if (/^#([0-9a-fA-F]{0,6})$/.test(v)) onChange(v); }}
-          className="flex-1 px-2.5 py-1.5 rounded-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] text-xs text-[var(--color-text)] font-mono focus:outline-none focus:border-[var(--color-border-strong)]"
-          placeholder="#000000"
-          maxLength={7}
-        />
-      </div>
+      <span className="text-xs text-[var(--color-text-muted)]">{label}</span>
+      <EditorColor label={label} value={value} onValueChange={onChange} allowTransparent={false} />
     </div>
   );
-};
-
-// ─── Font Selector ───────────────────────────────────────────────────────────
-
-const FontSelector: React.FC<{
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-}> = ({ label, value, onChange }) => {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    if (open) document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
+}
+function FontSelector({ label, value, onChange }: SettingField) {
   return (
-    <div className="flex flex-col gap-2">
-      <label className="text-xs font-medium text-[var(--color-text-muted)]">{label}</label>
-      <div ref={ref} className="relative">
-        <button
-          onClick={() => setOpen((p) => !p)}
-          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-sm bg-[var(--color-surface-2)] border border-[var(--color-border)] text-sm text-[var(--color-text)] hover:border-[var(--color-border-strong)] transition-colors"
-        >
-          <span style={{ fontFamily: `'${value}', sans-serif` }}>{value}</span>
-          <ChevronDown size={13} className={clsx('text-[var(--color-text-muted)] transition-transform', open && 'rotate-180')} />
-        </button>
-        {open && (
-          <div className="absolute z-50 left-0 right-0 top-full mt-1 rounded-sm bg-[var(--color-surface)] border border-[var(--color-border)] shadow-2xl overflow-hidden max-h-52 overflow-y-auto">
-            {AVAILABLE_FONTS.map((font) => (
-              <button
-                key={font}
-                onClick={() => { onChange(font); setOpen(false); }}
-                className={clsx(
-                  'w-full text-left px-3 py-2.5 text-sm flex items-center justify-between transition-colors',
-                  value === font
-                    ? 'bg-[var(--color-surface-2)] text-[var(--color-text)]'
-                    : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]',
-                )}
-                style={{ fontFamily: `'${font}', sans-serif` }}
-              >
-                {font}
-                {value === font && <Check size={12} />}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <Combobox
+      label={label}
+      value={value}
+      onValueChange={onChange}
+      options={AVAILABLE_FONTS.map((font) => ({
+        value: font,
+        label: font,
+        icon: <span style={{ fontFamily: font }}>Aa</span>,
+      }))}
+    />
   );
-};
+}
 
 // ─── Main Modal ──────────────────────────────────────────────────────────────
 
-export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
-  page,
-  isSaving,
-  onSave,
-  onClose,
-}) => {
+export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({ page, isSaving, onSave, onClose }) => {
   const { language } = useUIStore();
   const tr = t(language).editor.pageSettings;
   const draft = t(language).editor.draft;
@@ -221,15 +171,15 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
   // Only write groups explicitly changed in this dialog.
   const [initial] = useState<PageSettingsState>(() => {
     const defaults = DEFAULT_PORTFOLIO_SETTINGS;
-    const {pageLayout, colors, fonts} = page.meta ?? {};
+    const { pageLayout, colors, fonts } = page.meta ?? {};
     return {
       pageLayout: {
         type: pageLayout?.type ?? defaults.pageLayout.type,
-        padding: {...defaults.pageLayout.padding, ...pageLayout?.padding},
+        padding: { ...defaults.pageLayout.padding, ...pageLayout?.padding },
       },
       colors: {
-        light: {...defaults.colors.light, ...colors?.light},
-        dark: {...defaults.colors.dark, ...colors?.dark},
+        light: { ...defaults.colors.light, ...colors?.light },
+        dark: { ...defaults.colors.dark, ...colors?.dark },
       },
       fonts: { main: fonts?.main ?? defaults.fonts.main },
     };
@@ -256,7 +206,10 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
     setSettings((s) => {
       const current = s.colors[mode].accents ?? [];
       if (current.length >= 5) return s;
-      return { ...s, colors: { ...s.colors, [mode]: { ...s.colors[mode], accents: [...current, '#a78bfa'] } } };
+      return {
+        ...s,
+        colors: { ...s.colors, [mode]: { ...s.colors[mode], accents: [...current, '#a78bfa'] } },
+      };
     });
   }, []);
 
@@ -294,7 +247,8 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
     if (title.trim() !== page.title) next.title = title.trim();
     if (slug.trim() !== page.slug) next.slug = slug.trim();
     const meta: Partial<PageSettingsState> = {};
-    if (JSON.stringify(initial.pageLayout) !== JSON.stringify(settings.pageLayout)) meta.pageLayout = settings.pageLayout;
+    if (JSON.stringify(initial.pageLayout) !== JSON.stringify(settings.pageLayout))
+      meta.pageLayout = settings.pageLayout;
     if (JSON.stringify(initial.colors) !== JSON.stringify(settings.colors)) meta.colors = settings.colors;
     if (initial.fonts.main !== settings.fonts.main) meta.fonts = settings.fonts;
     if (Object.keys(meta).length) next.meta = meta;
@@ -310,7 +264,6 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isSaving) onClose();
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
         void handleSave();
@@ -323,22 +276,19 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
   const currentColorScheme = settings.colors[colorModeTab];
 
   return (
-    <div
-      inert={isSaving} className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    <Dialog
+      title={tr.title}
+      busy={isSaving}
+      onClose={onClose}
+      className="overflow-hidden"
+      style={{ width: 820, height: 600, maxWidth: '95vw', maxHeight: '90dvh' }}
     >
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-
-      {/* Modal */}
-      <div
-        className="relative z-10 flex rounded-sm overflow-hidden shadow-2xl border border-[var(--color-border)] bg-[var(--color-surface)]"
-        style={{ width: 820, height: 600, maxWidth: '95vw', maxHeight: '90vh' }}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div inert={isSaving} className="flex h-full max-sm:flex-col">
         {/* ── Left Menu (3/10) ─────────────────────────────── */}
-        <aside className="flex flex-col border-r border-[var(--color-border)] bg-[var(--color-surface-2)] shrink-0"
-          style={{ width: 210 }}>
+        <aside
+          className="flex flex-col border-r border-[var(--color-border)] bg-[var(--color-surface-2)] shrink-0"
+          style={{ width: 'min(210px, 100%)' }}
+        >
           <div className="px-4 py-4 border-b border-[var(--color-border)]">
             <h2 className="text-sm font-semibold text-[var(--color-text)]">{tr.title}</h2>
             {page?.title && (
@@ -350,7 +300,7 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
             {(
               [
                 { key: 'general', label: tr.menuGeneral },
-                { key: 'format',  label: tr.menuFormat  },
+                { key: 'format', label: tr.menuFormat },
               ] as { key: SettingsMenu; label: string }[]
             ).map(({ key, label }) => (
               <button
@@ -381,44 +331,67 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
                 {activeMenu === 'general' ? tr.generalDesc : tr.formatDesc}
               </p>
             </div>
-            <button onClick={onClose}
-              className="p-1.5 rounded-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors">
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
+            >
               <X size={16} />
             </button>
           </div>
 
           {/* Scrollable content */}
-          <div className="flex-1 overflow-y-auto p-6">
-
+          <ScrollArea className="flex-1" viewportClassName="p-6" orientation="both">
             {/* ══ GENERAL TAB ════════════════════════════════ */}
             {activeMenu === 'general' && (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-3">
                   <label className="text-xs text-[var(--color-text-muted)]">
                     {draft.title}
-                    <input required maxLength={150} type="text" value={title} onChange={event=>setTitle(event.target.value)}
-                      className="mt-1.5 w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-sm text-[var(--color-text)]"/>
+                    <Input
+                      bare
+                      required
+                      maxLength={150}
+                      type="text"
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                      className="mt-1.5 w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-sm text-[var(--color-text)]"
+                    />
                   </label>
                   <label className="text-xs text-[var(--color-text-muted)]">
                     {draft.slug}
-                    <input required maxLength={200} type="text" value={slug} onChange={event=>setSlug(event.target.value)}
-                      className="mt-1.5 w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-sm text-[var(--color-text)]"/>
+                    <Input
+                      bare
+                      required
+                      maxLength={200}
+                      type="text"
+                      value={slug}
+                      onChange={(event) => setSlug(event.target.value)}
+                      className="mt-1.5 w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-sm text-[var(--color-text)]"
+                    />
                   </label>
-                  <small className="col-span-2 text-xs text-[var(--color-text-muted)]">{valid ? draft.slugHelp : draft.required}</small>
+                  <small className="col-span-2 text-xs text-[var(--color-text-muted)]">
+                    {valid ? draft.slugHelp : draft.required}
+                  </small>
                 </div>
                 {/* Normal / Fluid cards */}
                 <div className="flex gap-3">
                   <LayoutPreview
                     type="normal"
                     selected={settings.pageLayout.type === 'normal'}
-                    onClick={() => { updateLayout({ type: 'normal' }); setShowCustomLayout(false); }}
+                    onClick={() => {
+                      updateLayout({ type: 'normal' });
+                      setShowCustomLayout(false);
+                    }}
                     label={tr.layoutNormal}
                     desc={tr.layoutNormalDesc}
                   />
                   <LayoutPreview
                     type="fluid"
                     selected={settings.pageLayout.type === 'fluid'}
-                    onClick={() => { updateLayout({ type: 'fluid' }); setShowCustomLayout(false); }}
+                    onClick={() => {
+                      updateLayout({ type: 'fluid' });
+                      setShowCustomLayout(false);
+                    }}
                     label={tr.layoutFluid}
                     desc={tr.layoutFluidDesc}
                   />
@@ -441,7 +414,9 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <span>{tr.layoutCustom}</span>
-                    <span className="text-xs font-normal text-[var(--color-text-faint)]">— {tr.layoutCustomDesc}</span>
+                    <span className="text-xs font-normal text-[var(--color-text-faint)]">
+                      — {tr.layoutCustomDesc}
+                    </span>
                   </div>
                   {showCustomLayout && <Check size={16} className="text-[var(--color-text)]" />}
                 </button>
@@ -449,32 +424,55 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
                 {/* Custom padding + live preview via Grid */}
                 {showCustomLayout && (
                   <div className="grid grid-cols-[auto_1fr_auto] grid-rows-[auto_1fr_auto] gap-4 items-center justify-items-center bg-[var(--color-surface-2)] p-6 rounded-sm border border-[var(--color-border)] mt-4 animate-in fade-in duration-200">
-                    
                     {/* Top */}
                     <div className="col-start-2 row-start-1 flex flex-col items-center gap-1">
-                      <label className="text-xs font-medium text-[var(--color-text-muted)]">{tr.paddingTop} (px)</label>
-                      <input
-                        type="number" min={0} max={300}
-                        value={settings.pageLayout.padding.top}
-                        onChange={(e) => updateLayout({ padding: { ...settings.pageLayout.padding, top: e.target.value } })}
-                        className="w-20 px-2 py-1.5 text-center text-sm rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] focus:border-[var(--color-border-strong)] focus:outline-none [appearance:textfield]"
+                      <label className="text-xs font-medium text-[var(--color-text-muted)]">
+                        {tr.paddingTop} (px)
+                      </label>
+                      <NumberInput
+                        label={tr.paddingTop}
+                        min={0}
+                        max={300}
+                        className="w-20 text-center"
+                        value={
+                          settings.pageLayout.padding.top === ''
+                            ? undefined
+                            : Number(settings.pageLayout.padding.top)
+                        }
+                        onClear={() => updateLayout({ padding: { ...settings.pageLayout.padding, top: '' } })}
+                        onValueChange={(value) =>
+                          updateLayout({ padding: { ...settings.pageLayout.padding, top: String(value) } })
+                        }
                       />
                     </div>
 
                     {/* Left */}
                     <div className="col-start-1 row-start-2 flex flex-col items-center gap-1">
-                      <label className="text-xs font-medium text-[var(--color-text-muted)]">{tr.paddingLeft} (px)</label>
-                      <input
-                        type="number" min={0} max={300}
-                        value={settings.pageLayout.padding.left}
-                        onChange={(e) => updateLayout({ padding: { ...settings.pageLayout.padding, left: e.target.value } })}
-                        className="w-20 px-2 py-1.5 text-center text-sm rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] focus:border-[var(--color-border-strong)] focus:outline-none [appearance:textfield]"
+                      <label className="text-xs font-medium text-[var(--color-text-muted)]">
+                        {tr.paddingLeft} (px)
+                      </label>
+                      <NumberInput
+                        label={tr.paddingLeft}
+                        min={0}
+                        max={300}
+                        className="w-20 text-center"
+                        value={
+                          settings.pageLayout.padding.left === ''
+                            ? undefined
+                            : Number(settings.pageLayout.padding.left)
+                        }
+                        onClear={() =>
+                          updateLayout({ padding: { ...settings.pageLayout.padding, left: '' } })
+                        }
+                        onValueChange={(value) =>
+                          updateLayout({ padding: { ...settings.pageLayout.padding, left: String(value) } })
+                        }
                       />
                     </div>
 
                     {/* Center Preview */}
                     <div className="col-start-2 row-start-2 w-56 h-36 bg-[var(--color-surface-3)] border-2 border-dashed border-[var(--color-border)] rounded-sm relative overflow-hidden">
-                      <div 
+                      <div
                         className="absolute bg-[var(--color-text)]/10 border border-[var(--color-border-strong)]/20 rounded transition-all flex flex-col items-center justify-center gap-2 overflow-hidden"
                         style={{
                           top: `${Math.min(Number(settings.pageLayout.padding.top) / 8, 45)}%`,
@@ -491,26 +489,51 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
 
                     {/* Right */}
                     <div className="col-start-3 row-start-2 flex flex-col items-center gap-1">
-                      <label className="text-xs font-medium text-[var(--color-text-muted)]">{tr.paddingRight} (px)</label>
-                      <input
-                        type="number" min={0} max={300}
-                        value={settings.pageLayout.padding.right}
-                        onChange={(e) => updateLayout({ padding: { ...settings.pageLayout.padding, right: e.target.value } })}
-                        className="w-20 px-2 py-1.5 text-center text-sm rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] focus:border-[var(--color-border-strong)] focus:outline-none [appearance:textfield]"
+                      <label className="text-xs font-medium text-[var(--color-text-muted)]">
+                        {tr.paddingRight} (px)
+                      </label>
+                      <NumberInput
+                        label={tr.paddingRight}
+                        min={0}
+                        max={300}
+                        className="w-20 text-center"
+                        value={
+                          settings.pageLayout.padding.right === ''
+                            ? undefined
+                            : Number(settings.pageLayout.padding.right)
+                        }
+                        onClear={() =>
+                          updateLayout({ padding: { ...settings.pageLayout.padding, right: '' } })
+                        }
+                        onValueChange={(value) =>
+                          updateLayout({ padding: { ...settings.pageLayout.padding, right: String(value) } })
+                        }
                       />
                     </div>
 
                     {/* Bottom */}
                     <div className="col-start-2 row-start-3 flex flex-col items-center gap-1">
-                      <input
-                        type="number" min={0} max={300}
-                        value={settings.pageLayout.padding.bottom}
-                        onChange={(e) => updateLayout({ padding: { ...settings.pageLayout.padding, bottom: e.target.value } })}
-                        className="w-20 px-2 py-1.5 text-center text-sm rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] focus:border-[var(--color-border-strong)] focus:outline-none [appearance:textfield]"
+                      <NumberInput
+                        label={tr.paddingBottom}
+                        min={0}
+                        max={300}
+                        className="w-20 text-center"
+                        value={
+                          settings.pageLayout.padding.bottom === ''
+                            ? undefined
+                            : Number(settings.pageLayout.padding.bottom)
+                        }
+                        onClear={() =>
+                          updateLayout({ padding: { ...settings.pageLayout.padding, bottom: '' } })
+                        }
+                        onValueChange={(value) =>
+                          updateLayout({ padding: { ...settings.pageLayout.padding, bottom: String(value) } })
+                        }
                       />
-                      <label className="text-xs font-medium text-[var(--color-text-muted)]">{tr.paddingBottom} (px)</label>
+                      <label className="text-xs font-medium text-[var(--color-text-muted)]">
+                        {tr.paddingBottom} (px)
+                      </label>
                     </div>
-
                   </div>
                 )}
 
@@ -529,7 +552,6 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
             {/* ══ FORMAT TAB ══════════════════════════════════ */}
             {activeMenu === 'format' && (
               <div className="space-y-8">
-
                 {/* Colors */}
                 <section>
                   <h4 className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-widest mb-4">
@@ -556,34 +578,39 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
 
                   {/* Primary + Secondary */}
                   <div className="grid grid-cols-2 gap-4 mb-5">
-                    <ColorPicker label={tr.colorPrimary}   value={currentColorScheme.primary}   onChange={(v) => updateColorScheme(colorModeTab, { primary:   v })} />
-                    <ColorPicker label={tr.colorSecondary} value={currentColorScheme.secondary} onChange={(v) => updateColorScheme(colorModeTab, { secondary: v })} />
+                    <ColorPicker
+                      label={tr.colorPrimary}
+                      value={currentColorScheme.primary}
+                      onChange={(v) => updateColorScheme(colorModeTab, { primary: v })}
+                    />
+                    <ColorPicker
+                      label={tr.colorSecondary}
+                      value={currentColorScheme.secondary}
+                      onChange={(v) => updateColorScheme(colorModeTab, { secondary: v })}
+                    />
                   </div>
 
                   {/* Accent colors */}
                   <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--color-text-muted)]">{tr.colorAccents}</label>
+                    <label className="text-xs font-medium text-[var(--color-text-muted)]">
+                      {tr.colorAccents}
+                    </label>
                     <div className="flex flex-wrap gap-2 items-center">
                       {(currentColorScheme.accents ?? []).map((accent, idx) => (
                         <div key={idx} className="flex items-center gap-1.5 group">
-                          <div className="relative">
-                            <input
-                              type="color"
+                          <div className="relative w-28">
+                            <EditorColor
+                              compact
+                              label={tr.colorAccents + ' ' + (idx + 1)}
                               value={accent}
-                              onChange={(e) => updateAccent(colorModeTab, idx, e.target.value)}
-                              className="sr-only"
-                              id={`accent-${colorModeTab}-${idx}`}
-                            />
-                            <label
-                              htmlFor={`accent-${colorModeTab}-${idx}`}
-                              className="w-8 h-8 rounded-sm border-2 border-[var(--color-border)] cursor-pointer block shadow-sm hover:scale-105 transition-transform"
-                              style={{ backgroundColor: accent }}
-                              title={accent}
+                              allowTransparent={false}
+                              onValueChange={(v) => updateAccent(colorModeTab, idx, v)}
                             />
                           </div>
                           <button
+                            aria-label={tr.colorAccents + ' ' + (idx + 1) + ' ×'}
                             onClick={() => removeAccent(colorModeTab, idx)}
-                            className="w-5 h-5 rounded bg-[var(--color-surface-3)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                            className="w-5 h-5 rounded bg-[var(--color-surface-3)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center justify-center opacity-0 focus-visible:opacity-100 group-hover:opacity-100 transition-all"
                           >
                             <Trash2 size={10} />
                           </button>
@@ -629,12 +656,14 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
                 </div>
               </div>
             )}
-          </div>
+          </ScrollArea>
 
           {/* Footer */}
           <div className="shrink-0 flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-2)]">
-            <button onClick={onClose}
-              className="px-4 py-2 rounded-sm text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-3)] transition-colors">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded-sm text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-3)] transition-colors"
+            >
               {draft.cancel}
             </button>
             <button
@@ -643,10 +672,10 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
               className={clsx(
                 'flex items-center gap-2 px-5 py-2 rounded-sm text-sm font-semibold transition-all',
                 isSaving
-                    ? 'bg-[var(--color-surface-3)] text-[var(--color-text-muted)] cursor-wait'
-                    : !hasChanges || !valid
-                      ? 'bg-[var(--color-surface-3)] text-[var(--color-text-muted)] opacity-50 cursor-not-allowed'
-                      : 'bg-[var(--color-text)]/10 text-[var(--color-text)] hover:bg-[var(--color-text)]/15',
+                  ? 'bg-[var(--color-surface-3)] text-[var(--color-text-muted)] cursor-wait'
+                  : !hasChanges || !valid
+                    ? 'bg-[var(--color-surface-3)] text-[var(--color-text-muted)] opacity-50 cursor-not-allowed'
+                    : 'bg-[var(--color-text)]/10 text-[var(--color-text)] hover:bg-[var(--color-text)]/15',
               )}
             >
               {isSaving ? <Loader2 size={14} className="animate-spin" /> : null}
@@ -655,6 +684,6 @@ export const PageSettingsModal: React.FC<PageSettingsModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };

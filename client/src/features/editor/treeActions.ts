@@ -8,7 +8,7 @@ import {
 } from '../../core/utils/layoutUtils.ts';
 import { insertBlock, moveBlock, reorderBlocks } from './commands.ts';
 import { nodesOf, validTree } from '../dynamic/model.ts';
-import { childRuleFor } from '../../../../src/blocks/rules.ts';
+import { childRuleFor } from '@cms/layout-core/rules';
 
 export type Position = 'before' | 'after' | 'inside';
 export type BlockAction = 'copy' | 'cut' | 'paste' | 'duplicate' | 'delete';

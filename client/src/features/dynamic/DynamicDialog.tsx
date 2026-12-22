@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { Dialog, Combobox, ScrollArea } from '../../components/ui';
+import { useEffect, useState } from 'react';
 import { Database, X } from 'lucide-react';
 import type { LayoutSection, PageLayout, Page } from '../../core/types/layout.types';
 import { replaceSection } from '../../core/utils/layoutUtils';
@@ -46,7 +47,6 @@ export function DynamicDialog({
   onApply,
 }: DialogProps) {
   const vi = useUIStore((s) => s.language) === 'vi';
-  const dialog = useRef<HTMLDialogElement>(null);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<{ project: Project; sources: DynamicSource[]; pages: Page[] }>();
   const [error, setError] = useState('');
@@ -93,11 +93,6 @@ export function DynamicDialog({
       );
   };
   useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
-  useEffect(() => {
     const ctrl = new AbortController();
     Promise.all([
       projectInfo(projectId, ctrl.signal),
@@ -118,13 +113,10 @@ export function DynamicDialog({
   }, [projectId, pageId, reload]);
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="dynamic-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
+    <Dialog
+      title={vi ? 'Dữ liệu động' : 'Dynamic content'}
+      onClose={onClose}
+      busy={busy}
       className="dynamic-dialog"
     >
       <header>
@@ -134,91 +126,100 @@ export function DynamicDialog({
           <X size={18} />
         </button>
       </header>
-      <div className="dynamic-body">
-        <label>
-          {vi ? 'Thẻ mẫu' : 'Template block'}
-          <select
-            value={root.id}
-            disabled={busy}
-            onChange={(e) => {
-              setRootId(e.target.value);
-              setCreate(false);
-            }}
-          >
-            <option value={card.id}>
-              {vi ? '+ Thêm mẫu mới vào cuối trang' : '+ Add a new template at the end'}
-            </option>
-            {roots.map(({ node, depth }, index) => (
-              <option value={node.id} key={node.id}>
-                {index + 1}. {'· '.repeat(depth)}
-                {node.name || node.type} {String(node.props.text ?? node.props.label ?? '').slice(0, 35)}{' '}
-                {node.query ? ' • ' + node.query.mode : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        {root.query && (
-          <button
-            type="button"
-            className="dynamic-detach"
-            onClick={() => apply(configure(root, undefined, []))}
-          >
-            {vi ? 'Gỡ liên kết, giữ nội dung tĩnh' : 'Disconnect and keep static content'}
-          </button>
-        )}
-        {existing && !root.query && (
-          <div className="dynamic-modes">
-            <button type="button" disabled={busy} aria-pressed={!create} onClick={() => setCreate(false)}>
-              {vi ? 'Dùng nguồn có sẵn' : 'Use an existing source'}
-            </button>
-            <button type="button" disabled={busy} aria-pressed={create} onClick={() => setCreate(true)}>
-              {vi ? 'Tạo Collection từ thẻ' : 'Create collection from card'}
-            </button>
-          </div>
-        )}
-        {loading && <p role="status">{vi ? 'Đang tải…' : 'Loading…'}</p>}
-        {error && (
-          <div role="alert">
-            {error}{' '}
+      <ScrollArea className="flex-1" aria-label={vi ? 'Dữ liệu động' : 'Dynamic content'}>
+        <div className="dynamic-body">
+          <label>
+            {vi ? 'Thẻ mẫu' : 'Template block'}
+            <Combobox
+              label={vi ? 'Thẻ mẫu' : 'Template block'}
+              value={root.id}
+              disabled={busy}
+              onValueChange={(id) => {
+                setRootId(id);
+                setCreate(false);
+              }}
+              options={[
+                {
+                  value: card.id,
+                  label: vi ? '+ Thêm mẫu mới vào cuối trang' : '+ Add a new template at the end',
+                },
+                ...roots.map(({ node, depth }, index) => ({
+                  value: node.id,
+                  label: [
+                    index + 1 + '.',
+                    '· '.repeat(depth) + (node.name || node.type),
+                    String(node.props.text ?? node.props.label ?? '').slice(0, 35),
+                    node.query?.mode,
+                  ]
+                    .filter(Boolean)
+                    .join(' '),
+                })),
+              ]}
+            />
+          </label>
+          {root.query && (
             <button
               type="button"
-              onClick={() => {
-                setError('');
-                setLoading(true);
-                setReload((n) => n + 1);
-              }}
+              className="dynamic-detach"
+              onClick={() => apply(configure(root, undefined, []))}
             >
-              {vi ? 'Thử lại' : 'Retry'}
+              {vi ? 'Gỡ liên kết, giữ nội dung tĩnh' : 'Disconnect and keep static content'}
             </button>
-          </div>
-        )}
-        {otherQueries.length >= 20 ? (
-          <p role="alert">{vi ? 'Mỗi trang tối đa 20 truy vấn.' : 'Limit of 20 queries per page.'}</p>
-        ) : (
-          data &&
-          (create && existing && !root.query ? (
-            <FromCard
-              key={root.id}
-              root={root}
-              project={data.project}
-              projectId={projectId}
-              busy={busy}
-              setBusy={setBusy}
-              onApply={apply}
-            />
+          )}
+          {existing && !root.query && (
+            <div className="dynamic-modes">
+              <button type="button" disabled={busy} aria-pressed={!create} onClick={() => setCreate(false)}>
+                {vi ? 'Dùng nguồn có sẵn' : 'Use an existing source'}
+              </button>
+              <button type="button" disabled={busy} aria-pressed={create} onClick={() => setCreate(true)}>
+                {vi ? 'Tạo Collection từ thẻ' : 'Create collection from card'}
+              </button>
+            </div>
+          )}
+          {loading && <p role="status">{vi ? 'Đang tải…' : 'Loading…'}</p>}
+          {error && (
+            <div role="alert">
+              {error}{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setLoading(true);
+                  setReload((n) => n + 1);
+                }}
+              >
+                {vi ? 'Thử lại' : 'Retry'}
+              </button>
+            </div>
+          )}
+          {otherQueries.length >= 20 ? (
+            <p role="alert">{vi ? 'Mỗi trang tối đa 20 truy vấn.' : 'Limit of 20 queries per page.'}</p>
           ) : (
-            <QueryForm
-              key={root.id}
-              root={root}
-              isNew={!existing}
-              sources={data.sources}
-              pages={data.pages}
-              allowDetail={allowDetail}
-              onApply={apply}
-            />
-          ))
-        )}
-      </div>
-    </dialog>
+            data &&
+            (create && existing && !root.query ? (
+              <FromCard
+                key={root.id}
+                root={root}
+                project={data.project}
+                projectId={projectId}
+                busy={busy}
+                setBusy={setBusy}
+                onApply={apply}
+              />
+            ) : (
+              <QueryForm
+                key={root.id}
+                root={root}
+                isNew={!existing}
+                sources={data.sources}
+                pages={data.pages}
+                allowDetail={allowDetail}
+                onApply={apply}
+              />
+            ))
+          )}
+        </div>
+      </ScrollArea>
+    </Dialog>
   );
 }

@@ -1,5 +1,9 @@
+import type { StyleValue } from '../../../core/types/layout.types';
 import type { ReactNode, RefObject } from 'react';
 import { Layers, Globe, Settings, X, Lock } from 'lucide-react';
+import { Tabs } from 'radix-ui';
+import { ScrollArea } from '../../../components/ui/scroll';
+import { Button } from '../../../components/ui/primitives';
 import { componentRegistry } from '../../../core/registry/ComponentRegistry';
 import { useEditorContext } from '../../../core/context/EditorContext';
 import { findParent, findSectionById } from '../../../core/utils/layoutUtils';
@@ -15,6 +19,7 @@ export type LeftTab = 'sections' | 'settings';
 interface SidebarProps {
   children: ReactNode;
   seoPanel: ReactNode;
+  onStyleChange: (id: string, key: string | null, value?: StyleValue) => void;
   showLeftPanel: boolean;
   showRightPanel: boolean;
   leftTab: LeftTab;
@@ -27,6 +32,7 @@ interface SidebarProps {
 export function EditorSidebars({
   children,
   seoPanel,
+  onStyleChange,
   showLeftPanel,
   showRightPanel,
   leftTab,
@@ -62,64 +68,69 @@ export function EditorSidebars({
     >
       {/* LEFT: Layers / SEO */}
       {showLeftPanel && (
-        <aside
-          className="shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface)] flex flex-col"
-          style={{ width: LAYERS_WIDTH }}
-        >
-          <div className="flex border-b border-[var(--color-border)] shrink-0" style={{ height: HEADER_H }}>
-            {(
-              [
-                { key: 'sections' as LeftTab, label: tr.tabs.layers, icon: Layers },
-                { key: 'settings' as LeftTab, label: tr.tabs.settings, icon: Globe },
-              ] as const
-            ).map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                onClick={() => setLeftTab(key)}
-                className={clsx(
-                  'flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-all border-b-2',
-                  leftTab === key
-                    ? 'text-[var(--color-text)] border-[var(--color-text)]'
-                    : 'text-[var(--color-text-faint)] border-transparent hover:text-[var(--color-text)]',
-                )}
-              >
-                <Icon size={13} /> {label}
-              </button>
-            ))}
-          </div>
-
-          <div
-            className={clsx(
-              'flex-1 overflow-y-auto overscroll-contain',
-              leftTab === 'sections' ? 'p-1.5' : 'p-3',
-            )}
+        <Tabs.Root asChild value={leftTab} onValueChange={(tab) => setLeftTab(tab as LeftTab)}>
+          <aside
+            className="shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface)] flex flex-col"
+            style={{ width: LAYERS_WIDTH }}
           >
-            {leftTab === 'sections' && (
-              <LayersPanel
-                sections={sections}
-                selectedIds={selectedIds}
-                onSelect={onSectionSelect}
-                onDelete={onRemoveSection}
-                onAddClick={onAdd}
-                onAddChild={onAddChild}
-                onReorder={onSectionReorder}
-                onReorderChildren={onReorderChildren}
-                onMoveToContainer={onMoveToContainer}
-                onReplaceEmptySlot={onReplaceEmptySlot}
-              />
-            )}
-            {leftTab === 'settings' && seoPanel}
-          </div>
+            <Tabs.List
+              aria-label={vi ? 'Thiết kế trang' : 'Page design'}
+              className="flex border-b border-[var(--color-border)] shrink-0"
+              style={{ height: HEADER_H }}
+            >
+              {(
+                [
+                  { key: 'sections' as LeftTab, label: tr.tabs.layers, icon: Layers },
+                  { key: 'settings' as LeftTab, label: tr.tabs.settings, icon: Globe },
+                ] as const
+              ).map(({ key, label, icon: Icon }) => (
+                <Tabs.Trigger
+                  key={key}
+                  value={key}
+                  className={clsx(
+                    'flex-1 flex cursor-pointer items-center justify-center gap-1.5 py-2.5 text-xs font-medium transition-colors border-b-2 focus-visible:-outline-offset-2',
+                    leftTab === key
+                      ? 'text-[var(--color-text)] border-[var(--color-text)]'
+                      : 'text-[var(--color-text-faint)] border-transparent hover:text-[var(--color-text)]',
+                  )}
+                >
+                  <Icon size={13} /> {label}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
 
-          <div className="px-3 py-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)] shrink-0 flex justify-between">
-            <span>
-              {sections.length} {vi ? 'lớp gốc' : 'root layers'}
-            </span>
-            <span>
-              {componentRegistry.getTypes().length} {vi ? 'loại block' : 'block types'}
-            </span>
-          </div>
-        </aside>
+            <Tabs.Content value="sections" className="flex-1 min-h-0" tabIndex={-1}>
+              <ScrollArea aria-label={tr.tabs.layers} className="h-full" viewportClassName="p-1.5">
+                <LayersPanel
+                  sections={sections}
+                  selectedIds={selectedIds}
+                  onSelect={onSectionSelect}
+                  onDelete={onRemoveSection}
+                  onAddClick={onAdd}
+                  onAddChild={onAddChild}
+                  onReorder={onSectionReorder}
+                  onReorderChildren={onReorderChildren}
+                  onMoveToContainer={onMoveToContainer}
+                  onReplaceEmptySlot={onReplaceEmptySlot}
+                />
+              </ScrollArea>
+            </Tabs.Content>
+            <Tabs.Content value="settings" className="flex-1 min-h-0" tabIndex={-1}>
+              <ScrollArea aria-label={tr.tabs.settings} className="h-full" viewportClassName="p-3">
+                {seoPanel}
+              </ScrollArea>
+            </Tabs.Content>
+
+            <div className="px-3 py-2 border-t border-[var(--color-border)] text-xs text-[var(--color-text-muted)] shrink-0 flex justify-between">
+              <span>
+                {sections.length} {vi ? 'lớp gốc' : 'root layers'}
+              </span>
+              <span>
+                {componentRegistry.getTypes().length} {vi ? 'loại block' : 'block types'}
+              </span>
+            </div>
+          </aside>
+        </Tabs.Root>
       )}
 
       {children}
@@ -137,7 +148,8 @@ export function EditorSidebars({
               <div className="flex items-center gap-2 min-w-0">
                 <Settings size={13} className="text-[var(--color-text)] font-semibold shrink-0" />
                 <span className="text-xs font-semibold text-[var(--color-text)] truncate">
-                  {componentRegistry.getEntry(selectedSection.type)?.displayName ?? selectedSection.type}
+                  {componentRegistry.getEntry(selectedSection.type)?.displayName ??
+                    selectedSection.type}
                 </span>
                 {selectedId && findParent(sections, selectedId)?.parent && (
                   <span className="text-[10px] text-[var(--color-text-faint)] font-mono">
@@ -146,18 +158,25 @@ export function EditorSidebars({
                 )}
               </div>
             ) : (
-              <span className="text-xs text-[var(--color-text-faint)]">{tr.selectionPanel.noSelection}</span>
+              <span className="text-xs text-[var(--color-text-faint)]">
+                {tr.selectionPanel.noSelection}
+              </span>
             )}
-            <button
+            <Button
               title={vi ? 'Bỏ chọn' : 'Clear selection'}
               onClick={onClearSelection}
               className="p-1 rounded text-[var(--color-text-faint)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-all shrink-0"
             >
               <X size={13} />
-            </button>
+            </Button>
           </div>
 
-          <div ref={rightScrollRef} className="flex-1 overflow-y-auto overscroll-contain p-4">
+          <ScrollArea
+            aria-label={vi ? 'Thuộc tính' : 'Properties'}
+            viewportRef={rightScrollRef}
+            className="flex-1"
+            viewportClassName="p-4 [&>div]:min-h-full"
+          >
             {selectedSection ? (
               <div>
                 {isLocked(selectedSection.id) && (
@@ -171,6 +190,8 @@ export function EditorSidebars({
                   className={isLocked(selectedSection.id) ? 'opacity-60' : ''}
                 >
                   <SmartPropEditor
+                    section={selectedSection}
+                    onStyleChange={(key, value) => onStyleChange(selectedSection.id, key, value)}
                     bindings={selectedSection.bindings}
                     key={selectedSection.id}
                     sectionId={selectedSection.id}
@@ -191,13 +212,15 @@ export function EditorSidebars({
                 <p className="text-sm text-[var(--color-text-faint)] font-medium">
                   {tr.selectionPanel.noSelection}
                 </p>
-                <p className="text-xs text-[var(--color-text-muted)] mt-1">{tr.selectionPanel.clickToEdit}</p>
+                <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                  {tr.selectionPanel.clickToEdit}
+                </p>
                 <p className="text-xs text-[var(--color-text)] font-semibold/50 mt-3 text-center leading-relaxed">
                   {tr.selectionPanel.clickTextImages}
                 </p>
               </div>
             )}
-          </div>
+          </ScrollArea>
         </aside>
       )}
     </div>

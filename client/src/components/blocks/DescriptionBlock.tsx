@@ -63,6 +63,7 @@ export const DescriptionBlock: React.FC<DescriptionBlockProps> = ({
 
   return (
     <div
+      data-cms-text
       id={sectionId}
       style={{
         width:          '100%',
