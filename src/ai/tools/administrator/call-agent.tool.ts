@@ -1,6 +1,7 @@
 import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
 import { agentRegistry } from '../../agents/registry/agent.registry';
+import { GeminiCallFailure } from '../../gemini-diagnostics';
 
 /**
  * call_agent — Tool để Administrator giao nhiệm vụ cho một Sub-Agent cụ thể.
@@ -47,8 +48,9 @@ export const callAgentTool = tool(
       }
 
       return JSON.stringify(result);
-    } catch {
-      throw new Error(`Agent "${agentName}" failed`);
+    } catch (error) {
+      if (error instanceof GeminiCallFailure) throw error;
+      throw new Error('Sub-agent failed');
     }
   },
   {

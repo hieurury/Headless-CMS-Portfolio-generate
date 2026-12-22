@@ -1,4 +1,5 @@
 import { geminiModel, geminiApiKey } from '../../config/gemini';
+import { invokeGemini } from '../gemini-diagnostics';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
 import { z } from 'zod';
 import { blueprintRegistry } from '../blueprints';
@@ -137,10 +138,12 @@ export class IntentResolver {
       ? `[User has an existing layout they want to modify]\nUser prompt: "${prompt}"`
       : `[User wants to create a new portfolio page]\nUser prompt: "${prompt}"`;
 
-    const result = await structuredModel.invoke([
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userMessage },
-    ]);
+    const result = await invokeGemini('intent', () =>
+      structuredModel.invoke([
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage },
+      ]),
+    );
 
     // Ensure nav and contact are always included for create
     if (result.requestType === 'create') {

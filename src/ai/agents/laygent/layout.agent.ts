@@ -1,4 +1,5 @@
 import { geminiModel } from '../../../config/gemini';
+import { invokeGemini } from '../../gemini-diagnostics';
 import { BaseAgent, ChatMessage } from '../base.agent';
 import { layoutSystemPrompt } from './system-prompt';
 import { agentRegistry } from '../registry/agent.registry';
@@ -45,7 +46,7 @@ export class LayoutArchitectAgent extends BaseAgent {
       new HumanMessage(prompt),
     ];
 
-    const result = await model.invoke(messages);
+    const result = await invokeGemini('layout', () => model.invoke(messages));
     return result; // result is automatically parsed and matches RootLayoutSchema
   }
 }

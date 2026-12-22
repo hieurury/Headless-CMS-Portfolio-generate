@@ -1,4 +1,5 @@
 import { geminiModel, geminiApiKey } from '../../../config/gemini';
+import { invokeGemini } from '../../gemini-diagnostics';
 import 'dotenv/config';
 import { createAgent } from 'langchain';
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai';
@@ -52,12 +53,14 @@ export class AdministratorAgent {
       systemPrompt: administratorSystemPrompt,
     });
 
-    return agentInstance.invoke({
-      messages: [
-        ...history.map((m) => ({ role: m.role, content: m.content })),
-        { role: 'user', content: prompt },
-      ],
-    });
+    return invokeGemini('administrator', () =>
+      agentInstance.invoke({
+        messages: [
+          ...history.map((m) => ({ role: m.role, content: m.content })),
+          { role: 'user', content: prompt },
+        ],
+      }),
+    );
   }
 
   /**

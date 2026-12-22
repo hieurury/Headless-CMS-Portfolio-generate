@@ -72,7 +72,7 @@ export class AiHistoryService {
     };
 
     this.store.get(key)!.push(entry);
-    this.logger.log(`History recorded [${key}] — entry #${this.store.get(key)!.length}`);
+    this.logger.log(`History recorded — entry #${this.store.get(key)!.length}`);
   }
 
   /**
@@ -127,7 +127,7 @@ export class AiHistoryService {
   clear(portfolioId: string, pageId?: string): void {
     const key = this.makeKey(portfolioId, pageId);
     this.store.delete(key);
-    this.logger.log(`History cleared [${key}]`);
+    this.logger.log('History cleared');
   }
 
   /**

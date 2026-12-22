@@ -1,4 +1,5 @@
 import { geminiModel } from '../../../config/gemini';
+import { invokeGemini } from '../../gemini-diagnostics';
 import { BaseAgent, ChatMessage } from '../base.agent';
 import { copywriterSystemPrompt } from './system-prompt';
 import { agentRegistry } from '../registry/agent.registry';
@@ -51,7 +52,9 @@ export class ContentCopywriterAgent extends BaseAgent {
       new HumanMessage(prompt),
     ];
 
-    const result = await model.invoke(messages);
+    const result = await invokeGemini('copywriter', () =>
+      model.invoke(messages),
+    );
     return result; // Already validated against CopywriterOutputSchema
   }
 }

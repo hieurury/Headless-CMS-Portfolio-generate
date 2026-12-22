@@ -1,4 +1,5 @@
-import { geminiModel, geminiApiKey } from '../config/gemini';
+import { geminiApiKey, geminiModel } from '../config/gemini';
+import { GeminiCallFailure } from './gemini-diagnostics';
 import {
   Injectable,
   Logger,
@@ -46,9 +47,8 @@ export class AiService {
         'GEMINI_API_KEY is not configured. Add it to your .env file.',
       );
     }
-    this.logger.log(
-      `AI layout engine initialized — fast mode: direct agents | think mode: ${geminiModel()} administrator`,
-    );
+    geminiModel();
+    this.logger.log('AI layout engine initialized');
   }
 
   // ── Public API ──────────────────────────────────────────────────────────────
@@ -64,7 +64,9 @@ export class AiService {
     const mode = dto.mode ?? 'fast';
     const lang = detectLang(dto.prompt);
     this.logger.log(
-      `[${mode.toUpperCase()}] Generating layout for: "${dto.prompt}"`,
+      mode === 'think'
+        ? '[THINK] Generating layout'
+        : '[FAST] Generating layout',
     );
 
     try {
@@ -118,13 +120,23 @@ export class AiService {
         layoutDiff,
         summary,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
+      if (error instanceof GeminiCallFailure) {
+        throw new ServiceUnavailableException('AI generation failed');
+      }
       if (
         error instanceof BadRequestException ||
         error instanceof ServiceUnavailableException
       ) {
         throw error;
       }
+      const reason =
+        error instanceof SyntaxError
+          ? 'INVALID_JSON'
+          : error instanceof Error && error.name === 'ZodError'
+            ? 'SCHEMA_VALIDATION_FAILED'
+            : 'LAYOUT_PROCESSING_FAILED';
+      this.logger.error(JSON.stringify({ stage: 'processing', reason }));
       throw new ServiceUnavailableException('AI generation failed');
     }
   }
@@ -153,7 +165,7 @@ export class AiService {
       dto.currentLayout,
     );
     const kind = classifyRequest(dto, preIntent);
-    this.logger.log(`[FAST] Route: ${kind} (intent: ${preIntent.requestType})`);
+    this.logger.log(`[FAST] Route: ${kind}`);
 
     if (kind === 'modify') {
       return this.callLayoutAgent(dto);
@@ -202,10 +214,6 @@ export class AiService {
   }
   private async prepareLayoutPrompt(dto: GenerateLayoutDto): Promise<string> {
     const intent = await intentResolver.resolve(dto.prompt, dto.currentLayout);
-    this.logger.log(
-      `[INTENT] type=${intent.requestType} profession=${intent.userProfession} ` +
-        `sections=[${intent.targetSectionIds.join(',')}] tone=${intent.toneStyle} changeType=${intent.changeType}`,
-    );
     const sessionCtx = this.historyService.getSessionContext(
       dto.portfolioId,
       dto.pageId,
