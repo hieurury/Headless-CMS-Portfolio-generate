@@ -1,3 +1,6 @@
+import type { BlockQuery, ListState, ListResult } from '@cms/layout-core/query';
+import { readList } from './list-reader';
+import { listStates } from './list-contract';
 import {
   BadRequestException,
   Injectable,
@@ -9,12 +12,7 @@ import type { SourcePolicy } from '../projects/project-source';
 import { normalizeSlug } from '../public/public-url';
 import { bindItem, BindingError, requireFields } from './bind';
 import { inspectLayout, type DetailRoute } from './layout-contract';
-import {
-  indexDetails,
-  sourceValues,
-  type DynamicSource,
-  type Item,
-} from './values';
+import { indexDetails, sourceValues, type DynamicSource } from './values';
 
 interface TargetPage {
   _id: unknown;
@@ -26,6 +24,7 @@ interface RenderOptions {
   preview?: boolean;
   entryId?: string;
   entrySlug?: string;
+  lists?: unknown;
 }
 
 // One session per request and Project. Results never outlive the grants used to read them.
@@ -41,13 +40,21 @@ export class DynamicLayouts {
       cache.set(id, read);
       return read;
     };
-    return new LayoutSession(source);
+    return new LayoutSession(source, (q, state, route, previewId) =>
+      readList(this.entries, owner, policy, q, state, route, previewId),
+    );
   }
 }
 
 class LayoutSession {
   constructor(
     private readonly source: (collectionId: string) => Promise<DynamicSource>,
+    private readonly list: (
+      q: BlockQuery,
+      state: ListState,
+      route?: DetailRoute,
+      previewId?: string,
+    ) => ReturnType<typeof readList>,
   ) {}
 
   async describe(collectionId: string) {
@@ -70,7 +77,8 @@ class LayoutSession {
   }
 
   async render(layout: PageLayout, options: RenderOptions) {
-    const { count, detail } = inspectLayout(layout);
+    const { count, detail, controls } = inspectLayout(layout);
+    const states = listStates(options.lists, controls);
     if (!options.preview && !!detail !== (options.entrySlug !== undefined))
       throw new NotFoundException('Page or entry not found');
     if (!count) return { layout, title: undefined };
@@ -107,9 +115,9 @@ class LayoutSession {
         return [{ ...node, children }];
       }
       try {
-        const source = await this.source(q.collectionId);
-        requireFields(node, source);
         if (q.mode === 'detail') {
+          const source = await this.source(q.collectionId);
+          requireFields(node, source);
           const items = indexDetails(source, detail!);
           const item = options.preview
             ? [...items.values()].find((row) => row.id === options.entryId)
@@ -121,42 +129,50 @@ class LayoutSession {
           if (item.label !== item.id) title = item.label;
           return [bindItem(node, item, false)];
         }
-        let rows = source.entries;
-        const filter = q.filter;
-        if (filter) {
-          const field = source.fields.get(filter.fieldId);
-          if (
-            !field ||
-            typeof filter.equals !==
-              (field.type === 'text' ? 'string' : field.type)
-          )
-            throw new BindingError('Filter field unavailable or incompatible');
-          rows = rows.filter(
-            (item) => item.values.get(filter.fieldId) === filter.equals,
+        const page = q.detailPageId
+          ? options.pages.find((p) => String(p._id) === q.detailPageId)
+          : undefined;
+        if (
+          q.detailPageId &&
+          page?.detailRoute?.collectionId !== q.collectionId
+        )
+          throw new BindingError(
+            'Choose an available detail page for this collection',
           );
-        }
-        if (options.preview && !detail && options.entryId)
-          rows = rows.filter((item) => item.id === options.entryId);
-        if (q.sort === 'oldest') rows = [...rows].reverse();
-        const links = new Map<string, string>();
-        if (q.detailPageId) {
-          const page = options.pages.find(
-            (p) => String(p._id) === q.detailPageId,
-          );
-          if (page?.detailRoute?.collectionId !== q.collectionId)
-            throw new BindingError(
-              'Choose an available detail page for this collection',
-            );
-          for (const [slug, item] of indexDetails(source, page.detailRoute)) {
-            links.set(
-              item.id,
-              '/' + normalizeSlug(page.slug) + '/' + encodeURIComponent(slug),
-            );
-          }
-        }
-        return rows
-          .slice(0, q.limit ?? 20)
-          .map((item: Item) => bindItem(node, item, true, links.get(item.id)));
+        const result = await this.list(
+          q,
+          states.get(node.id) ?? {},
+          page?.detailRoute,
+          options.preview && !detail ? options.entryId : undefined,
+        );
+        requireFields(node, result.source);
+        const children = result.source.entries.map((item) => {
+          const slug = result.uniqueSlugs.get(item.id);
+          const link =
+            page && slug
+              ? '/' + normalizeSlug(page.slug) + '/' + encodeURIComponent(slug)
+              : undefined;
+          return bindItem(node, item, true, link);
+        });
+        if (!q.controls) return children;
+        const fields = result.source.fields;
+        const props = {
+          controls: {
+            ...q.controls,
+            filters: q.controls.filters?.map((f) => ({
+              ...f,
+              label: f.label || fields.get(f.fieldId)?.label,
+            })),
+          },
+          total: result.total,
+          pageSize: q.limit ?? 20,
+          choices: result.choices,
+          order: q.sort ?? 'newest',
+          sortLabel: q.controls.sortField
+            ? fields.get(q.controls.sortField)?.label
+            : undefined,
+        } satisfies ListResult;
+        return [{ type: '_list', id: node.id, styleId: '', props, children }];
       } catch (e) {
         if (!(e instanceof BindingError || e instanceof NotFoundException))
           throw e;

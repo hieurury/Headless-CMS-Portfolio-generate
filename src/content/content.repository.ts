@@ -3,6 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, type ClientSession } from 'mongoose';
 import { CollectionRecord, EntryRecord } from './content.schema';
+import { queryPublished, type ListPlan } from './list-query';
 import type {
   CollectionDefinition,
   Entry,
@@ -103,6 +104,36 @@ export class ContentRepository {
     return collection(record);
   }
 
+  private publishedScope(
+    createdBy: string,
+    collectionId: string,
+    selected: string[] | undefined,
+    filter?: { key: string; value: string | number | boolean },
+  ) {
+    return {
+      createdBy,
+      collectionId,
+      status: EntryStatus.PUBLISHED,
+      ...(filter && { ['data.' + filter.key]: filter.value }),
+      ...(selected && { _id: { $in: selected } }),
+    };
+  }
+
+  publishedPage(
+    createdBy: string,
+    collectionId: string,
+    selected: string[] | undefined,
+    filter: { key: string; value: string | number | boolean } | undefined,
+    plan: ListPlan,
+  ) {
+    return queryPublished(
+      this.records,
+      this.publishedScope(createdBy, collectionId, selected, filter),
+      'custom',
+      plan,
+    );
+  }
+
   async published(
     createdBy: string,
     collectionId: string,
@@ -112,11 +143,7 @@ export class ContentRepository {
   ) {
     return this.records
       .find({
-        createdBy,
-        collectionId,
-        status: EntryStatus.PUBLISHED,
-        ...(filter && { ['data.' + filter.key]: filter.value }),
-        ...(selected && { _id: { $in: selected } }),
+        ...this.publishedScope(createdBy, collectionId, selected, filter),
         ...(id && { $and: [{ _id: id }] }),
       })
       .select('_id data')

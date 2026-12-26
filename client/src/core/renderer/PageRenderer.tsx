@@ -1,3 +1,5 @@
+import { ListScope, type LoadList } from '../../features/dynamic/ListScope';
+import { PlacedControl, VisitorList } from '../../features/dynamic/VisitorList';
 import type { LayoutSection, PageLayout } from '../types/layout.types';
 import { componentRegistry } from '../registry/ComponentRegistry';
 import { flexChildBox, flexLayout, gridLayout, layoutPaint } from './geometry';
@@ -14,6 +16,14 @@ export function RuntimeSection({ section, inFlex }: { section: LayoutSection; in
   const { type, children } = section;
   const id = section.name || section.id;
   if (type === '_empty' || type === '_colpad') return null;
+  if (type === 'list-control') return <PlacedControl section={section} />;
+  if (type === '_list')
+    return (
+      <VisitorList
+        id={section.id}
+        render={(row) => <RuntimeSection key={row.id} section={row} inFlex={inFlex} />}
+      />
+    );
   if (type === '_column') return <>{childrenOf(section)}</>;
   if (type === 'columns' || type === 'rows') {
     const { count, template, alignX, alignY, gap } = gridLayout(section);
@@ -103,11 +113,13 @@ function RegistrySection({
 export function PageRenderer({
   layout,
   compiledCss,
+  loadList,
   detached = false,
   className = '',
 }: {
   layout: PageLayout;
   compiledCss?: string;
+  loadList?: LoadList;
   detached?: boolean;
   className?: string;
 }) {
@@ -118,12 +130,19 @@ export function PageRenderer({
     [layout, viewport, compiledCss],
   );
   if (!layout?.sections?.length) return null;
-  return (
+  const content = (
     <div className={`page-renderer cms-runtime ${className}`}>
       {css && <style>{css}</style>}
       {layout.sections.map((section) => (
         <RuntimeSection section={section} key={section.id} />
       ))}
     </div>
+  );
+  return loadList ? (
+    <ListScope layout={layout} load={loadList}>
+      {content}
+    </ListScope>
+  ) : (
+    content
   );
 }

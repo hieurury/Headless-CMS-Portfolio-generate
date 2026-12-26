@@ -1,4 +1,5 @@
 import { PosttypeRepository } from '../posttype/posttype.repository';
+import { queryPublished, type ListPlan } from '../content/list-query';
 import {
   publicSource,
   readableBlogFields,
@@ -157,6 +158,25 @@ export class PublishedPosts {
       },
       postType,
     };
+  }
+
+  async sourcePage(
+    authorId: string,
+    policy: SourcePolicy,
+    collectionId: string,
+    plan: ListPlan,
+  ) {
+    return queryPublished(
+      this.model,
+      {
+        $and: [
+          await this.scope(authorId, policy),
+          { postTypeId: collectionId },
+        ],
+      },
+      'blog',
+      plan,
+    );
   }
 
   async sourceEntries(

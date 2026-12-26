@@ -1,9 +1,11 @@
+import { validateControls } from './list-contract';
 import { validResponsive } from '@cms/layout-core/responsive';
 import { BadRequestException } from '@nestjs/common';
 import { isObjectIdOrHexString } from 'mongoose';
 import {
   bindableProps,
   type BlockQuery,
+  type ListControls,
 } from '@cms/layout-core/query';
 import type { LayoutSection, PageLayout } from '../pages/schemas/page.schema';
 import { normalizeSlug } from '../public/public-url';
@@ -30,7 +32,7 @@ function validateQuery(q: BlockQuery) {
   const keys =
     q.mode === 'detail'
       ? ['slugFieldId']
-      : ['limit', 'sort', 'filter', 'detailPageId'];
+      : ['limit', 'sort', 'filter', 'detailPageId', 'controls'];
   requireValid(
     Object.keys(q).every((k) => ['mode', 'collectionId', ...keys].includes(k)),
     'Unexpected query option',
@@ -42,6 +44,7 @@ function validateQuery(q: BlockQuery) {
     );
     return;
   }
+  if (q.controls !== undefined) validateControls(q.controls);
   if (q.limit !== undefined)
     requireValid(
       Number.isInteger(q.limit) && q.limit >= 1 && q.limit <= 50,
@@ -69,6 +72,8 @@ function validateQuery(q: BlockQuery) {
 export function inspectLayout(layout: PageLayout, slug?: string) {
   requireValid(Array.isArray(layout?.sections), 'Invalid page sections');
   let detail: DetailRoute | undefined;
+  const controls = new Map<string, ListControls>();
+  const slots = new Set<string>();
   let count = 0;
   let nodes = 0;
   let expanded = 0;
@@ -85,12 +90,40 @@ export function inspectLayout(layout: PageLayout, slug?: string) {
         'Invalid responsive block styles',
       );
     }
+    requireValid(node.type !== '_list', 'Reserved list block');
+    if (node.type === 'list-control') {
+      const { listId, slot } = node.props ?? {};
+      const key = JSON.stringify([listId, slot]);
+      requireValid(
+        !parent &&
+          !node.query &&
+          !node.children?.length &&
+          typeof listId === 'string' &&
+          listId.length > 0 &&
+          listId.length <= 128 &&
+          typeof slot === 'string' &&
+          /^(search|reset|sort|empty|pager|filter:.{1,128})$/u.test(slot) &&
+          !slots.has(key),
+        'Invalid list control position',
+      );
+      slots.add(key);
+    }
     if (node.query !== undefined) {
       requireValid(
         !parent && ++count <= 20,
         'Queries cannot nest or exceed 20 per page',
       );
       validateQuery(node.query);
+      if (node.query.controls) {
+        requireValid(
+          typeof node.id === 'string' &&
+            !!node.id &&
+            node.id.length <= 128 &&
+            !controls.has(node.id),
+          'List controls require a unique ID',
+        );
+        controls.set(node.id, node.query.controls);
+      }
       if (node.query.mode === 'detail') {
         requireValid(!detail, 'Only one detail query is allowed per page');
         requireValid(
@@ -133,5 +166,5 @@ export function inspectLayout(layout: PageLayout, slug?: string) {
     }
   }
   for (const section of layout.sections) visit(section, 0);
-  return { detail, count };
+  return { detail, count, controls };
 }

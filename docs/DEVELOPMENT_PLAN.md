@@ -1,6 +1,6 @@
 # Phát triển sau refactor
 
-Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md) đã hoàn thành. Đã xử lý TD-04, TD-13, TD-07 và TD-08. [M4](M4_BLOCKS_EDITOR.md) đã hoàn thành. [M5 rút gọn](M5_PAGE_DRAFTS.md) và [M6](M6_DYNAMIC_CONTENT.md) đã hoàn thành. M6.1 đã push. M6.2 và M6.2.1 đã triển khai cùng [npm Workspaces](../task/task-37.md). [M6.3](M6_3_COMPONENT_LIBRARY.md) đã triển khai. [M6.4](M6_4_GLOBAL_COMPONENTS.md) đã triển khai cục bộ. Tiếp theo là M6.5–M6.6 trước M7, M8 và M9.
+Mục tiêu đầu tiên là để một tài khoản tạo được Collection độc lập với website, nhập Entry rồi chọn nội dung chia sẻ cho từng Project. Quyết định mô hình nằm ở [kiến trúc](ARCHITECTURE.md#mo-hinh-dich). [M0](M0_BASELINE.md) ghi lại hợp đồng Blog cũ. TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md) và [M3](M3_PROJECT_SOURCES.md) đã hoàn thành. Đã xử lý TD-04, TD-13, TD-07 và TD-08. [M4](M4_BLOCKS_EDITOR.md) đã hoàn thành. [M5 rút gọn](M5_PAGE_DRAFTS.md) và [M6](M6_DYNAMIC_CONTENT.md) đã hoàn thành. M6.1 đã push. M6.2 và M6.2.1 đã triển khai cùng [npm Workspaces](../task/task-37.md). [M6.3](M6_3_COMPONENT_LIBRARY.md) đã triển khai. [M6.4](M6_4_GLOBAL_COMPONENTS.md) đã push. [M6.5](M6_5_VISITOR_LISTS.md) đã triển khai cục bộ. Tiếp theo là M6.6 trước M7, M8 và M9.
 
 ## Đợt đầu · Quyền truy cập và M1
 
@@ -29,7 +29,7 @@ Xem nhật ký [TD-01](../task/task-15.md), [TD-14](../task/task-16.md) và [M1]
 | [M6.2.1 · UI editor, Layout Core và CSS Compiler](M6_2_1_EDITOR_UI.md) | Chuẩn hóa điều khiển Radix UI + Tailwind, tách package dùng chung và biên dịch CSS khi xuất bản. | Preview theo khung thiết kế, public theo viewport. CSS bản công khai độc lập với nháp. |
 | [M6.3 · Thư viện component](M6_3_COMPONENT_LIBRARY.md) | Đã triển khai 45 loại block cùng thư viện chèn, chờ nghiệm thu thủ công. | Chèn và cấu hình được các block mới trong cả editor và runtime. |
 | [M6.4 · Global Component và Theme](M6_4_GLOBAL_COMPONENTS.md) | Đã triển khai thư viện, vị trí chung và theme theo Project. Chờ nghiệm thu thủ công. | Cập nhật một thành phần dùng chung trên các Page sử dụng nó. |
-| M6.5 · Tìm kiếm, lọc và phân trang | Thêm điều khiển cho khách truy cập, tối ưu truy vấn theo TD-19. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |
+| [M6.5 · Tìm kiếm, lọc và phân trang](M6_5_VISITOR_LISTS.md) | Đã triển khai cục bộ và kiểm tra trên MongoDB Docker, Chrome. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |
 | M6.6 · Template | Lưu Page và nhóm block thành mẫu, tạo Project từ mẫu. | Tạo bản độc lập, không tự cấp quyền dữ liệu của website gốc. |
 | M7 · Hành vi | Thêm biến, event, điều kiện, hành động UI rồi hành động dữ liệu. Xác thực quyền ghi, giới hạn số bước và thêm trình xem trạng thái. | Chạy được quiz, xem thay đổi của biến, phát hiện tham chiếu hỏng và dừng vòng lặp. |
 | M8 · Form Builder và Submission | Cấu hình form, xác thực và lưu phản hồi. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |

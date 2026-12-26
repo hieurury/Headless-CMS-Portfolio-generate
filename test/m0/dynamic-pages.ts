@@ -62,6 +62,12 @@ export function dynamicPageTests(
       .send({ revision, confirmLegacy: true, sources })
       .expect(200);
   const live = (slug: string) => http().get(hub + '/' + slug);
+  const browse = (state: object) =>
+    live('home').query({ lists: JSON.stringify({ caption: state }) });
+  const publishList = async (layout: object) => {
+    await patch(pages + '/' + home, { layout }).expect(200);
+    await post(pages + '/' + home + '/publish', {}).expect(200);
+  };
   const meta = (slug: string) =>
     http()
       .get(api + '/public/meta')
@@ -126,6 +132,169 @@ export function dynamicPageTests(
     );
     expect((await get(pages + '/' + home).expect(200)).body.layout).toEqual(
       cards,
+    );
+  });
+
+  it('returns the same filtered Blog page in preview and on the published site', async () => {
+    await grantSources([grant]);
+    const title = 'blog:title';
+    const controls = {
+      search: [title],
+      filters: [{ fieldId: title, kind: 'checkbox' }],
+      sort: true,
+      sortField: title,
+      pagination: 'pages',
+    };
+    const layout = list({ collectionId: blog, limit: 1, controls }, title);
+    await publishList(layout);
+    const first = (await live('home').expect(200)).body.page.layout.sections[0];
+    expect(first).toMatchObject({
+      id: 'caption',
+      type: '_list',
+      props: { total: 4, pageSize: 1 },
+      children: [{ props: { text: 'Work 4' } }],
+    });
+    expect([...first.props.choices[0]].sort()).toEqual([
+      'Work 1',
+      'Work 2',
+      'Work 3',
+      'Work 4',
+    ]);
+    const state = {
+      search: 'wOrK',
+      filters: [['Work 2', 'Work 3']],
+      sort: 'asc',
+      page: 2,
+    };
+    const published = (await browse(state).expect(200)).body.page.layout;
+    expect(published.sections[0]).toMatchObject({
+      props: { total: 2 },
+      children: [{ props: { text: 'Work 3' } }],
+    });
+    const result = await post(project + '/preview-layout', {
+      layout,
+      lists: { caption: state },
+    }).expect(200);
+    expect(result.body.layout.sections).toEqual(published.sections);
+    const empty = (await browse({ search: '.*' }).expect(200)).body.page.layout;
+    expect(empty.sections[0]).toMatchObject({
+      props: { total: 0 },
+      children: [],
+    });
+    await grantSources([{ ...grant, scope: 'featured' }], 1);
+    const limited = (await browse({ search: 'Work 4' }).expect(200)).body.page
+      .layout.sections[0];
+    expect(limited.props.total).toBe(0);
+    expect([...limited.props.choices[0]].sort()).toEqual(['Work 1', 'Work 2']);
+    await grantSources([], 2);
+    expect((await live('home').expect(200)).body.page.layout.sections).toEqual(
+      [],
+    );
+  });
+
+  it('rejects malformed or unconfigured visitor options and private Blog fields', async () => {
+    await grantSources([grant]);
+    const title = 'blog:title';
+    const controls = {
+      pagination: 'pages',
+      filters: [{ fieldId: title, kind: 'select' }],
+    };
+    const layout = list({ collectionId: blog, controls }, title);
+    await publishList(layout);
+    await live('home').query({ lists: '{' }).expect(400);
+    for (const state of [
+      { page: 0 },
+      { page: 1.5 },
+      { page: '1' },
+      { limit: 100 },
+      { sort: 'oldest' },
+      { search: 'Work' },
+      { filters: [['Work 1', 'Work 2']] },
+      { filters: [[{ $ne: null }]] },
+      { filters: [[true]] },
+    ])
+      await browse(state).expect(400);
+    const privateId = String(fields[2]._id);
+    for (const invalid of [
+      { search: [privateId] },
+      { filters: [{ fieldId: privateId, kind: 'select' }] },
+      { sort: true, sortField: privateId },
+      { pagination: 'unbounded' },
+    ])
+      await preview(
+        list({ collectionId: blog, controls: invalid }, title),
+      ).expect(400);
+  });
+
+  it('intersects custom source grants, fixed filters and typed visitor filters before counting', async () => {
+    const { id: collectionId, fields: schema } = (
+      await post(collections, {
+        name: 'Editions',
+        fields: [
+          { key: 'name', label: 'Name', schema: { type: 'text' } },
+          { key: 'year', label: 'Year', schema: { type: 'number' } },
+          { key: 'visible', label: 'Visible', schema: { type: 'boolean' } },
+          { key: 'region', label: 'Region', schema: { type: 'text' } },
+        ],
+      }).expect(201)
+    ).body;
+    const [name, year, visible, region] = schema;
+    const entries = collections + '/' + collectionId + '/entries';
+    const add = (name: string, year: number, visible = true, region = 'VN') =>
+      post(entries, {
+        status: 'published',
+        data: { name, year, visible, region },
+      }).expect(201);
+    await add('Third', 2024);
+    await add('Second', 2023);
+    await add('First', 2022);
+    await add('Hidden', 2021, false);
+    await add('Restricted', 2020, true, 'UK');
+    const source = {
+      ...grant,
+      collectionId,
+      fieldIds: [name.id, year.id, visible.id, region.id],
+      scope: 'equals',
+      filterFieldId: region.id,
+      equals: 'VN',
+    };
+    await grantSources([source]);
+    const query = {
+      collectionId,
+      filter: { fieldId: visible.id, equals: true },
+      limit: 1,
+      controls: {
+        pagination: 'more',
+        sort: true,
+        sortField: year.id,
+        filters: [
+          { fieldId: year.id, kind: 'checkbox' },
+          { fieldId: visible.id, kind: 'select' },
+        ],
+      },
+    };
+    const layout = list(query, name.id);
+    await publishList(layout);
+    const page = await browse({
+      page: 2,
+      sort: 'asc',
+      filters: [[2022, 2024], [true]],
+    }).expect(200);
+    const section = page.body.page.layout.sections[0];
+    expect(section).toMatchObject({
+      props: { total: 2, pageSize: 1 },
+      children: [{ props: { text: 'Third' } }],
+    });
+    expect([...section.props.choices[0]].sort()).toEqual([2022, 2023, 2024]);
+    expect(section.props.choices[1]).toEqual([true]);
+    await browse({ filters: [['2022'], [true]] }).expect(400);
+    await grantSources(
+      [{ ...source, fieldIds: [name.id, visible.id, region.id] }],
+      1,
+    );
+    await preview(layout).expect(400);
+    expect((await live('home').expect(200)).body.page.layout.sections).toEqual(
+      [],
     );
   });
 
@@ -303,6 +472,9 @@ export function dynamicPageTests(
       200,
     );
     await live('catalog/item-b').expect(404);
+    // A duplicate outside the list's fixed filter must still disable its link.
+    const ambiguous = (await live('home').expect(200)).body.page.layout;
+    expect(ambiguous.sections[0].children[1].props.href).toBe('');
     expect(await urls()).not.toContain(site + '/catalog/item-b</loc>');
     await patch(entries + '/' + alternate, { data: { path: 'item-a' } }).expect(
       200,

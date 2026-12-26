@@ -23,6 +23,9 @@ class PreviewDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsMongoId()
   entryId?: string;
+  @ValidateIf((_, value) => value !== undefined)
+  @IsObject()
+  lists?: Record<string, unknown>;
 }
 
 @Controller('projects/:projectId')
@@ -68,6 +71,7 @@ export class ProjectPreviewController {
       pages,
       preview: true,
       entryId: input.entryId,
+      lists: input.lists,
     });
     return { layout };
   }

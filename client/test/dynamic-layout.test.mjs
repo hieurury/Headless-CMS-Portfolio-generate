@@ -9,11 +9,25 @@ import {
 } from '../src/features/dynamic/model.ts';
 import { createHistory, historyReducer } from '../src/features/editor/history.ts';
 import { moveBlock } from '../src/features/editor/commands.ts';
+import { pasteBlocks } from '../src/features/editor/treeActions.ts';
 
 const heading = { id: 'heading-1', type: 'heading', props: { text: 'Nội dung gốc', color: '#000' } };
 const link = { id: 'link-1', type: 'link', props: { label: 'Đọc tiếp', href: '/original' } };
 const card = { id: 'card', type: 'container', props: {}, children: [heading, null, link] };
 const list = { collectionId: 'news', mode: 'list', detailPageId: 'page' };
+
+test('pasted controls follow the new list and cannot repeat inside each card', () => {
+  const source = { ...heading, query: { ...list, controls: { search: ['title'] } } };
+  const search = { id: 'search', type: 'list-control', props: { listId: source.id, slot: 'search' } };
+  const sections = [search, source];
+  const result = pasteBlocks({ sections }, sections, null, true);
+  const [copy, target] = result.ids;
+  assert.notEqual(target, source.id);
+  assert.equal(result.layout.sections.find(n => n.id === copy).props.listId, target);
+  assert.equal(search.props.listId, source.id);
+  assert.equal(pasteBlocks({ sections }, [search], null, true), null);
+  assert.equal(validTree({ sections: [{...source, children: [search]}] }), false);
+});
 const detail = { collectionId: 'news', mode: 'detail', slugFieldId: '$id' };
 const fields = [
   { nodeId: heading.id, prop: 'text', fieldId: 'title' },

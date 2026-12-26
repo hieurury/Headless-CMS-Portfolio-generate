@@ -1,7 +1,9 @@
 import { Select, Combobox, Input, NumberInput } from '../../components/ui';
 import { useState } from 'react';
+import type { ListControls } from '@cms/layout-core/query';
 import type { BlockQuery, LayoutSection, Page } from '../../core/types/layout.types';
 import { useUIStore } from '../../store/uiStore';
+import { VisitorSettings } from './VisitorSettings';
 import {
   assignmentsOf,
   propertiesFor,
@@ -45,8 +47,28 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
   const [slugId, setSlugId] = useState(initial?.slugFieldId ?? '$id');
   const [detailPage, setDetailPage] = useState(initial?.detailPageId ?? '');
   const [assignments, setAssignments] = useState(() => assignmentsOf(root));
+  const [interactive, setInteractive] = useState(!!initial?.controls);
+  const [settings, setSettings] = useState<ListControls | undefined>(initial?.controls);
+  const controls = interactive ? settings : undefined;
+  const limitLabel = controls?.pagination
+    ? vi
+      ? 'Số mục mỗi trang'
+      : 'Items per page'
+    : vi
+      ? 'Giới hạn'
+      : 'Limit';
   const source = sources.find((s) => s.collectionId === collectionId);
   const fields = source?.fields ?? [];
+  const visitorFields = fields.filter((field) => field.id !== '$id');
+  const eligible = {
+    filter: visitorFields,
+    search: visitorFields.filter((field) => field.type === 'text'),
+    sort: visitorFields.filter((field) => field.type !== 'boolean'),
+  };
+  const validControls =
+    (!controls?.sortField || eligible.sort.some((field) => field.id === controls.sortField)) &&
+    !controls?.search?.some((id) => !eligible.search.some((field) => field.id === id)) &&
+    !controls?.filters?.some(({ fieldId }) => !eligible.filter.some((field) => field.id === fieldId));
   const filterField = fields.find((f) => f.id === filterId);
   const equals = filterField && filterValue(filterField, raw);
   const details = pages.filter(
@@ -77,6 +99,7 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
       : Number.isInteger(+limit) &&
         +limit >= 1 &&
         +limit <= 50 &&
+        validControls &&
         (!detailPage || hasDetail) &&
         (!filterId || equals !== undefined));
   function selectDetail(id: string) {
@@ -90,6 +113,8 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
     setSlugId('$id');
     setDetailPage('');
     setAssignments([]);
+    setInteractive(false);
+    setSettings(undefined);
   }
   function apply() {
     if (!valid) return;
@@ -101,6 +126,7 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
             mode,
             limit: +limit,
             sort,
+            ...(controls && { controls }),
             ...(filterId && equals !== undefined && { filter: { fieldId: filterId, equals } }),
             ...(detailPage && { detailPageId: detailPage }),
           };
@@ -174,9 +200,9 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
             <>
               <div className="dynamic-grid">
                 <label>
-                  {vi ? 'Giới hạn (1–50)' : 'Limit (1–50)'}
+                  {limitLabel} (1–50)
                   <NumberInput
-                    label={vi ? 'Giới hạn' : 'Limit'}
+                    label={limitLabel}
                     min={1}
                     max={50}
                     value={limit ? Number(limit) : undefined}
@@ -197,9 +223,9 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
                   />
                 </label>
                 <label>
-                  {vi ? 'Lọc theo trường' : 'Filter field'}
+                  {vi ? 'Bộ lọc cố định' : 'Fixed filter'}
                   <Select
-                    label={vi ? 'Lọc theo trường' : 'Filter field'}
+                    label={vi ? 'Bộ lọc cố định' : 'Fixed filter'}
                     value={filterId}
                     onValueChange={(id) => {
                       setFilter(id);
@@ -231,6 +257,20 @@ export function QueryForm({ root, isNew, sources, pages, allowDetail, onApply }:
                   </label>
                 )}
               </div>
+              <VisitorSettings
+                eligible={eligible}
+                validControls={validControls}
+                controls={controls}
+                onChange={setSettings}
+                onToggle={(enabled) => {
+                  if (enabled && !settings)
+                    setSettings({
+                      language: vi ? 'vi' : 'en',
+                      pagination: 'pages',
+                    });
+                  setInteractive(enabled);
+                }}
+              />
               {slots.some((s) => s.prop === 'href') && (
                 <label>
                   {vi ? 'Trang chi tiết đã xuất bản' : 'Published detail page'}

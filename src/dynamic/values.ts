@@ -20,15 +20,13 @@ function valueAt(data: unknown, path: string[]) {
       return;
     current = (current as Record<string, unknown>)[key];
   }
-  if (
-    typeof current === 'string' ||
-    typeof current === 'boolean' ||
-    typeof current === 'number'
-  )
-    return current;
+  return current;
 }
 
-export function sourceValues({ type, allowed, rows }: ProjectRead) {
+export function sourceFields({
+  type,
+  allowed,
+}: Pick<ProjectRead, 'type' | 'allowed'>) {
   const fields: Field[] = [
     { id: '$id', key: 'id', label: 'ID', type: 'text', path: ['id'] },
   ];
@@ -73,13 +71,34 @@ export function sourceValues({ type, allowed, rows }: ProjectRead) {
       });
     }
   }
+  return fields;
+}
+
+export function sourceValues(input: ProjectRead) {
+  const fields = sourceFields(input);
+  return sourceRows(input.type, fields, input.rows, (row, f) =>
+    valueAt(row, f.path),
+  );
+}
+
+export function sourceRows<T extends { id: string }>(
+  type: ProjectRead['type'],
+  fields: Field[],
+  rows: T[],
+  cell: (row: T, field: Field, index: number) => unknown,
+) {
   const title = fields.find((f) => f.key === 'title' || f.key === 'name');
   const entries: Item[] = rows.map((row) => {
     const values = new Map<string, Scalar>();
-    for (const f of fields) {
-      const value = valueAt(row, f.path);
-      if (value !== undefined) values.set(f.id, value);
-    }
+    fields.forEach((f, index) => {
+      const value = cell(row, f, index);
+      if (
+        typeof value === 'string' ||
+        typeof value === 'boolean' ||
+        (typeof value === 'number' && Number.isFinite(value))
+      )
+        values.set(f.id, value);
+    });
     const name = title && values.get(title.id);
     return {
       id: row.id,

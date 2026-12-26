@@ -145,6 +145,7 @@ export class PublicService {
     portfolioSlug: string,
     pageSlug: string,
     entrySlug?: string,
+    lists?: unknown,
   ) {
     const { accountId, profile, portfolio } =
       await this.resolvePublishedPortfolio(username, portfolioSlug);
@@ -178,7 +179,7 @@ export class PublicService {
     const template = designLayout(fullPage.layout, design);
     const { layout, title } = await this.dynamic
       .forProject(String(accountId), portfolio.sourcePolicy)
-      .render(template, { pages: allPages, entrySlug });
+      .render(template, { pages: allPages, entrySlug, lists });
     return {
       portfolio: {
         title: portfolio.title,

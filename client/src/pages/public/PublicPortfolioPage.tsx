@@ -209,7 +209,14 @@ export const PublicPortfolioPage: React.FC = () => {
 
       {/* ── Runtime renderer ───────────────────────────────────────── */}
       <PageSurface meta={data.page.meta} projectTheme={data.page.projectTheme}>
-        <PageRenderer layout={data.page.layout} compiledCss={data.page.compiledCss} />
+        <PageRenderer
+          layout={data.page.layout}
+          compiledCss={data.page.compiledCss}
+          loadList={async (lists, signal) =>
+            (await publicService.getPage(username!, portfolioSlug!, pageSlug!, entrySlug, lists, signal)).page
+              .layout
+          }
+        />
       </PageSurface>
     </div>
   );

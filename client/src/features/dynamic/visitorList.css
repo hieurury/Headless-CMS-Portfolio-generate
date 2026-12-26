@@ -1,0 +1,62 @@
+.cms-list-control {
+  min-width: 0;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+.cms-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  padding-block: 0.75rem;
+}
+.cms-list-header > div {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.cms-list-header > .cms-list-search {
+  flex-basis: 16rem;
+  flex-grow: 2;
+}
+.cms-list-header > .cms-list-reset {
+  flex: none;
+}
+.cms-list-control .ui-field {
+  background: transparent;
+  color: inherit;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: var(--cms-radius, 6px);
+  padding-inline: 0.75rem;
+  font-size: 1rem;
+}
+.cms-list-control .ui-field::placeholder {
+  color: inherit;
+  opacity: 0.8;
+}
+.cms-list-control .ui-field > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cms-list-control .ui-field:focus-visible,
+.cms-list-control button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.cms-reset {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.cms-reset:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.cms-reset:hover:not(:disabled) {
+  text-decoration: underline;
+}

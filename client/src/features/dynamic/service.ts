@@ -1,3 +1,4 @@
+import type { ListState } from '@cms/layout-core/query';
 import type { PageLayout } from '../../core/types/layout.types';
 import api from '../../services/api';
 import type { Project } from '../collections/projectSources';
@@ -9,11 +10,17 @@ export async function sources(projectId: string, signal: AbortSignal) {
 export async function projectInfo(projectId: string, signal: AbortSignal) {
   return (await api.get<Project>('/projects/' + projectId, { signal })).data;
 }
-export async function preview(projectId: string, layout: PageLayout, signal: AbortSignal, entryId?: string) {
+export async function preview(
+  projectId: string,
+  layout: PageLayout,
+  signal: AbortSignal,
+  entryId?: string,
+  lists?: Record<string, ListState>,
+) {
   return (
     await api.post<{ layout: PageLayout }>(
       '/projects/' + projectId + '/preview-layout',
-      { layout, entryId },
+      { layout, entryId, lists },
       { signal },
     )
   ).data.layout;

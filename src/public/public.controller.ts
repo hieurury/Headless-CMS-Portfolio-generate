@@ -1,3 +1,4 @@
+import { parseLists } from '../dynamic/list-contract';
 import { PortfolioDiscovery } from './portfolio-discovery';
 import { SitemapService } from './sitemap.service';
 import { MetadataService } from './metadata.service';
@@ -196,12 +197,14 @@ Sitemap: ${frontendUrl}/sitemap.xml
     @Param('portfolioSlug') portfolioSlug: string,
     @Param('pageSlug') pageSlug: string,
     @Param('entrySlug') entrySlug?: string,
+    @Query('lists') lists?: string,
   ) {
     return this.publicService.findPublicPage(
       username,
       portfolioSlug,
       pageSlug,
       entrySlug,
+      parseLists(lists),
     );
   }
 }

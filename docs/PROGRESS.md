@@ -17,9 +17,11 @@
 
 - [Task 46 · Commit và push M6.3](../task/task-46.md)
 
-**[M6.4 · Thành phần và thiết kế dùng chung](M6_4_GLOBAL_COMPONENTS.md)** đã triển khai cục bộ, chưa commit hoặc push. Mỗi Project có thư viện bản gốc, Header, Footer và theme với bước lưu nháp và xuất bản riêng. Các Page có thể ghi đè chữ hoặc tách bản liên kết. Backend và frontend development đã build thành công. Vite còn cảnh báo bundle lớn. Chưa chạy test tự động hay kiểm thử trên trình duyệt và MongoDB. Xem [task 47](../task/task-47.md).
+**[M6.4 · Thành phần và thiết kế dùng chung](M6_4_GLOBAL_COMPONENTS.md)** đã push tại [1842354](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/18423547c547329d718a20ea1583c118099b50c1). Thư viện bản gốc, Header, Footer và theme dùng quy trình xuất bản riêng. Đã kiểm tra nháp, xuất bản Header và theme, xung đột revision khi chạy M6.5. Xem [task 47](../task/task-47.md) và [task 48](../task/task-48.md).
 
-Bước tiếp theo là nghiệm thu thủ công M6.3 và [M6.4](M6_4_GLOBAL_COMPONENTS.md#tự-kiểm-tra). Mốc tiếp theo trong roadmap là M6.5 về tìm kiếm, lọc và phân trang.
+**[M6.5 · Tìm kiếm, lọc và phân trang](M6_5_VISITOR_LISTS.md)** đã triển khai cục bộ, chưa commit hoặc push. Đã build backend và frontend development. Đạt 99 ca backend, 20 ca client, 53 ca HTTP trên MongoDB Docker. Đã kiểm tra Chrome ở desktop, 375 px và đo truy vấn với 10.000 Entry. Xem giới hạn và kết quả trong [task 49](../task/task-49.md).
+
+Còn nghiệm thu đầy đủ M6.3 và M6.4. Mốc tiếp theo là M6.6 về Template.
 
 ## Tiếp tục ở đâu
 

@@ -96,4 +96,18 @@ componentRegistry.register({
   isAtom: true,
   defaultProps: {},
 });
+componentRegistry.register({
+  type: 'list-control',
+  displayName: 'List control',
+  category: 'forms',
+  component: ({ caption }) => (
+    <div className="flex min-h-11 items-center gap-2 rounded-md border border-current px-3 text-sm">
+      <span>{String(caption ?? '')}</span>
+    </div>
+  ),
+  icon: <ComponentIcon size={16} />,
+  isInternal: true,
+  isAtom: true,
+  defaultProps: {},
+});
 export { componentRegistry };

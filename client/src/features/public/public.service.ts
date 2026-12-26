@@ -1,3 +1,4 @@
+import type { ListState } from '@cms/layout-core/query';
 import api from '../../services/api';
 import type {
   PaginatedResult,
@@ -47,10 +48,13 @@ export const publicService = {
     portfolioSlug: string,
     pageUrlSlug: string,
     entrySlug?: string,
+    lists?: Record<string, ListState>,
+    signal?: AbortSignal,
   ): Promise<PublicPageResponse> => {
     const res = await api.get<PublicPageResponse>(
       `/public/user/${username}/${portfolioSlug}/${encodeURIComponent(pageUrlSlug)}` +
         (entrySlug === undefined ? '' : '/' + encodeURIComponent(entrySlug)),
+      { signal, params: lists && { lists: JSON.stringify(lists) } },
     );
     return res.data;
   },

@@ -59,7 +59,12 @@ export function pasteBlocks(
 ) {
   const names = new Set(nodesOf(layout.sections).map(({ node }) => node.name || node.id));
   const copies = blocks.map(cloneSection);
-  for (const { node } of nodesOf(copies)) {
+  const originals = nodesOf(blocks);
+  const cloned = nodesOf(copies);
+  const ids = new Map(cloned.map(({ node }, index) => [originals[index].node.id, node.id]));
+  for (const { node } of cloned) {
+    if (node.type === 'list-control' && typeof node.props.listId === 'string')
+      node.props.listId = ids.get(node.props.listId) ?? node.props.listId;
     if (!node.name) continue;
     const base = node.name;
     let suffix = 2;

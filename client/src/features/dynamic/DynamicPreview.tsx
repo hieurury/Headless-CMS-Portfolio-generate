@@ -139,5 +139,10 @@ function ResolvedPreview({ projectId, layout, entryId }: Props & { entryId?: str
     );
   if (!result.output.sections.length)
     return <p className="p-3">{vi ? 'Không có kết quả.' : 'No matching entries.'}</p>;
-  return <PageRenderer layout={result.output} />;
+  return (
+    <PageRenderer
+      layout={result.output}
+      loadList={(lists, signal) => preview(projectId, layout, signal, entryId, lists)}
+    />
+  );
 }

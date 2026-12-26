@@ -81,6 +81,7 @@ function buildTree(sections: LayoutSection[], design?: ProjectDesign) {
         acceptsChildren: !!entry?.isContainer && !full,
         label:
           node.name ||
+          (node.type === 'list-control' && String(node.props.caption || '')) ||
           (node.type === instanceType &&
             design?.components.find((c) => c.id === node.props.componentId)?.name) ||
           entry?.displayName ||

@@ -1,3 +1,4 @@
+import { nodesOf } from '../../../features/dynamic/model';
 import { instance } from '@cms/layout-core/design';
 import { DesignContext } from '../../../features/design/DesignContext';
 import { sectionLibrary, stackPreset } from '../../../core/registry/sectionLibrary';
@@ -56,6 +57,7 @@ const vietnameseTemplates: Record<string, Label> = {
 
 const categoryNames: Record<string, string> = {
   shared: 'Dùng chung',
+  dynamic: 'Danh sách động',
   navigation: 'Điều hướng',
   hero: 'Mở đầu',
   layout: 'Bố cục',
@@ -93,6 +95,43 @@ export function AddSectionPanel({ layout, onAddTemplate, onClose, addingToContai
 
   const design = useContext(DesignContext);
   const results: InsertItem[] = [];
+  const nodes = nodesOf(layout.sections);
+  for (const { node } of nodes) {
+    const c = node.query?.controls;
+    if (!c) continue;
+    const slots: [string, string][] = [['empty', vi ? 'Trạng thái trống' : 'Empty state']];
+    if (c.search?.length) slots.push(['search', vi ? 'Ô tìm kiếm' : 'Search field']);
+    c.filters?.forEach((f, i) =>
+      slots.push(['filter:' + f.fieldId, f.label || (vi ? 'Bộ lọc ' : 'Filter ') + (i + 1)]),
+    );
+    if (c.sort) slots.push(['sort', vi ? 'Sắp xếp' : 'Sort order']);
+    if (c.pagination)
+      slots.push([
+        'pager',
+        c.pagination === 'more' ? (vi ? 'Tải thêm' : 'Load more') : vi ? 'Phân trang' : 'Pagination',
+      ]);
+    if (slots.length > 1) slots.push(['reset', vi ? 'Đặt lại' : 'Reset filters']);
+    for (const [slot, caption] of slots) {
+      const description =
+        (vi ? 'Danh sách · ' : 'List · ') + (node.name || node.type + ' ' + node.id.slice(-6));
+      if (
+        !matches(caption, description, 'dynamic search filter pagination danh sách động') ||
+        nodes.some(
+          ({ node: n }) => n.type === 'list-control' && n.props.listId === node.id && n.props.slot === slot,
+        )
+      )
+        continue;
+      results.push({
+        id: 'list-' + node.id + '-' + slot,
+        group: 'blocks',
+        category: 'dynamic',
+        name: caption,
+        description,
+        icon: <Layers size={16} />,
+        build: () => ({ ...buildSection('list-control'), props: { listId: node.id, slot, caption } }),
+      });
+    }
+  }
   for (const item of design?.components ?? []) {
     if (item.archived || !matches(item.name, 'shared global component dùng chung', item.root.type)) continue;
     results.push({

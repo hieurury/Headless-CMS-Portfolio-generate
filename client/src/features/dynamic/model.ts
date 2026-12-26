@@ -82,9 +82,15 @@ export function configure(
 }
 
 export function validTree(layout: PageLayout) {
+  const slots = new Set<string>();
   let queries = 0,
     details = 0;
   for (const { node, owner } of nodesOf(layout.sections)) {
+    if (node.type === 'list-control') {
+      const key = JSON.stringify([node.props.listId, node.props.slot]);
+      if (owner || node.query || node.children?.length || slots.has(key)) return false;
+      slots.add(key);
+    }
     if (node.query) {
       if (owner || ++queries > 20) return false;
       if (node.query.mode === 'detail' && ++details > 1) return false;

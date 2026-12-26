@@ -10,6 +10,7 @@ import {
 } from '../projects/project-source';
 import { ContentRepository } from './content.repository';
 import { ContentService } from './content.service';
+import type { ListPlan } from './list-query';
 
 @Injectable()
 export class PublishedEntries {
@@ -28,31 +29,54 @@ export class PublishedEntries {
     return (await this.read(owner, policy, collectionId, id)).rows;
   }
 
-  // Query resolution also needs the schema and the exact grant used for this read.
-  async read(
+  // Resolve access once, before choosing the full detail or paginated list read.
+  async grant(
     owner: string,
     policy: SourcePolicy | undefined,
     collectionId: string,
-    id?: string,
   ) {
     const source = publicSource(policy, collectionId);
-    if (!policy || !source || (id !== undefined && !isObjectIdOrHexString(id)))
+    if (!policy || !source)
       throw new NotFoundException('Source or entry not found');
     const type = await this.content.get(owner, collectionId);
     if (type.kind !== source.kind)
       throw new NotFoundException('Source not found');
     const readable = readableIds(type);
     const allowed = new Set(source.fieldIds.filter((key) => readable.has(key)));
+    const filter =
+      source.scope === 'equals' ? equalityFilter(type, source) : undefined;
+    if (source.scope === 'equals' && !filter)
+      throw new NotFoundException('Source not found');
+    const selected = source.scope === 'selected' ? source.entryIds : undefined;
+    const page = (plan: ListPlan) =>
+      type.kind === 'custom'
+        ? this.repository.publishedPage(
+            owner,
+            collectionId,
+            selected,
+            filter,
+            plan,
+          )
+        : this.posts.sourcePage(owner, policy, collectionId, plan);
+    return { type, allowed, selected, filter, policy, page };
+  }
+
+  async read(
+    owner: string,
+    policy: SourcePolicy | undefined,
+    collectionId: string,
+    id?: string,
+  ) {
+    if (id !== undefined && !isObjectIdOrHexString(id))
+      throw new NotFoundException('Source or entry not found');
+    const grant = await this.grant(owner, policy, collectionId);
+    const { type, allowed, selected, filter } = grant;
     if (type.kind === 'custom') {
       const project = projectFields(type.fields, allowed);
-      const filter =
-        source.scope === 'equals' ? equalityFilter(type, source) : undefined;
-      if (source.scope === 'equals' && !filter)
-        throw new NotFoundException('Source not found');
       const rows = await this.repository.published(
         owner,
         collectionId,
-        source.scope === 'selected' ? source.entryIds : undefined,
+        selected,
         id,
         filter,
       );
@@ -70,7 +94,7 @@ export class PublishedEntries {
     const keys = new Set(fields.map((f) => f.key));
     const rows = await this.posts.sourceEntries(
       owner,
-      policy,
+      grant.policy,
       collectionId,
       id,
     );
