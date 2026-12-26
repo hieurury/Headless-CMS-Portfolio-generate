@@ -1,4 +1,6 @@
 import type { ProjectDataSource } from '../projects/project-source';
+import type { ProjectTheme } from '@cms/layout-core/design';
+import { validateDesign } from './design-validation';
 import {
   Injectable,
   NotFoundException,
@@ -21,6 +23,40 @@ export class PortfoliosService {
   ): Promise<PortfolioDocument> {
     await this.requireAvailableSlug(ownerId, dto.slug);
     return this.portfolios.create(ownerId, dto);
+  }
+
+  async createFromTemplate(
+    ownerId: string,
+    dto: CreatePortfolioDto,
+    theme: ProjectTheme,
+    session: ClientSession,
+  ) {
+    const draft = { components: [], theme };
+    validateDesign(draft);
+    const { title, slug, description, categories } = dto;
+    // Rely on the unique (owner, slug) index inside the transaction, including
+    // when two requests try to instantiate the same template concurrently.
+    try {
+      return await this.portfolios.create(
+        ownerId,
+        {
+          title,
+          slug,
+          description,
+          categories,
+          isPublished: false,
+          ...(dto.meta?.icon && { meta: { icon: dto.meta.icon } }),
+        },
+        session,
+        Object.keys(theme).length ? { revision: 1, draft } : undefined,
+      );
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 11000)
+        throw new ConflictException(
+          `A portfolio with slug "${slug}" already exists`,
+        );
+      throw error;
+    }
   }
 
   projectRecords(owner: string, id?: string): Promise<PortfolioDocument[]> {

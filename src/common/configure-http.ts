@@ -19,10 +19,14 @@ export function configureHttp(app: INestApplication) {
   });
 
   // Nest detects registered parsers by function name. Keep its global JSON
-  // parser in place and raise the limit for this one design route only.
+  // parser in place. A detached template must also fit when saved as a page.
   const parse = json({ limit: '1mb' });
   const designBody: RequestHandler = (req, res, next) => parse(req, res, next);
   app.use('/api/v1/portfolios/:portfolioId/design/draft', designBody);
+  app.use('/api/v1/templates', designBody);
+  app.use('/api/v1/portfolios/:portfolioId/pages', designBody);
+  app.use('/api/v1/projects/:projectId/pages', designBody);
+  app.use('/api/v1/projects/:projectId/preview-layout', designBody);
 
   // ─── Global Validation Pipe ──────────────────────────────────────
   app.useGlobalPipes(

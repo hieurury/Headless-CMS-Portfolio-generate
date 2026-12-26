@@ -6,6 +6,10 @@ import { useAuthStore } from '../../features/auth/authStore';
 import { useAlertStore } from '../../store/alertStore';
 import { UserNavMenu } from '../../components/common/UserNavMenu';
 import { CategoryPicker } from '../../components/common/CategoryPicker';
+import { Button, Dialog, Input, ScrollArea } from '../../components/ui';
+import { TemplatePicker } from '../../features/templates/TemplatePicker';
+import { createTemplateProject } from '../../features/templates/service';
+import { formError } from '../../features/collections/collection.service';
 import { t } from '../../i18n';
 import { CATEGORY_LABELS } from '../../core/types/layout.types';
 import {
@@ -74,6 +78,7 @@ export const DashboardPage: React.FC = () => {
 
   // Portfolio Create Modal State
   const [showCreate, setShowCreate] = useState(false);
+  const [templateId, setTemplateId] = useState('');
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [form, setForm] = useState({
     title: '',
@@ -107,25 +112,35 @@ export const DashboardPage: React.FC = () => {
       .replace(/\s+/g, '-')
       .replace(/[^a-z0-9-]/g, '');
 
+  const closeCreate = () => {
+    setShowCreate(false);
+    setShowIconPicker(false);
+    setTemplateId('');
+    setCreateError(null);
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creating) return;
     setCreating(true);
     setCreateError(null);
     try {
       const cleanSlug = form.slug.replace(/-+/g, '-').replace(/^-+|-+$/g, '');
-      const p = await createPortfolio({
+      const input = {
         title: form.title,
         slug: cleanSlug,
         description: form.description,
         meta: { icon: form.icon },
         categories: form.categories,
-      });
-      setShowCreate(false);
+      };
+      const projectId = templateId
+        ? (await createTemplateProject(templateId, input)).projectId
+        : (await createPortfolio(input))._id;
+      closeCreate();
       setForm({ title: '', slug: '', description: '', icon: 'Folder', categories: [] });
-      navigate(`/${user?.username}/dashboard/portfolios/${p._id}`);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.message;
-      setCreateError(Array.isArray(msg) ? msg[0] : msg);
+      navigate(`/${user?.username}/dashboard/portfolios/${projectId}`);
+    } catch (err) {
+      setCreateError(formError(err).message);
     } finally {
       setCreating(false);
     }
@@ -510,43 +525,30 @@ export const DashboardPage: React.FC = () => {
 
       {/* ─── Modal: Create Portfolio ─────────────────────────────────────── */}
       {showCreate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          onClick={() => setShowCreate(false)}
-        >
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <div
-            className="relative w-full max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded p-6 sm:p-8 shadow-2xl animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Dialog title={lang.createPortfolio} busy={creating} onClose={closeCreate} className="w-[min(28rem,calc(100vw-2rem))]">
+          <ScrollArea viewportClassName="max-h-[90dvh] p-5 sm:p-7" aria-label={lang.createPortfolio}>
             <h2 className="text-lg font-bold text-[var(--color-text)] mb-5 tracking-tight flex items-center gap-2">
               <Plus size={18} />
               {lang.createPortfolio}
             </h2>
-            {createError && (
-              <div className="mb-4 px-4 py-2.5 rounded bg-[var(--color-error-bg)] border border-[var(--color-error-border)] text-[var(--color-error)] text-xs">
-                {createError}
-              </div>
-            )}
             <form onSubmit={handleCreate} className="space-y-4">
               <div className="flex gap-3">
                 <div className="relative shrink-0">
                   <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
-                    Icon
+                    {language === 'vi' ? 'Biểu tượng' : 'Icon'}
                   </label>
-                  <button
-                    type="button"
+                  <Button
+                    aria-label={language === 'vi' ? 'Chọn biểu tượng' : 'Choose icon'}
                     onClick={() => setShowIconPicker(!showIconPicker)}
                     className="h-10 w-12 flex items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:bg-[var(--color-surface-3)] transition-colors"
                   >
                     <SelectedIconComp size={18} />
-                  </button>
+                  </Button>
                   {showIconPicker && (
                     <div className="absolute top-[100%] mt-2 left-0 w-[220px] p-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded shadow-2xl grid grid-cols-5 gap-1 z-30">
                       {ICONS.map((ic) => (
-                        <button
+                        <Button
                           key={ic.name}
-                          type="button"
                           onClick={() => {
                             setForm({ ...form, icon: ic.name });
                             setShowIconPicker(false);
@@ -562,16 +564,16 @@ export const DashboardPage: React.FC = () => {
                             size={16}
                             className="text-[var(--color-text)]"
                           />
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   )}
                 </div>
-                <div className="flex-1">
-                  <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
-                    Title
+                <div className="min-w-0 flex-1">
+                  <label htmlFor="portfolio-title" className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
+                    {language === 'vi' ? 'Tên dự án' : 'Title'}
                   </label>
-                  <input
+                  <Input
                     id="portfolio-title"
                     value={form.title}
                     onChange={(e) =>
@@ -581,17 +583,17 @@ export const DashboardPage: React.FC = () => {
                         slug: slugify(e.target.value),
                       })
                     }
-                    placeholder="My Developer Portfolio"
+                    placeholder={language === 'vi' ? 'Hồ sơ lập trình viên' : 'My Developer Portfolio'}
                     required
-                    className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all text-xs"
+                    className="h-10 px-3"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
+                <label htmlFor="portfolio-slug" className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
                   Slug
                 </label>
-                <input
+                <Input
                   id="portfolio-slug"
                   value={form.slug}
                   onChange={(e) =>
@@ -599,23 +601,25 @@ export const DashboardPage: React.FC = () => {
                   }
                   placeholder="my-developer-portfolio"
                   required
-                  className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all font-mono text-xs"
+                  className="h-10 px-3 font-mono"
                 />
               </div>
               <div>
-                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
-                  Description (optional)
+                <label htmlFor="portfolio-description" className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
+                  {language === 'vi' ? 'Mô tả (không bắt buộc)' : 'Description (optional)'}
                 </label>
-                <input
+                <Input
+                  id="portfolio-description"
                   value={form.description}
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })
                   }
-                  placeholder="A short description..."
-                  className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all text-xs"
+                  placeholder={language === 'vi' ? 'Mô tả ngắn…' : 'A short description…'}
+                  className="h-10 px-3"
                 />
               </div>
 
+              <TemplatePicker target="project" value={templateId} onChange={setTemplateId} disabled={creating} />
               {/* ─── Category Picker ─── */}
               <CategoryPicker
                 selectedCategories={form.categories}
@@ -623,15 +627,16 @@ export const DashboardPage: React.FC = () => {
                 min={1}
                 max={3}
               />
+              {createError && <p role="alert" className="text-[var(--color-error)]">{createError}</p>}
               <div className="flex gap-2.5 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowCreate(false)}
+                <Button
+                  disabled={creating}
+                  onClick={closeCreate}
                   className="flex-1 h-10 rounded border border-[var(--color-border)] text-[var(--color-text)] font-medium text-xs transition-all hover:bg-[var(--color-surface-2)]"
                 >
-                  Cancel
-                </button>
-                <button
+                  {t(language).common.cancel}
+                </Button>
+                <Button
                   id="portfolio-create-confirm"
                   type="submit"
                   disabled={creating || !form.categories.length}
@@ -642,12 +647,12 @@ export const DashboardPage: React.FC = () => {
                   ) : (
                     <Plus size={14} />
                   )}
-                  Create Portfolio
-                </button>
+                  {lang.createPortfolio}
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          </ScrollArea>
+        </Dialog>
       )}
     </div>
   );

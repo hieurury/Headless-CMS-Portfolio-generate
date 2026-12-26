@@ -3,6 +3,8 @@ import { STYLE_VERSION } from '@cms/layout-core/version';
 import { projectSourceTests } from './project-sources';
 import { pageDraftTests } from './page-drafts';
 import { dynamicPageTests } from './dynamic-pages';
+import { templateTests } from './templates';
+import { TemplatesModule } from '../../src/templates/templates.module';
 import { ProjectsModule } from '../../src/projects/projects.module';
 import { collectionSchemaTests } from './collections-m2';
 import { ContentModule } from '../../src/content/content.module';
@@ -81,6 +83,7 @@ describe('M0 legacy contracts', () => {
         }),
         ContentModule,
         ProjectsModule,
+        TemplatesModule,
         PagesModule,
         PublicModule,
         MongooseModule.forFeature([
@@ -117,6 +120,7 @@ describe('M0 legacy contracts', () => {
     if (db.name !== database) throw new Error('Unexpected database');
     await db.collection('entries').deleteMany({});
     await db.collection('collection_definitions').deleteMany({});
+    await db.collection('templates').deleteMany({});
     for (const [name, rows] of Object.entries(legacyFixture())) {
       const collection = db.collection(name);
       await collection.deleteMany({});
@@ -287,6 +291,7 @@ describe('M0 legacy contracts', () => {
       Post: ['posts', 'slug_1!'],
       Portfolio: ['portfolios', 'owner_1', 'owner_1_slug_1!'],
       Page: ['pages', 'portfolio_1', 'portfolio_1_slug_1!'],
+      SavedTemplate: ['templates', 'owner_1_nameKey_1!'],
       ComponentDefinition: ['componentdefinitions', 'type_1!'],
       Media: ['media', 'userId_1'],
     };
@@ -1028,6 +1033,9 @@ describe('M0 legacy contracts', () => {
       other,
       () => db,
     ));
+
+  describe('M6.6 private templates', () =>
+    templateTests(() => http, owner, other));
 
   it('TD-02/03: sitemap and Explore agree with legacy hubs for ObjectId authors', async () => {
     const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);

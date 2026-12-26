@@ -19,6 +19,8 @@ Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc
 
 ```mermaid
 flowchart LR
+  TemplatesModule --> PagesModule
+  TemplatesModule --> PortfoliosModule
   ProjectsModule --> DynamicModule
   PublicModule --> DynamicModule
   DynamicModule --> ContentModule
@@ -50,6 +52,7 @@ flowchart LR
 - **Block và editor.** [Danh mục dùng chung](../packages/layout-core/catalog.ts) cấp metadata cho Components, AI và registry React. [M4](M4_BLOCKS_EDITOR.md) tách lệnh và lịch sử trong `features/editor` khỏi `PageRenderer` dùng chung cho preview và trang công khai. Editor giữ lịch sử theo phiên. Block React nhận thuộc tính từ bên gọi. Chỉ các công cụ chỉnh sửa đọc `EditorContext`. ERD không đổi.
 - **[M6.4](M6_4_GLOBAL_COMPONENTS.md).** PortfoliosModule quản lý thiết kế, bản nháp, phiên bản đang công khai và revision trên Portfolio. PublishedPagesModule tách lớp đọc Page đã xuất bản cho bước xác minh thiết kế. PagesService xác thực tham chiếu qua ProjectDesignService. PublicService chỉ lấy các bản gốc đã xuất bản cần cho trang và mở rộng trước khi gọi DynamicLayouts. Thư viện và bản nháp được loại khỏi response công khai.
 - **[M6.5](M6_5_VISITOR_LISTS.md).** DynamicLayouts xác thực trạng thái khách theo từng ID danh sách. PublishedEntries phân giải quyền và chọn ContentRepository hoặc PublishedPosts. Cả hai dùng [queryPublished](../src/content/list-query.ts) để lọc, đếm, phân trang và xác nhận slug bằng MongoDB. Không đổi quan hệ giữa các module Nest. Cấu hình nằm trong layout của Page, trạng thái khách ở trình duyệt.
+- **[M6.6](M6_6_TEMPLATES.md).** TemplatesModule quản lý bản chụp riêng trong collection `templates`, với index duy nhất trên cặp `owner, nameKey`. Không lưu tham chiếu đến Project gốc. ProjectDesignService xác minh quyền và cung cấp thiết kế đã lưu. PagesService tạo trang hoặc phối hợp với PortfoliosService tạo Project và trang chủ trong một transaction. Các bản sao không có kết nối dữ liệu tự động.
 - **[M6.3](M6_3_COMPONENT_LIBRARY.md).** React và NestJS dùng cùng 45 định nghĩa. Quy tắc cây, trường gắn dữ liệu, tùy chọn responsive và danh sách 16 block cho AI đều lấy từ catalog. Bộ biên dịch CSS phiên bản 2 bổ sung bố cục trong Section, Grid, Spacer và Divider. Registry MongoDB chỉ thêm type còn thiếu khi khởi động. Các mẫu trong editor tạo cây độc lập.
 - **Từ M6.2.1.** React và NestJS cùng dùng [layout-core](../packages/layout-core) qua npm Workspaces. Package khai báo các đường dẫn được phép import trong [exports](../packages/layout-core/package.json). Vite đọc TypeScript, Node đọc JavaScript đã biên dịch. Khi build, TypeScript dùng project references để biên dịch package trước backend. [PagesRepository](../src/pages/pages.repository.ts) biên dịch CSS từ mẫu trước khi nhân bản dữ liệu động. Page lưu `compiledCss` và `styleVersion` trên bản công khai, ngoài `draft`. [PublishedPages](../src/pages/published-pages.ts) chỉ lấy hai trường này khi đọc toàn bộ trang. PublicService trả CSS cùng layout, mỗi bản lặp dùng `styleId` trỏ tới ID block gốc. [Chi tiết và cách thử](M6_2_1_EDITOR_UI.md).
 - **Components và Media.** ComponentRegistrySync gọi ComponentsRepository khi khởi động. UploadService kiểm tra quyền, gọi CloudinaryProvider và MediaRepository. Không tự chạy đồng bộ registry trên cơ sở dữ liệu thật để kiểm tra refactor.
@@ -96,7 +99,7 @@ Truy vấn quản trị có thể trả về Mongoose document với dữ liệu
 
 <a id="erd-hien-tai"></a>
 
-## ERD hiện tại · MongoDB sau M6.4
+## ERD hiện tại · MongoDB sau M6.6
 
 Tên khối là tên collection vật lý. Mỗi khối chỉ liệt kê các trường cần để đọc quan hệ. `PK` là định danh, `UK` là khóa duy nhất và `FK` chỉ tham chiếu logic do ứng dụng quản lý. Ký hiệu `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều.
 
@@ -104,6 +107,7 @@ Tên khối là tên collection vật lý. Mỗi khối chỉ liệt kê các tr
 erDiagram
     accounts ||--o| user_profiles : accountId
     accounts ||--o{ portfolios : owner
+    accounts ||--o{ templates : owner
     portfolios ||--o{ pages : portfolio
     portfolios }o..o{ collection_definitions : sources
     portfolios }o..o{ posttypes : blogSources
@@ -126,6 +130,16 @@ erDiagram
         ObjectId _id PK
         ObjectId accountId FK, UK
         string username UK
+    }
+    templates {
+        ObjectId _id PK
+        ObjectId owner FK
+        string name
+        string nameKey
+        string kind
+        object layout
+        object meta
+        object theme
     }
     portfolios {
         ObjectId _id PK

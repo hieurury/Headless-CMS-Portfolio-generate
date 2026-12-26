@@ -1,3 +1,4 @@
+import { TemplatesModule } from './templates/templates.module';
 import { ProjectsModule } from './projects/projects.module';
 import { ContentModule } from './content/content.module';
 import { Module } from '@nestjs/common';
@@ -38,6 +39,7 @@ import { PostsModule } from './posts/posts.module';
     AuthModule,
     PortfoliosModule,
     PagesModule,
+    TemplatesModule,
     ComponentsModule,
     AiModule,
     PublicModule,

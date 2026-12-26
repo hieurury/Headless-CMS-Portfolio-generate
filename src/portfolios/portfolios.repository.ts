@@ -1,4 +1,5 @@
 import type { ClientSession } from 'mongoose';
+import type { DesignState } from '@cms/layout-core/design';
 import type { ProjectDataSource } from '../projects/project-source';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -17,13 +18,16 @@ export class PortfoliosRepository {
   create(
     ownerId: string,
     data: CreatePortfolioDto,
+    session?: ClientSession,
+    design?: DesignState,
   ): Promise<PortfolioDocument> {
     const owner = new Types.ObjectId(ownerId);
     return new this.model({
       ...data,
       owner,
+      design,
       sourcePolicy: { revision: 1, sources: [] },
-    }).save();
+    }).save({ session });
   }
 
   projectRecords(owner: string, id?: string): Promise<PortfolioDocument[]> {

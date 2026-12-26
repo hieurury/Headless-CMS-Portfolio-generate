@@ -55,6 +55,10 @@ import type { Destination } from './components/insertLibrary';
 import { SeoSettingsPanel } from './components/SeoSettingsPanel';
 import { EditorToolbar } from './components/EditorToolbar';
 import { DynamicDialog } from '../../features/dynamic/DynamicDialog';
+import { TemplateDialog } from '../../features/templates/TemplateDialog';
+import { selectionRoots } from '../../features/editor/treeActions';
+import { nodesOf } from '../../features/dynamic/model';
+import { copyTemplate } from '@cms/layout-core/template';
 import { EditorSidebars, type LeftTab } from './components/EditorSidebars';
 
 export function PageEditorPage() {
@@ -101,6 +105,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   // ── Page Settings Modal state ───────────────────────────────────────
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showData, setShowData] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   const rightScrollRef = useRef<HTMLDivElement>(null);
 
@@ -337,6 +342,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     project.busy ||
     showSettingsModal ||
     showData ||
+    showTemplates ||
     !!operation ||
     !!insertionTarget ||
     !!contextMenuState;
@@ -585,6 +591,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
                     onAdd={() => openAddPanel()}
                     onSettings={() => setShowSettingsModal(true)}
                     onData={() => setShowData(true)}
+                    onTemplates={() => setShowTemplates(true)}
                     onSave={handleSave}
                     isDirty={isDirty || project.dirty}
                     operation={operation}
@@ -670,7 +677,39 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
             </EditorProvider>
           </EditorSplitView>
 
-          {/* Page Settings Modal */}
+          {showTemplates && (
+            <TemplateDialog
+              projectId={portfolioId}
+              layout={draftLayout}
+              selected={selectionRoots(draftLayout.sections, new Set(selectedIds))}
+              meta={page.meta}
+              saveBlocked={
+                project.dirty || pendingUploads.length
+                  ? vi
+                    ? 'Hãy lưu nháp để cập nhật thiết kế chung và tải ảnh trước khi lưu mẫu.'
+                    : 'Save a draft to update shared design and upload pending images first.'
+                  : undefined
+              }
+              onClose={() => setShowTemplates(false)}
+              onInsert={(input) => {
+                const occupied = nodesOf(draftLayout.sections).flatMap(({ node }) => [
+                  node.id,
+                  node.name || node.id,
+                ]);
+                const copy = copyTemplate(input, () => crypto.randomUUID(), occupied);
+                updateLayout((current) => ({
+                  ...current,
+                  sections: [...current.sections, ...copy.sections],
+                }));
+                setSelectedIds(copy.sections.map((node) => node.id));
+                setSelectedFieldKey(null);
+                setShowLeftPanel(true);
+                setLeftTab('sections');
+                setPreviewMode(false);
+                setShowTemplates(false);
+              }}
+            />
+          )}
           {showData && (
             <DynamicDialog
               projectId={portfolioId}

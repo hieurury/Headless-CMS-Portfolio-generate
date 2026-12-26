@@ -27,7 +27,7 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | [M6.3 · Thư viện component](M6_3_COMPONENT_LIBRARY.md) | Đã triển khai 45 loại block cùng thư viện chèn, chờ nghiệm thu thủ công. | Chèn và cấu hình được các block mới trong cả editor và runtime. |
 | [M6.4 · Global Component và Theme](M6_4_GLOBAL_COMPONENTS.md) | Đã triển khai thư viện, vị trí chung và theme theo Project. Chờ nghiệm thu thủ công. | Cập nhật một thành phần dùng chung trên các Page sử dụng nó. |
 | [M6.5 · Tìm kiếm, lọc và phân trang](M6_5_VISITOR_LISTS.md) | Đã triển khai cục bộ và kiểm tra trên MongoDB Docker, Chrome. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |
-| M6.6 · Template | Lưu Page và nhóm block thành mẫu, tạo Project từ mẫu. | Tạo bản độc lập, không tự cấp quyền dữ liệu của website gốc. |
+| [M6.6 · Template](M6_6_TEMPLATES.md) | Đã triển khai thư viện riêng, tạo Page và Project từ mẫu. | Bản sao độc lập, chưa xuất bản và không tự cấp quyền đọc dữ liệu gốc. |
 | M7 | Thêm biến, sự kiện, điều kiện, thao tác giao diện và dữ liệu. Sau đó thêm trình gỡ lỗi trực quan. | Chạy thử được luồng quiz, theo dõi từng bước và giá trị biến. Phát hiện tham chiếu hỏng, giới hạn số bước và kiểm tra quyền khi ghi. |
 | M8 · Form Builder và Submission | Cấu hình form, xác thực và lưu phản hồi. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |
 | M9 · AI Website Builder | Tạo nhiều trang, schema, kết nối và giao diện từ yêu cầu. | Người dùng xem lại kết quả, xác nhận quyền và chọn khi nào xuất bản. |

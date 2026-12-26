@@ -26,7 +26,7 @@ import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import clsx from 'clsx';
 import { HEADER_H } from './editorDimensions';
-import { Component, Database } from 'lucide-react';
+import { Component, Database, Library } from 'lucide-react';
 
 import type { CanvasWidth } from './useCanvasView';
 
@@ -50,6 +50,7 @@ interface ToolbarProps {
   onDesign: () => void;
   designDirty: boolean;
   onData: () => void;
+  onTemplates: () => void;
   onSettings: () => void;
   onSave: () => void;
   isDirty: boolean;
@@ -79,6 +80,7 @@ export function EditorToolbar({
   onToggleAi,
   onAdd,
   onData,
+  onTemplates,
   onDesign,
   designDirty,
   onSettings,
@@ -245,6 +247,16 @@ export function EditorToolbar({
       >
         <Database size={13} />
         <span className="workbench-caption">{vi ? 'Dữ liệu' : 'Data'}</span>
+      </Button>
+
+      <Button
+        title={vi ? 'Mẫu của tôi' : 'My templates'}
+        onClick={onTemplates}
+        disabled={busy}
+        className="flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[var(--color-surface-2)] text-xs font-medium hover:bg-[var(--color-text)]/15"
+      >
+        <Library size={14} />
+        <span className="workbench-caption">{vi ? 'Mẫu' : 'Templates'}</span>
       </Button>
 
       {/* Save Button */}

@@ -12,6 +12,10 @@ import { PublicFields } from '../../features/posttypes/PublicFields';
 import { CATEGORY_LABELS } from '../../core/types/layout.types';
 import { UserNavMenu } from '../../components/common/UserNavMenu';
 import { CategoryPicker } from '../../components/common/CategoryPicker';
+import { Button, Dialog, Input, ScrollArea } from '../../components/ui';
+import { TemplatePicker } from '../../features/templates/TemplatePicker';
+import { createTemplatePage } from '../../features/templates/service';
+import { formError } from '../../features/collections/collection.service';
 import { t } from '../../i18n';
 import {
   ArrowLeft, Plus, FileText, Eye, Trash2,
@@ -70,6 +74,8 @@ export const PortfolioDetailPage: React.FC = () => {
   };
   const [activeTab, setActiveTab] = useState<'pages' | 'posts'>('pages');
   const [showCreate, setShowCreate] = useState(false);
+  const [templateId, setTemplateId] = useState('');
+  const [createError, setCreateError] = useState<string | null>(null);
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [form, setForm] = useState({ title: '', slug: '', icon: 'FileText' });
   const [creating, setCreating] = useState(false);
@@ -154,15 +160,34 @@ export const PortfolioDetailPage: React.FC = () => {
     }
   };
 
+  const closeCreate = () => {
+    setShowCreate(false);
+    setShowIconPicker(false);
+    setTemplateId('');
+    setCreateError(null);
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!portfolioId) return;
+    if (!portfolioId || creating) return;
     setCreating(true);
+    setCreateError(null);
     try {
       const slug = form.slug || (form.title === 'Home' ? '/' : `/${form.title.toLowerCase().replace(/\s+/g, '-')}`);
-      await create(portfolioId, { title: form.title, slug, layout: { sections: [] }, meta: { icon: form.icon } });
-      setShowCreate(false);
+      if (templateId) {
+        const { pageId } = await createTemplatePage(templateId, {
+          projectId: portfolioId,
+          title: form.title,
+          slug,
+        });
+        navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}/pages/${pageId}/edit`);
+      } else {
+        await create(portfolioId, { title: form.title, slug, layout: { sections: [] }, meta: { icon: form.icon } });
+      }
+      closeCreate();
       setForm({ title: '', slug: '', icon: 'FileText' });
+    } catch (error) {
+      setCreateError(formError(error).message);
     } finally {
       setCreating(false);
     }
@@ -643,49 +668,59 @@ export const PortfolioDetailPage: React.FC = () => {
 
       {/* Create Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setShowCreate(false)}>
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <div
-            className="relative w-full max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded p-6 sm:p-7 shadow-2xl animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Dialog title={lang.createPage} busy={creating} onClose={closeCreate} className="w-[min(28rem,calc(100vw-2rem))]">
+          <ScrollArea viewportClassName="max-h-[90dvh] p-5 sm:p-7" aria-label={lang.createPage}>
             <h2 className="text-lg font-bold text-[var(--color-text)] mb-5 tracking-tight flex items-center gap-2">
               <Plus size={18} />
               {lang.createPage}
             </h2>
             <form onSubmit={handleCreate} className="space-y-4">
+              <TemplatePicker
+                target="page"
+                value={templateId}
+                onChange={(id) => {
+                  setTemplateId(id);
+                  setShowIconPicker(false);
+                }}
+                disabled={creating}
+              />
               <div className="flex gap-3">
-                <div className="relative shrink-0">
-                  <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Icon</label>
-                  <button
-                    type="button"
-                    onClick={() => setShowIconPicker(!showIconPicker)}
-                    className="h-10 w-12 flex items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:border-[var(--color-text)] transition-colors"
-                  >
-                    {(() => {
-                      const C = ICONS.find(ic => ic.name === form.icon)?.component || FileText;
-                      return <C size={18} />;
-                    })()}
-                  </button>
-                  {showIconPicker && (
-                    <div className="absolute top-[100%] mt-2 left-0 w-[220px] p-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded shadow-xl grid grid-cols-5 gap-1 z-20">
-                      {ICONS.map(ic => (
-                        <button
-                          key={ic.name}
-                          type="button"
-                          onClick={() => { setForm({ ...form, icon: ic.name }); setShowIconPicker(false); }}
-                          className={`p-2 rounded flex items-center justify-center transition-colors ${form.icon === ic.name ? 'bg-[var(--color-surface-2)] border border-[var(--color-border)]' : 'hover:bg-[var(--color-surface-2)]'}`}
-                          title={ic.name}
-                        >
-                          <ic.component size={16} className="text-[var(--color-text)]" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="flex-1">
-                  <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Page Title</label>
-                  <input
+                {!templateId && (
+                  <div className="relative shrink-0">
+                    <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
+                      {language === 'vi' ? 'Biểu tượng' : 'Icon'}
+                    </label>
+                    <Button
+                      aria-label={language === 'vi' ? 'Chọn biểu tượng' : 'Choose icon'}
+                      onClick={() => setShowIconPicker(!showIconPicker)}
+                      className="h-10 w-12 flex items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:border-[var(--color-text)] transition-colors"
+                    >
+                      {(() => {
+                        const C = ICONS.find(ic => ic.name === form.icon)?.component || FileText;
+                        return <C size={18} />;
+                      })()}
+                    </Button>
+                    {showIconPicker && (
+                      <div className="absolute top-[100%] mt-2 left-0 w-[220px] p-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded shadow-xl grid grid-cols-5 gap-1 z-20">
+                        {ICONS.map(ic => (
+                          <Button
+                            key={ic.name}
+                            onClick={() => { setForm({ ...form, icon: ic.name }); setShowIconPicker(false); }}
+                            className={`p-2 rounded flex items-center justify-center transition-colors ${form.icon === ic.name ? 'bg-[var(--color-surface-2)] border border-[var(--color-border)]' : 'hover:bg-[var(--color-surface-2)]'}`}
+                            title={ic.name}
+                          >
+                            <ic.component size={16} className="text-[var(--color-text)]" />
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <label htmlFor="page-title" className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
+                    {language === 'vi' ? 'Tiêu đề trang' : 'Page Title'}
+                  </label>
+                  <Input
                     id="page-title"
                     value={form.title}
                     onChange={(e) => setForm({
@@ -693,40 +728,41 @@ export const PortfolioDetailPage: React.FC = () => {
                       title: e.target.value,
                       slug: e.target.value === 'Home' ? '/' : `/${e.target.value.toLowerCase().replace(/\s+/g, '-')}`,
                     })}
-                    placeholder="Home, About, Projects..."
+                    placeholder={language === 'vi' ? 'Trang chủ, Giới thiệu, Dự án…' : 'Home, About, Projects…'}
                     required
-                    className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all text-xs"
+                    className="h-10 px-3"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Slug</label>
-                <input
+                <label htmlFor="page-slug" className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Slug</label>
+                <Input
                   id="page-slug"
                   value={form.slug}
                   onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                  placeholder="/ or /about"
-                  className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all font-mono text-xs"
+                  placeholder={language === 'vi' ? '/ hoặc /gioi-thieu' : '/ or /about'}
+                  className="h-10 px-3 font-mono"
                 />
               </div>
+              {createError && <p role="alert" className="text-[var(--color-error)]">{createError}</p>}
               <div className="flex gap-2.5 pt-3">
-                <button type="button" onClick={() => setShowCreate(false)}
+                <Button disabled={creating} onClick={closeCreate}
                   className="flex-1 h-10 rounded border border-[var(--color-border)] text-[var(--color-text)] font-medium text-xs transition-all hover:bg-[var(--color-surface-2)]">
-                  Cancel
-                </button>
-                <button
+                  {t(language).common.cancel}
+                </Button>
+                <Button
                   id="page-create-confirm"
                   type="submit"
                   disabled={creating}
                   className="flex-1 flex items-center justify-center gap-2 h-10 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs transition-all disabled:opacity-60 hover:opacity-90 shadow-sm"
                 >
                   {creating ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                  Create Page
-                </button>
+                  {lang.createPage}
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          </ScrollArea>
+        </Dialog>
       )}
 
       {showPostTypeModal && <PostTypeModal close={() => setShowPostTypeModal(false)} onCreated={setSelectedPostTypeId} />}

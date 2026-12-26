@@ -1,6 +1,10 @@
 import { ProjectDesignService } from '../portfolios/project-design.service';
+import { validateDesignUsage } from '../portfolios/design-validation';
+import type { CreatePortfolioDto } from '../portfolios/dto/create-portfolio.dto';
+import type { ProjectTheme } from '@cms/layout-core/design';
+import { inspectLayout } from '../dynamic/layout-contract';
 import { InjectConnection } from '@nestjs/mongoose';
-import type { Connection } from 'mongoose';
+import type { ClientSession, Connection } from 'mongoose';
 import {
   BadRequestException,
   Injectable,
@@ -8,7 +12,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PagesRepository } from './pages.repository';
-import type { PageDocument } from './schemas/page.schema';
+import type { PageDocument, PageLayout, PageMeta } from './schemas/page.schema';
 import { PortfoliosService } from '../portfolios/portfolios.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
@@ -40,31 +44,68 @@ export class PagesService {
     const slug = pageSlug(dto.slug);
     await this.requireAvailableSlug(portfolioId, slug);
     try {
-      return await this.db.transaction(async (session) => {
-        const page = await this.pages.create(
-          portfolioId,
-          {
-            ...dto,
-            slug,
-            layout: dto.layout ?? { sections: [] },
-          },
-          session,
-        );
-        await this.portfolios.linkPage(
-          portfolioId,
-          ownerId,
-          page._id,
-          'add',
-          session,
-        );
-        return page;
-      });
+      return await this.db.transaction((session) =>
+        this.createLinked(portfolioId, ownerId, { ...dto, slug }, session),
+      );
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 11000) {
         throw new ConflictException(`Page slug "${dto.slug}" already exists`);
       }
       throw error;
     }
+  }
+
+  private async createLinked(
+    portfolioId: string,
+    ownerId: string,
+    dto: CreatePageDto,
+    session: ClientSession,
+  ) {
+    const page = await this.pages.create(portfolioId, dto, session);
+    await this.portfolios.linkPage(
+      portfolioId,
+      ownerId,
+      page._id,
+      'add',
+      session,
+    );
+    return page;
+  }
+
+  async createProjectFromTemplate(
+    owner: string,
+    dto: CreatePortfolioDto,
+    layout: PageLayout,
+    theme: ProjectTheme,
+    meta?: PageMeta,
+  ): Promise<{ projectId: string; pageId: string }> {
+    validateContent({ title: dto.title });
+    if (inspectLayout(layout, '/').count)
+      throw new BadRequestException('Template cannot contain data queries');
+    // New projects have no shared components or data sources to resolve.
+    validateDesignUsage(layout);
+    const home: CreatePageDto = {
+      title: dto.title,
+      slug: '/',
+      isPublished: false,
+      layout,
+      meta: meta && {
+        pageLayout: meta.pageLayout,
+        colors: meta.colors,
+        fonts: meta.fonts,
+      },
+    };
+    return this.db.transaction(async (session) => {
+      const project = await this.portfolios.createFromTemplate(
+        owner,
+        dto,
+        theme,
+        session,
+      );
+      const projectId = String(project._id);
+      const page = await this.createLinked(projectId, owner, home, session);
+      return { projectId, pageId: String(page._id) };
+    });
   }
 
   async findAll(portfolioId: string, ownerId: string): Promise<PageDocument[]> {
