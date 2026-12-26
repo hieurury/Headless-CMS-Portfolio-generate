@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
-import type { FieldSchema } from '@cms/layout-core/catalog';
+import type { BlockCategory, FieldSchema } from '@cms/layout-core/catalog';
 export type { FieldSchema };
 
 // ─── Registry Entry ───────────────────────────────────────────────────────────
@@ -15,7 +15,8 @@ export interface RegistryEntry {
   displayName: string;
   description?: string;
   icon?: ReactNode;
-  category: 'layout' | 'content' | 'media' | 'navigation' | 'form' | 'block';
+  category: BlockCategory;
+  keywords?: string[];
   isAtom?: boolean;
   isContainer?: boolean;
   isInternal?: boolean;

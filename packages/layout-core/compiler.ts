@@ -43,6 +43,26 @@ export function isLayoutBlock(type: string) {
   return type === 'columns' || type === 'rows' || type === 'flex';
 }
 
+// These blocks paint an inner element so the outer box remains independently resizable.
+export function innerLayoutStyles(type: string, props: Record<string, unknown>): Record<string, string> {
+  const styles: Record<string, string> = {};
+  for (const [key, value] of Object.entries(props)) {
+    if (!styleField(type, key) || typeof value !== 'string' || !validStyle(type, key, value)) continue;
+    if (key === 'tracks') styles.gridTemplateColumns = 'repeat(' + value + ',minmax(0,1fr))';
+    if (key === 'gap') styles.gap = value;
+    if (key === 'padding') styles.padding = value || '0';
+    if (key === 'backgroundColor') styles.backgroundColor = value || 'transparent';
+    if (key === 'space') styles.height = value;
+    if (key === 'thickness') styles.borderTopWidth = value;
+    if (key === 'stroke') styles.borderTopStyle = value;
+    if (key === 'color') styles.borderTopColor = value || 'currentColor';
+  }
+  return styles;
+}
+export function hasInnerLayout(type: string) {
+  return ['section', 'grid', 'spacer', 'divider'].includes(type);
+}
+
 // Attribute selectors must be safe even for imported legacy IDs. No user-supplied
 // identifier, field name, HTML, CSS function or URL is interpolated verbatim.
 function selector(id: string) {
@@ -193,7 +213,7 @@ export function compileLayoutCss(
     const geometry = isLayoutBlock(node.type);
     const values: Record<string, StyleValue> = {};
     const typography = node.type === 'heading' || node.type === 'description';
-    if (geometry) {
+    if (geometry || hasInnerLayout(node.type)) {
       for (const [key, value] of Object.entries(node.props ?? {})) {
         if (styleField(node.type, key) && validStyle(node.type, key, value)) values[key] = value;
       }
@@ -208,6 +228,8 @@ export function compileLayoutCss(
       if (geometry) Object.assign(fields, layoutStyles(node, values));
       if (values.visible === false) fields.display = 'none';
       let rule = cssRule(target, fields, frameWidth);
+      if (hasInnerLayout(node.type))
+        rule += cssRule(target + ' > [data-cms-layout]', innerLayoutStyles(node.type, values), frameWidth);
       if (typography) rule += textRules(target, values, mode, frameWidth);
       const effect = values.hoverEffect;
       if (effect && effect !== 'none') {
@@ -243,7 +265,7 @@ export function compileLayoutCss(
       const id = node.styleId ?? node.id;
       if (typeof id === 'string' && id && !seen.has(id)) {
         seen.add(id);
-        if (node.responsive || isLayoutBlock(node.type)) compile(node, id);
+        if (node.responsive || isLayoutBlock(node.type) || hasInnerLayout(node.type)) compile(node, id);
       }
       if (Array.isArray(node.children)) visit(node.children);
     }

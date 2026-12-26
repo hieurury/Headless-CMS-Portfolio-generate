@@ -1,3 +1,4 @@
+import { blockFieldsVi } from '../../i18n/blockFields';
 import type { FieldSchema } from '../types/registry.types';
 
 // Mapping: componentType.fieldKey → translation path
@@ -184,18 +185,22 @@ export function localizeSchema(
   schema: Record<string, FieldSchema>,
   componentType: string,
   translationDict: Record<string, any>,
+  vi: boolean,
 ): Record<string, FieldSchema> {
   const localized: Record<string, FieldSchema> = {};
 
   for (const [fieldKey, fieldSchema] of Object.entries(schema)) {
-    const translatedLabel = getTranslatedLabel(
-      componentType,
-      fieldKey,
-      translationDict,
-    );
+    const translatedLabel = getTranslatedLabel(componentType, fieldKey, translationDict);
     localized[fieldKey] = {
       ...fieldSchema,
-      label: translatedLabel || fieldSchema.label,
+      label: translatedLabel ?? (vi ? blockFieldsVi[fieldSchema.label] : undefined) ?? fieldSchema.label,
+      itemLabel:
+        vi && fieldSchema.itemLabel
+          ? (blockFieldsVi[fieldSchema.itemLabel] ?? fieldSchema.itemLabel)
+          : fieldSchema.itemLabel,
+      itemSchema: fieldSchema.itemSchema
+        ? localizeSchema(fieldSchema.itemSchema, '', translationDict, vi)
+        : undefined,
     };
   }
 

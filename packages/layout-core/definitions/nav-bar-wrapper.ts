@@ -1,8 +1,9 @@
-import { childRules } from '../rules';
 import type { BlockDefinition } from '../types';
 
 export const navBarWrapper = {
-  childRule: childRules['nav-bar-wrapper'],
+  category: 'navigation',
+  keywords: ['navbar', 'header'],
+  childRule: 'any',
   generationRule: 'single',
   generate: true,
   displayName: 'Navbar Wrapper',
@@ -20,34 +21,34 @@ export const navBarWrapper = {
     backgroundColor: '',
   },
   schema: {
-    textColor: { type: 'color', label: 'Text Color' },
-    backgroundColor: { type: 'color', label: 'Background Color' },
-    sticky: { type: 'boolean', label: 'Sticky on Scroll' },
-    transparent: { type: 'boolean', label: 'Transparent at Top' },
+    textColor: { responsive: true, type: 'color', label: 'Text Color' },
+    backgroundColor: { responsive: true, type: 'color', label: 'Background Color' },
+    sticky: { responsive: true, type: 'boolean', label: 'Sticky on Scroll' },
+    transparent: { responsive: true, type: 'boolean', label: 'Transparent at Top' },
     background: {
+      responsive: true,
       type: 'select',
       label: 'Background Style',
       options: ['dark', 'glass', 'light', 'none'],
     },
     padding: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal Padding',
       options: ['sm', 'md', 'lg', 'xl'],
     },
     maxWidth: {
+      responsive: true,
       type: 'select',
       label: 'Content Max Width',
       options: ['lg', 'xl', '2xl', 'full'],
     },
     alignX: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal (X)',
       options: ['left', 'center', 'right'],
     },
-    alignY: {
-      type: 'select',
-      label: 'Vertical (Y)',
-      options: ['top', 'middle', 'bottom'],
-    },
+    alignY: { responsive: true, type: 'select', label: 'Vertical (Y)', options: ['top', 'middle', 'bottom'] },
   },
 } satisfies BlockDefinition;

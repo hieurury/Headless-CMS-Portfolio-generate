@@ -355,7 +355,7 @@ export const EmptySlotBlock: React.FC<{
   ].join(' ');
 
   return (
-    <div ref={setNodeRef} className={baseClass} style={sizeStyle}>
+    <div ref={setNodeRef} data-insert-slot={section.id} className={baseClass} style={sizeStyle}>
       <button
         onClick={handleClick}
         className="flex items-center gap-1 justify-center px-3 py-1.5 cursor-pointer rounded-md hover:bg-white/5 transition-colors"
@@ -778,7 +778,7 @@ function EditableBlock({ section, depth, box, hover }: EditorBlockProps) {
     childrenForComponent = (
       <SortableContext
         items={(section.children ?? []).map((c) => c.id)}
-        strategy={verticalListSortingStrategy}
+        strategy={section.type === 'grid' ? rectSortingStrategy : verticalListSortingStrategy}
       >
         {renderedChildren}
       </SortableContext>

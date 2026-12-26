@@ -1,3 +1,4 @@
+import { fieldGroup } from '@cms/layout-core/catalog';
 import {
   Checkbox,
   ColorPicker,
@@ -9,12 +10,7 @@ import {
   Slider,
   Textarea,
 } from '../../../components/ui/fields';
-import {
-  resolveStyle,
-  styleField,
-  validStyle,
-  validSpacing,
-} from '@cms/layout-core/responsive';
+import { resolveStyle, styleField, validStyle, validSpacing } from '@cms/layout-core/responsive';
 import { useBreakpoint, responsiveSection } from '../../../core/renderer/responsive';
 import type { LayoutSection, StyleValue } from '../../../core/types/layout.types';
 import { BoxStylePanel } from './BoxStylePanel';
@@ -278,6 +274,7 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
           value={Number(value ?? schema.min ?? 0)}
           min={schema.min}
           max={schema.max}
+          step={schema.step}
           onValueChange={handleChange}
           commitOnBlur
         />
@@ -286,6 +283,7 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
             label={schema.label}
             min={schema.min}
             max={schema.max}
+            step={schema.step}
             value={Number(value ?? schema.min)}
             onValueChange={handleChange}
             className="mb-1"
@@ -424,7 +422,9 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
 
   // ARRAY
   if (schema.type === 'array') {
-    const items = (value as Record<string, unknown>[]) ?? [];
+    const items: Record<string, unknown>[] = Array.isArray(value)
+      ? value.filter((item) => item && typeof item === 'object' && !Array.isArray(item))
+      : [];
     const itemSchema = schema.itemSchema ?? {};
     const isSimpleString =
       Object.keys(itemSchema).length === 1 && Object.values(itemSchema)[0]?.type === 'string';
@@ -480,7 +480,7 @@ export const FieldRenderer: React.FC<FieldRendererProps> = ({
               if (simpleKey) {
                 return (
                   <div key={idx} className="flex items-center gap-2">
-                    <GripVertical size={14} className="text-slate-700 shrink-0" />
+                    <GripVertical size={14} className="text-[var(--color-text-faint)] shrink-0" />
                     <Input
                       type="text"
                       value={(item[simpleKey] as string) ?? ''}
@@ -617,18 +617,19 @@ const ArrayItemCard: React.FC<ArrayItemCardProps> = ({
   onMoveUp,
   onMoveDown,
 }) => {
+  const vi = useUIStore((state) => state.language === 'vi');
   const [collapsed, setCollapsed] = useState(false);
 
   // First string field as preview label
   const previewKey = Object.entries(itemSchema).find(([, s]) => s.type === 'string')?.[0];
   const previewValue = previewKey
-    ? (item[previewKey] as string) || `${itemLabel} ${idx + 1}`
+    ? (typeof item[previewKey] === 'string' ? item[previewKey] : '') || `${itemLabel} ${idx + 1}`
     : `${itemLabel} ${idx + 1}`;
 
   return (
-    <div className="border border-white/8 rounded-sm overflow-hidden bg-white/2">
+    <div className="border border-[var(--color-border)] rounded-sm overflow-hidden bg-[var(--color-surface)]">
       {/* Card header */}
-      <div className="flex items-center gap-2 px-3 py-2 bg-white/3">
+      <div className="flex items-center gap-2 px-3 py-2 bg-[var(--color-surface-2)]">
         <GripVertical size={14} className="text-slate-700 shrink-0" />
         <button
           type="button"
@@ -638,6 +639,8 @@ const ArrayItemCard: React.FC<ArrayItemCardProps> = ({
           {collapsed ? '▶' : '▼'} {previewValue}
         </button>
         <button
+          type="button"
+          aria-label={(vi ? 'Di chuyển lên' : 'Move up') + ' ' + itemLabel + ' ' + (idx + 1)}
           onClick={onMoveUp}
           disabled={idx === 0}
           className="p-1 text-[var(--color-text-faint)] hover:text-[var(--color-text)] disabled:opacity-30"
@@ -645,13 +648,20 @@ const ArrayItemCard: React.FC<ArrayItemCardProps> = ({
           <ChevronUp size={12} />
         </button>
         <button
+          type="button"
+          aria-label={(vi ? 'Di chuyển xuống' : 'Move down') + ' ' + itemLabel + ' ' + (idx + 1)}
           onClick={onMoveDown}
           disabled={idx === total - 1}
           className="p-1 text-[var(--color-text-faint)] hover:text-[var(--color-text)] disabled:opacity-30"
         >
           <ChevronDown size={12} />
         </button>
-        <button onClick={onRemove} className="p-1 text-[var(--color-text-faint)] hover:text-red-400">
+        <button
+          type="button"
+          aria-label={(vi ? 'Xóa' : 'Remove') + ' ' + itemLabel + ' ' + (idx + 1)}
+          onClick={onRemove}
+          className="p-1 text-[var(--color-text-faint)] hover:text-red-400"
+        >
           <Trash2 size={12} />
         </button>
       </div>
@@ -680,52 +690,15 @@ const ArrayItemCard: React.FC<ArrayItemCardProps> = ({
 // ─── SmartPropEditor ───────────────────────────────────────────────────────────
 
 const propertyGroups = [
-  {
-    id: 'content',
-    vi: 'Nội dung',
-    en: 'Content',
-    keys: [
-      'text',
-      'url',
-      'alt',
-      'label',
-      'href',
-      'external',
-      'icon',
-      'iconPosition',
-      'name',
-      'showIcon',
-      'tableData',
-    ],
-  },
-  {
-    id: 'layout',
-    vi: 'Bố cục',
-    en: 'Layout',
-    keys: ['rows', 'columns', 'direction', 'wrap', 'justify', 'align', 'alignX', 'alignY', 'sticky'],
-  },
-  { id: 'spacing', vi: 'Khoảng cách', en: 'Spacing', keys: ['gap', 'margin', 'padding'] },
-  { id: 'size', vi: 'Kích thước', en: 'Size', keys: ['maxWidth', 'fullWidth', 'aspectRatio', 'objectFit'] },
-  { id: 'type', vi: 'Kiểu chữ', en: 'Typography', keys: ['level', 'textAlign', 'letterSpacing', 'gradient'] },
-  {
-    id: 'style',
-    vi: 'Kiểu hiển thị',
-    en: 'Appearance',
-    keys: ['style', 'variant', 'shape', 'borderRadius', 'filter', 'striped', 'bordered', 'transparent'],
-  },
-  {
-    id: 'colors',
-    vi: 'Màu sắc và nền',
-    en: 'Colors and background',
-    keys: ['color', 'textColor', 'backgroundColor', 'background', 'headerBackgroundColor', 'borderColor'],
-  },
-  { id: 'other', vi: 'Thuộc tính khác', en: 'Other properties', keys: [] },
+  { id: 'content', vi: 'Nội dung', en: 'Content' },
+  { id: 'layout', vi: 'Bố cục', en: 'Layout' },
+  { id: 'spacing', vi: 'Khoảng cách', en: 'Spacing' },
+  { id: 'size', vi: 'Kích thước', en: 'Size' },
+  { id: 'type', vi: 'Kiểu chữ', en: 'Typography' },
+  { id: 'style', vi: 'Kiểu hiển thị', en: 'Appearance' },
+  { id: 'colors', vi: 'Màu sắc và nền', en: 'Colors and background' },
+  { id: 'other', vi: 'Thuộc tính khác', en: 'Other properties' },
 ];
-
-function groupId(key: string, type: string) {
-  if (key === 'size') return ['heading', 'description', 'link'].includes(type) ? 'type' : 'size';
-  return propertyGroups.find((group) => group.keys.includes(key))?.id ?? 'other';
-}
 
 interface SmartPropEditorProps {
   section: LayoutSection;
@@ -757,7 +730,7 @@ export const SmartPropEditor: React.FC<SmartPropEditorProps> = ({
   const translations = t(language);
   const baseSchema = componentRegistry.getSchema(sectionType);
   const schema: ReturnType<typeof localizeSchema> = baseSchema
-    ? localizeSchema(baseSchema, sectionType, translations)
+    ? localizeSchema(baseSchema, sectionType, translations, vi)
     : {};
   const mode = useBreakpoint();
   const devices = vi
@@ -778,7 +751,7 @@ export const SmartPropEditor: React.FC<SmartPropEditorProps> = ({
       fields: Object.entries(schema).filter(
         ([key, field]) =>
           (activeTab === 'style') === Boolean(styleField(sectionType, key)) &&
-          groupId(key, sectionType) === group.id &&
+          fieldGroup(sectionType, key, field) === group.id &&
           matches(key, field.label, baseSchema?.[key]?.label, group.vi, group.en),
       ),
     }))
@@ -791,7 +764,9 @@ export const SmartPropEditor: React.FC<SmartPropEditorProps> = ({
     if (!focusFieldKey || !baseSchema?.[focusFieldKey]) return;
     setActiveTab(styleField(sectionType, focusFieldKey) ? 'style' : 'form');
     setSearch('');
-    setCollapsed((prev) => prev.filter((id) => id !== groupId(focusFieldKey, sectionType)));
+    setCollapsed((prev) =>
+      prev.filter((id) => id !== fieldGroup(sectionType, focusFieldKey, baseSchema?.[focusFieldKey])),
+    );
     const frame = requestAnimationFrame(() => {
       const el = fieldRefs.current[focusFieldKey];
       if (!el) return;

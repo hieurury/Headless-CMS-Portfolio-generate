@@ -1,9 +1,4 @@
-import {
-  blockCatalog,
-  blockTypes,
-  type BlockType,
-  type BlockDefinition,
-} from '@cms/layout-core/catalog';
+import { blockCatalog, blockTypes, type BlockType, type BlockDefinition } from '@cms/layout-core/catalog';
 import { makeEmptySlot } from '../renderer/dropTargets';
 import React from 'react';
 import {
@@ -37,7 +32,18 @@ import { BadgeBlock } from '../../components/blocks/BadgeBlock';
 import { FlexBlock } from '../../components/blocks/FlexBlock';
 import { TableBlock } from '../../components/blocks/TableBlock';
 
+import { layoutViews } from '../../components/blocks/LayoutBlocks';
+import { navigationViews } from '../../components/blocks/NavigationBlocks';
+import { mediaViews } from '../../components/blocks/MediaBlocks';
+import { contentViews } from '../../components/blocks/ContentBlocks';
+import { formViews } from '../../components/blocks/FormBlocks';
+
 const views = {
+  ...layoutViews,
+  ...navigationViews,
+  ...mediaViews,
+  ...contentViews,
+  ...formViews,
   'nav-bar-wrapper': { component: NavBarWrapperBlock, Icon: PanelTop },
   columns: { component: ColumnsBlock, Icon: Columns2 },
   rows: { component: RowsBlock, Icon: Rows2 },
@@ -67,7 +73,9 @@ for (const type of blockTypes) {
     icon: <Icon size={16} />,
     schema,
     defaultProps,
-    category: isContainer ? 'layout' : 'block',
+    category: definition.category,
+    keywords: definition.keywords,
+    passChildrenDirect: type === 'grid',
     isAtom: !isContainer,
     isContainer,
     defaultChildren: isContainer ? () => Array.from({ length: slotCount }, makeEmptySlot) : undefined,

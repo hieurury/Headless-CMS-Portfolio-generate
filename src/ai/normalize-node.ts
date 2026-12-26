@@ -27,33 +27,24 @@ function validateProps(type: string, props: Record<string, unknown>) {
     if (def.options && !def.options.includes(String(value)))
       throw new Error('Invalid option ' + key + ' for ' + type);
   }
-  return { ...props };
+  const normalized = { ...props };
+  if (type === 'grid' && props.tracks !== undefined) normalized.tracks = String(props.tracks);
+  return normalized;
 }
 
 export function normalizeNode(raw: unknown): RawNode {
   const node = raw as RawNode;
-  if (
-    !node ||
-    typeof node !== 'object' ||
-    !node.type ||
-    !VALID_BLOCK_TYPES.includes(node.type)
-  ) {
+  if (!node || typeof node !== 'object' || !node.type || !VALID_BLOCK_TYPES.includes(node.type)) {
     throw new Error('Unrecognized AI block type');
   }
 
   const def = BLOCK_DEFS[node.type];
   const cleanedProps = validateProps(node.type, node.props ?? {});
 
-  if (node.children != null && !Array.isArray(node.children))
-    throw new Error('Invalid layout children');
-  const children: RawNode[] = Array.isArray(node.children)
-    ? node.children.map(normalizeNode)
-    : [];
+  if (node.children != null && !Array.isArray(node.children)) throw new Error('Invalid layout children');
+  const children: RawNode[] = Array.isArray(node.children) ? node.children.map(normalizeNode) : [];
   const rule = def.childRule;
-  if (
-    (rule === 'none' && children.length > 0) ||
-    (rule === 'single' && children.length > 1)
-  ) {
+  if ((rule === 'none' && children.length > 0) || (rule === 'single' && children.length > 1)) {
     throw new Error('Unexpected child count for ' + node.type);
   }
   if (rule === 'columns' || rule === 'rows') {
@@ -67,7 +58,7 @@ export function normalizeNode(raw: unknown): RawNode {
       throw new Error('Invalid layout child count for ' + rule);
     cleanedProps[rule] = String(count);
   }
-  // 'any' (flex) — no enforcement needed
+  // 'any' permits free composition.
 
   return {
     id: node.id && typeof node.id === 'string' ? node.id : genId(),

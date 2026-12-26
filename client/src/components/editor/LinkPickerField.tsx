@@ -1,352 +1,199 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { Globe, FileText, Hash, ChevronDown, Check, Loader2 } from 'lucide-react';
-import { usePageStore } from '../../features/pages/pageStore';
-import type { Page, LayoutSection } from '../../core/types/layout.types';
-import { useUIStore } from '../../store/uiStore';
-import { pageService } from '../../features/pages/page.service';
+import { useState } from 'react';
 import { useEditorContext } from '../../core/context/EditorContext';
-
-type LinkType = 'url' | 'page' | 'inner';
-
-interface InnerAnchor {
-  id: string;
-  label: string;
-}
+import type { LayoutSection, Page } from '../../core/types/layout.types';
+import { mediaService } from '../../features/media/media.service';
+import { getEditablePage, pageService } from '../../features/pages/page.service';
+import { useUIStore } from '../../store/uiStore';
+import { Combobox, Input, Select } from '../ui';
 
 export interface LinkPickerFieldProps {
   value: string;
-  onChange: (v: string) => void;
+  onChange: (value: string) => void;
   placeholder?: string;
   portfolioId?: string;
   pages?: Page[];
 }
 
-function detectType(val: string): LinkType {
-  if (!val) return 'url';
-  if (val.startsWith('#')) return 'inner';
-  if (val.startsWith('/') && !val.startsWith('//')) return 'page';
+const types = {
+  url: ['External URL', 'URL bên ngoài'],
+  page: ['Page', 'Trang'],
+  section: ['Section', 'Khối trong trang'],
+  email: ['Email', 'Email'],
+  phone: ['Phone', 'Điện thoại'],
+  file: ['File', 'Tệp'],
+};
+
+type Kind = keyof typeof types;
+type Option = { value: string; label: string };
+
+function detectKind(value: string): Kind {
+  if (value.startsWith('#') && value !== '#') return 'section';
+  if (value.startsWith('/') && !value.startsWith('//')) return 'page';
+  if (/^mailto:/i.test(value)) return 'email';
+  if (/^tel:/i.test(value)) return 'phone';
+  if (/\.(pdf|docx?|xlsx?|zip|png|jpg|jpeg|gif|webp|mp4|mp3)(?:[?#]|$)/i.test(value)) return 'file';
   return 'url';
 }
 
-function getAnchorsFromSections(sections: LayoutSection[]): InnerAnchor[] {
-  const anchors: InnerAnchor[] = [];
-  function traverse(list: LayoutSection[]) {
-    if (!list) return;
-    for (const sec of list) {
-      if (!sec) continue;
-      if (sec.name) {
-        anchors.push({ id: sec.name, label: sec.type });
+function sectionOptions(sections: LayoutSection[]): Option[] {
+  const result = new Map<string, string>();
+  function visit(nodes: LayoutSection[]) {
+    for (const node of nodes) {
+      if (!node) continue;
+      if (!node.type.startsWith('_')) {
+        const anchor = node.name || node.id;
+        result.set('#' + anchor, node.type + ' · #' + anchor);
       }
-      if (sec.children && sec.children.length > 0) {
-        traverse(sec.children);
-      }
+      if (node.children) visit(node.children);
     }
   }
-  traverse(sections);
-  return anchors;
+  visit(sections);
+  return Array.from(result, ([value, label]) => ({ value, label }));
 }
 
-const TYPE_CONFIG = {
-  url: { icon: Globe, en: 'URL', vi: 'URL' },
-  page: { icon: FileText, en: 'Page', vi: 'Trang' },
-  inner: { icon: Hash, en: 'Inner', vi: 'Trong' },
-};
+function pageOptions(pages: Page[], vi: boolean): Option[] {
+  return pages.map((page) => {
+    // Published links must use the live slug even while a rename is being drafted.
+    const { title, slug } = page.isPublished ? page : getEditablePage(page);
+    const value = slug.startsWith('/') ? slug : '/' + slug;
+    const status = page.isPublished ? '' : vi ? ' (bản nháp)' : ' (draft)';
+    return { value, label: title + ' · ' + value + status };
+  });
+}
 
-export const LinkPickerField: React.FC<LinkPickerFieldProps> = ({
+// Start requests on focus, not once per link when a menu with many items mounts.
+function RemoteOptions({
+  kind,
+  portfolioId,
+  pages,
   value,
   onChange,
-  portfolioId,
-  pages: pagesProp,
-}) => {
-  const { language } = useUIStore();
-  const isVi = language === 'vi';
+}: LinkPickerFieldProps & { kind: 'page' | 'file' }) {
+  const vi = useUIStore((state) => state.language === 'vi');
+  const [options, setOptions] = useState<Option[]>();
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const cached =
+    kind === 'page' && portfolioId ? pages?.filter((p) => p.portfolio === portfolioId) : undefined;
+  const label =
+    kind === 'page' ? (vi ? 'Chọn trang' : 'Choose page') : vi ? 'Chọn từ thư viện' : 'Choose from library';
 
-  const [typeOpen, setTypeOpen] = useState(false);
-  const [listOpen, setListOpen] = useState(false);
-
-  const [activeTab, setActiveTab] = useState<LinkType>(() => detectType(value));
-  const [inputVal, setInputVal] = useState(value ?? '');
-
-  const [pages, setPages] = useState<Page[]>(pagesProp ?? []);
-  const [pagesLoading, setPagesLoading] = useState(false);
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const storePages = usePageStore((s) => s.pages);
-  const editorCtx = useEditorContext();
-  const sections = editorCtx?.sections || [];
-
-  const innerAnchors = getAnchorsFromSections(sections);
-
-  useEffect(() => {
-    setInputVal(value ?? '');
-    setActiveTab(detectType(value ?? ''));
-  }, [value]);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setTypeOpen(false);
-        setListOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const loadPages = useCallback(async (): Promise<Page[]> => {
-    if (pagesProp && pagesProp.length > 0) { setPages(pagesProp); return pagesProp; }
-    if (storePages.length > 0) { setPages(storePages); return storePages; }
-    if (!portfolioId) return [];
-    setPagesLoading(true);
+  async function load() {
+    if (cached?.length || options || loading) return;
+    setLoading(true);
+    setFailed(false);
     try {
-      const fetched = await pageService.getAll(portfolioId);
-      setPages(fetched);
-      return fetched;
-    } catch { return []; }
-    finally { setPagesLoading(false); }
-  }, [pagesProp, portfolioId, storePages]);
-
-  const handleTypeSelect = async (type: LinkType) => {
-    setActiveTab(type);
-    setTypeOpen(false);
-
-    let loadedPages = pages;
-    if (type === 'page') {
-      loadedPages = await loadPages();
-    }
-
-    // Auto open list when switching type if it's page or inner
-    if (type === 'page' || type === 'inner') {
-      setListOpen(true);
-    } else {
-      setListOpen(false);
-    }
-
-    // Auto-select first item if current value is invalid for the new type
-    if (type === 'inner') {
-      if (innerAnchors.length > 0) {
-        const isCurrentValid = innerAnchors.some((a) => `#${a.id}` === inputVal);
-        if (!isCurrentValid) commit(`#${innerAnchors[0].id}`);
-      } else {
-        commit('');
+      if (kind === 'page' && portfolioId) {
+        setOptions(pageOptions(await pageService.getAll(portfolioId), vi));
+      } else if (kind === 'file') {
+        const files = await mediaService.getMedia();
+        setOptions(files.map((file) => ({ value: file.url, label: file.filename })));
       }
-    } else if (type === 'page') {
-      if (loadedPages.length > 0) {
-        const isCurrentValid = loadedPages.some((p) => {
-          const slug = p.slug.startsWith('/') ? p.slug : `/${p.slug}`;
-          return slug === inputVal;
-        });
-        if (!isCurrentValid) {
-          const firstSlug = loadedPages[0].slug.startsWith('/') ? loadedPages[0].slug : `/${loadedPages[0].slug}`;
-          commit(firstSlug);
-        }
-      } else {
-        commit('');
-      }
-    } else if (type === 'url') {
-      if (inputVal.startsWith('/') || inputVal.startsWith('#')) {
-        commit('');
-      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
-  };
+  }
 
-  const commit = useCallback((val: string) => {
-    setInputVal(val);
-    onChange(val);
-  }, [onChange]);
+  return (
+    <div onFocusCapture={() => void load()}>
+      <Combobox
+        label={label}
+        value={value}
+        placeholder={label}
+        options={cached?.length ? pageOptions(cached, vi) : (options ?? [])}
+        onValueChange={onChange}
+        disabled={kind === 'page' && !portfolioId}
+        maxResults={100}
+      />
+      {loading && (
+        <p role="status" className="text-xs">
+          {vi ? 'Đang tải…' : 'Loading…'}
+        </p>
+      )}
+      {failed && (
+        <button type="button" className="text-xs underline" onClick={() => void load()}>
+          {vi ? 'Không tải được danh sách. Thử lại' : 'Could not load options. Retry'}
+        </button>
+      )}
+    </div>
+  );
+}
 
-  const displayValue = useMemo(() => {
-    if (!inputVal) return '';
-    if (activeTab === 'page' && inputVal.startsWith('/')) {
-      const v = inputVal.substring(1);
-      return v === '' ? 'home' : v;
-    }
-    if (activeTab === 'inner' && inputVal.startsWith('#')) {
-      const v = inputVal.substring(1);
-      return v === '' ? 'home' : v;
-    }
-    return inputVal;
-  }, [inputVal, activeTab]);
-
-  const activeConfig = TYPE_CONFIG[activeTab];
-
-  const getPlaceholder = () => {
-    if (activeTab === 'page') return isVi ? 'Chọn trang...' : 'Select page...';
-    if (activeTab === 'inner') return isVi ? 'Chọn neo...' : 'Select anchor...';
-    return isVi ? 'Nhập URL...' : 'Enter URL...';
+export function LinkPickerField(props: LinkPickerFieldProps) {
+  const vi = useUIStore((state) => state.language === 'vi');
+  const { sections } = useEditorContext();
+  const value = typeof props.value === 'string' ? props.value : '';
+  // Keep the saved href intact while browsing destination types.
+  const [selection, setSelection] = useState(() => ({ value, kind: detectKind(value), pending: false }));
+  const detected = detectKind(value);
+  const kind = selection.value === value ? selection.kind : detected;
+  const label = types[kind][vi ? 1 : 0];
+  const prefix = kind === 'phone' ? 'tel:' : kind === 'email' ? 'mailto:' : '';
+  const textKind = (type: Kind) => type === 'url' || type === 'file';
+  const matches = !selection.pending || kind === detected || (textKind(kind) && textKind(detected));
+  const target = matches && value !== '#' ? value : '';
+  const placeholder = kind === 'phone' ? '+84…' : kind === 'email' ? 'name@example.com' : 'https://…';
+  const commit = (next: string) => {
+    setSelection({ value: next, kind, pending: false });
+    props.onChange(next);
   };
 
   return (
-    <div className="relative w-full" ref={containerRef}>
-      <div className="flex items-center rounded-md bg-[var(--color-surface-2)] border border-[var(--color-border)] overflow-hidden focus-within:border-[var(--color-border-hover)] transition-colors h-9">
-
-        {/* Link Icon */}
-        <div className="pl-3 pr-1.5 flex items-center shrink-0 text-[var(--color-text-faint)]">
-          <Globe size={13} className={activeTab === 'url' ? 'block' : 'hidden'} />
-          <FileText size={13} className={activeTab === 'page' ? 'block' : 'hidden'} />
-          <Hash size={13} className={activeTab === 'inner' ? 'block' : 'hidden'} />
-        </div>
-
-        {/* Text Input Wrapper */}
-        <div
-          className="flex-1 relative flex items-center min-w-0"
-          onClick={() => {
-            if (activeTab === 'page' || activeTab === 'inner') {
-              setListOpen(true);
-              setTypeOpen(false);
-              if (activeTab === 'page') loadPages();
-            }
-          }}
-        >
-          <input
-            type="text"
-            value={displayValue}
-            readOnly={activeTab === 'page' || activeTab === 'inner'}
-            placeholder={getPlaceholder()}
-            onChange={(e) => {
-              if (activeTab !== 'url') return;
-              const v = e.target.value;
-              setInputVal(v);
-              onChange(v);
+    <div className="space-y-1.5">
+      <Select
+        label={vi ? 'Loại liên kết' : 'Link type'}
+        options={Object.entries(types).map(([key, names]) => ({ value: key, label: names[vi ? 1 : 0] }))}
+        value={kind}
+        onValueChange={(key) => setSelection({ value, kind: key as Kind, pending: true })}
+      />
+      {kind === 'section' ? (
+        <Combobox
+          label={label}
+          value={target}
+          placeholder={vi ? 'Chọn khối' : 'Choose section'}
+          options={sectionOptions(sections)}
+          onValueChange={commit}
+        />
+      ) : (
+        kind !== 'page' && (
+          <Input
+            aria-label={label}
+            type={kind === 'phone' ? 'tel' : kind === 'email' ? 'email' : 'url'}
+            value={target.slice(prefix.length)}
+            placeholder={placeholder}
+            onChange={(event) => {
+              const text = event.target.value;
+              commit(text && !text.toLowerCase().startsWith(prefix) ? prefix + text : text);
             }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                setListOpen(false);
-              }
-            }}
-            className={`w-full bg-transparent px-1.5 text-sm text-[var(--color-text)] focus:outline-none min-w-0 ${activeTab !== 'url' ? 'cursor-pointer pointer-events-none' : ''}`}
           />
-        </div>
-
-        {/* Type Selector Button */}
-        <button
-          type="button"
-          onClick={() => {
-            setTypeOpen(!typeOpen);
-            setListOpen(false);
-          }}
-          className="h-full px-2.5 border-l border-[var(--color-border)] text-[var(--color-text-faint)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-3)] transition-colors flex items-center gap-1.5 shrink-0"
-        >
-          <span className="text-[11px] font-medium tracking-wide">
-            {isVi ? activeConfig.vi : activeConfig.en}
-          </span>
-          <ChevronDown size={11} className="opacity-50" />
-        </button>
-      </div>
-
-      {/* Popover 1: Type Picker */}
-      {typeOpen && (
-        <div className="absolute z-[300] bottom-full mb-1 right-0 w-[140px] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md shadow-xl overflow-hidden py-1 animate-slide-up">
-          {(Object.keys(TYPE_CONFIG) as LinkType[]).map((key) => {
-            const cfg = TYPE_CONFIG[key as LinkType];
-            const Icon = cfg.icon;
-            const isActive = activeTab === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleTypeSelect(key as LinkType)}
-                className={`w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors ${isActive
-                    ? 'bg-[var(--color-text)] text-[var(--color-bg)]'
-                    : 'text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
-                  }`}
-              >
-                <Icon size={13} className={isActive ? '' : 'opacity-70'} />
-                <span className="font-medium">{isVi ? cfg.vi : cfg.en}</span>
-              </button>
-            );
-          })}
-        </div>
+        )
       )}
-
-      {/* Popover 2: List Picker */}
-      {listOpen && (activeTab === 'page' || activeTab === 'inner') && (
-        <div className="absolute z-[300] bottom-full mb-1 right-0 w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md shadow-xl overflow-hidden animate-slide-up flex flex-col max-h-[220px]">
-          <div className="overflow-y-auto p-1.5 space-y-0.5">
-
-            {activeTab === 'page' && (
-              <>
-                {pagesLoading ? (
-                  <div className="flex justify-center py-4">
-                    <Loader2 size={16} className="animate-spin text-[var(--color-text-faint)]" />
-                  </div>
-                ) : pages.length === 0 ? (
-                  <p className="text-center text-[11px] text-[var(--color-text-faint)] py-4">
-                    {isVi ? 'Trống' : 'Empty'}
-                  </p>
-                ) : (
-                  pages.map((pg) => {
-                    const slug = pg.slug.startsWith('/') ? pg.slug : `/${pg.slug}`;
-                    const isActive = inputVal === slug;
-                    return (
-                      <button
-                        key={pg._id}
-                        type="button"
-                        onClick={() => { commit(slug); setListOpen(false); }}
-                        className={`w-full flex items-center justify-between gap-3 px-2 py-2 rounded-md text-sm transition-all ${isActive
-                            ? 'bg-[var(--color-text)] text-[var(--color-bg)]'
-                            : 'text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
-                          }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <FileText size={13} className="shrink-0 opacity-70" />
-                          <div className="text-left min-w-0">
-                            <p className="font-semibold truncate">{pg.title}</p>
-                            <p className={`text-[10px] font-mono truncate mt-0.5 ${isActive ? 'opacity-70' : 'text-[var(--color-text-faint)]'}`}>
-                              {slug}
-                            </p>
-                          </div>
-                        </div>
-                        {isActive && <Check size={13} className="shrink-0" />}
-                      </button>
-                    );
-                  })
-                )}
-              </>
-            )}
-
-            {activeTab === 'inner' && (
-              <>
-                {innerAnchors.length === 0 ? (
-                  <p className="text-center text-[11px] text-[var(--color-text-faint)] py-4">
-                    {isVi ? 'Không có phần tử nào được gắn tên (neo).' : 'No named anchors found.'}
-                  </p>
-                ) : (
-                  innerAnchors.map((anchor) => {
-                    const val = `#${anchor.id}`;
-                    const isActive = inputVal === val;
-                    return (
-                      <button
-                        key={anchor.id}
-                        type="button"
-                        onClick={() => { commit(val); setListOpen(false); }}
-                        className={`w-full flex items-center justify-between gap-3 px-2 py-2 rounded-md text-sm transition-all ${isActive
-                            ? 'bg-[var(--color-text)] text-[var(--color-bg)]'
-                            : 'text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
-                          }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Hash size={13} className="shrink-0 opacity-70" />
-                          <div className="text-left min-w-0">
-                            <p className="font-mono font-bold">{val}</p>
-                            <p className={`text-[10px] uppercase tracking-wider mt-0.5 ${isActive ? 'opacity-70' : 'text-[var(--color-text-faint)]'}`}>
-                              {anchor.label}
-                            </p>
-                          </div>
-                        </div>
-                        {isActive && <Check size={13} className="shrink-0" />}
-                      </button>
-                    );
-                  })
-                )}
-              </>
-            )}
-
-          </div>
+      {(kind === 'page' || kind === 'file') && (
+        <RemoteOptions
+          key={kind + props.portfolioId}
+          kind={kind}
+          portfolioId={props.portfolioId}
+          pages={props.pages}
+          value={target}
+          onChange={commit}
+        />
+      )}
+      {value && value !== '#' && (
+        <div className="flex items-center justify-between gap-2 text-xs">
+          {!matches && (
+            <span className="truncate" title={value}>
+              {vi ? 'Hiện tại' : 'Current'} · {value}
+            </span>
+          )}
+          <button type="button" className="ml-auto shrink-0 underline" onClick={() => commit('')}>
+            {vi ? 'Xóa liên kết' : 'Clear link'}
+          </button>
         </div>
       )}
     </div>
   );
-};
+}
 
 export default LinkPickerField;

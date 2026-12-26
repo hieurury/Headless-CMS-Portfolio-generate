@@ -1,8 +1,9 @@
-import { childRules } from '../rules';
 import type { BlockDefinition } from '../types';
 
 export const container = {
-  childRule: childRules['container'],
+  category: 'layout',
+  keywords: ['wrapper', 'box'],
+  childRule: 'any',
   generationRule: 'single',
   generate: true,
   displayName: 'Container',
@@ -20,28 +21,31 @@ export const container = {
     backgroundColor: '',
   },
   schema: {
-    textColor: { type: 'color', label: 'Text Color' },
-    backgroundColor: { type: 'color', label: 'Background Color' },
+    textColor: { responsive: true, type: 'color', label: 'Text Color' },
+    backgroundColor: { responsive: true, type: 'color', label: 'Background Color' },
     maxWidth: {
+      responsive: true,
       type: 'select',
       label: 'Content Max Width',
-      description:
-        'Constrains the maximum horizontal width of child content inside the container',
+      description: 'Constrains the maximum horizontal width of child content inside the container',
       options: ['none', 'sm', 'md', 'lg', 'xl', '2xl', 'full'],
     },
     alignX: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal (X)',
       description: 'Horizontal position of the child inside the container',
       options: ['left', 'center', 'right'],
     },
     alignY: {
+      responsive: true,
       type: 'select',
       label: 'Vertical (Y)',
       description: 'Vertical position of the child inside the container',
       options: ['top', 'middle', 'bottom'],
     },
     style: {
+      responsive: true,
       type: 'select',
       label: 'Box Style',
       options: [
@@ -56,23 +60,24 @@ export const container = {
       ],
     },
     borderRadius: {
+      responsive: true,
       type: 'select',
       label: 'Border Radius',
       options: ['none', 'sm', 'md', 'lg', 'full'],
     },
     margin: {
+      responsive: true,
       type: 'spacing',
       label: 'Margin',
       placeholder: '0',
-      description:
-        'CSS shorthand — e.g. 8px 16px (T/B · L/R) or 4px 8px 12px 0',
+      description: 'CSS shorthand — e.g. 8px 16px (T/B · L/R) or 4px 8px 12px 0',
     },
     padding: {
+      responsive: true,
       type: 'spacing',
       label: 'Padding',
       placeholder: '0',
-      description:
-        'CSS shorthand — e.g. 8px 16px (T/B · L/R) or 4px 8px 12px 0',
+      description: 'CSS shorthand — e.g. 8px 16px (T/B · L/R) or 4px 8px 12px 0',
     },
   },
 } satisfies BlockDefinition;

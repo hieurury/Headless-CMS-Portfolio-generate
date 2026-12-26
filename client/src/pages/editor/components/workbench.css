@@ -238,3 +238,9 @@
   top:3px;
   right:2px;
 }
+
+/* Radix freezes body hit testing while the insert dialog is open. A drag uses
+   pointer capture on its handle and only reads the underlying canvas geometry. */
+body:has([data-library-drag]) .canvas-page {
+  pointer-events: auto;
+}

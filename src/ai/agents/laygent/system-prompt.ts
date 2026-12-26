@@ -35,6 +35,7 @@ Use only these ${VALID_BLOCK_TYPES.length} blocks. Match property names and valu
 ${generationGuide}
 Spacing strings accept CSS shorthand. Colors accept CSS color strings. Use Lucide names for icons.
 For rows and columns, provide the count and the same number of child nodes. Use flex for groups that size to their content.
+A section groups related content and can have several children. A grid flows children into rows. Set tracks to a quoted string from "1" through "12" and gap to an allowed CSS length. Always give spacer its space, and divider its thickness and stroke.
 
 ═══════════════════════════════════════════════════
 SPACING & DESIGN GUIDELINES

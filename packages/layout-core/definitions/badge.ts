@@ -1,12 +1,12 @@
-import { childRules } from '../rules';
 import type { BlockDefinition } from '../types';
 
 export const badge = {
-  childRule: childRules['badge'],
+  category: 'content',
+  keywords: ['tag', 'status'],
+  childRule: 'none',
   generate: true,
   displayName: 'Badge',
-  description:
-    'A small tag or badge used to highlight status, tags, or features',
+  description: 'A small tag or badge used to highlight status, tags, or features',
   defaultProps: {
     text: 'New Feature',
     variant: 'subtle',
@@ -20,33 +20,33 @@ export const badge = {
     backgroundColor: '',
   },
   schema: {
-    textColor: { type: 'color', label: 'Text Color' },
-    backgroundColor: { type: 'color', label: 'Background Color' },
-    text: { type: 'string', label: 'Badge Text', placeholder: 'New Feature' },
+    textColor: { responsive: true, type: 'color', label: 'Text Color' },
+    backgroundColor: { responsive: true, type: 'color', label: 'Background Color' },
+    text: { bindable: true, type: 'string', label: 'Badge Text', placeholder: 'New Feature' },
     variant: {
+      responsive: true,
       type: 'select',
       label: 'Style Variant',
       options: ['solid', 'outline', 'subtle'],
     },
-    size: { type: 'select', label: 'Size', options: ['sm', 'md', 'lg'] },
-    shape: { type: 'select', label: 'Shape', options: ['rounded', 'square'] },
+    size: { responsive: true, type: 'select', label: 'Size', options: ['sm', 'md', 'lg'] },
+    shape: { responsive: true, type: 'select', label: 'Shape', options: ['rounded', 'square'] },
     alignX: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal (X)',
       options: ['left', 'center', 'right'],
     },
-    alignY: {
-      type: 'select',
-      label: 'Vertical (Y)',
-      options: ['top', 'middle', 'bottom'],
-    },
+    alignY: { responsive: true, type: 'select', label: 'Vertical (Y)', options: ['top', 'middle', 'bottom'] },
     margin: {
+      responsive: true,
       type: 'spacing',
       label: 'Margin',
       placeholder: '0',
       description: 'CSS shorthand — e.g. 8px 16px',
     },
     padding: {
+      responsive: true,
       type: 'spacing',
       label: 'Padding',
       placeholder: '0',

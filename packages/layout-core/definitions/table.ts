@@ -1,8 +1,9 @@
-import { childRules } from '../rules';
 import type { BlockDefinition } from '../types';
 
 export const table = {
-  childRule: childRules['table'],
+  category: 'content',
+  keywords: ['data', 'cells'],
+  childRule: 'none',
   generate: false,
   displayName: 'Table',
   description: 'A data table with rows and columns',
@@ -22,25 +23,19 @@ export const table = {
     backgroundColor: '',
   },
   schema: {
-    textColor: { type: 'color', label: 'Text Color' },
-    backgroundColor: { type: 'color', label: 'Background Color' },
-    headerBackgroundColor: {
-      type: 'color',
-      label: 'Header Background Color',
-    },
-    borderColor: { type: 'color', label: 'Border Color' },
-    striped: { type: 'boolean', label: 'Striped Rows' },
-    bordered: { type: 'boolean', label: 'Bordered' },
+    textColor: { responsive: true, type: 'color', label: 'Text Color' },
+    backgroundColor: { responsive: true, type: 'color', label: 'Background Color' },
+    headerBackgroundColor: { responsive: true, type: 'color', label: 'Header Background Color' },
+    borderColor: { responsive: true, type: 'color', label: 'Border Color' },
+    striped: { responsive: true, type: 'boolean', label: 'Striped Rows' },
+    bordered: { responsive: true, type: 'boolean', label: 'Bordered' },
     tableData: { type: 'table', label: 'Table Data' },
     alignX: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal (X)',
       options: ['left', 'center', 'right'],
     },
-    alignY: {
-      type: 'select',
-      label: 'Vertical (Y)',
-      options: ['top', 'middle', 'bottom'],
-    },
+    alignY: { responsive: true, type: 'select', label: 'Vertical (Y)', options: ['top', 'middle', 'bottom'] },
   },
 } satisfies BlockDefinition;

@@ -1,8 +1,9 @@
-import { childRules } from '../rules';
 import type { BlockDefinition } from '../types';
 
 export const heading = {
-  childRule: childRules['heading'],
+  category: 'content',
+  keywords: ['title', 'heading', 'h1'],
+  childRule: 'none',
   generate: true,
   displayName: 'Heading',
   description: 'A title or heading text with size, weight, and color options',
@@ -21,57 +22,53 @@ export const heading = {
     backgroundColor: '',
   },
   schema: {
-    textColor: { type: 'color', label: 'Text Color' },
-    backgroundColor: { type: 'color', label: 'Background Color' },
-    text: {
-      type: 'string',
-      label: 'Heading Text',
-      placeholder: 'Your Heading Here',
-    },
+    textColor: { responsive: true, type: 'color', label: 'Text Color' },
+    backgroundColor: { responsive: true, type: 'color', label: 'Background Color' },
+    text: { bindable: true, type: 'string', label: 'Heading Text', placeholder: 'Your Heading Here' },
     level: {
       type: 'select',
       label: 'HTML Level',
       options: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
     },
     size: {
+      responsive: true,
       type: 'select',
       label: 'Size',
       options: ['sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl'],
     },
     textAlign: {
+      responsive: true,
       type: 'select',
       label: 'Text Align',
       options: ['left', 'center', 'right'],
     },
     alignX: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal (X)',
       options: ['left', 'center', 'right'],
     },
-    alignY: {
-      type: 'select',
-      label: 'Vertical (Y)',
-      options: ['top', 'middle', 'bottom'],
-    },
-    gradient: { type: 'boolean', label: 'Gradient Effect' },
+    alignY: { responsive: true, type: 'select', label: 'Vertical (Y)', options: ['top', 'middle', 'bottom'] },
+    gradient: { responsive: true, type: 'boolean', label: 'Gradient Effect' },
     letterSpacing: {
+      responsive: true,
       type: 'select',
       label: 'Letter Spacing',
       options: ['tighter', 'tight', 'normal', 'wide', 'wider', 'widest'],
     },
     margin: {
+      responsive: true,
       type: 'spacing',
       label: 'Margin',
       placeholder: '0',
-      description:
-        'CSS shorthand — e.g. 8px 16px (T/B · L/R) or 4px 8px 12px 0 (T · R · B · L)',
+      description: 'CSS shorthand — e.g. 8px 16px (T/B · L/R) or 4px 8px 12px 0 (T · R · B · L)',
     },
     padding: {
+      responsive: true,
       type: 'spacing',
       label: 'Padding',
       placeholder: '0',
-      description:
-        'CSS shorthand — e.g. 8px 16px (T/B · L/R) or 4px 8px 12px 0 (T · R · B · L)',
+      description: 'CSS shorthand — e.g. 8px 16px (T/B · L/R) or 4px 8px 12px 0 (T · R · B · L)',
     },
   },
 } satisfies BlockDefinition;

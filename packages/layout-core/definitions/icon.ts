@@ -1,8 +1,9 @@
-import { childRules } from '../rules';
 import type { BlockDefinition } from '../types';
 
 export const icon = {
-  childRule: childRules['icon'],
+  category: 'media',
+  keywords: ['symbol'],
+  childRule: 'none',
   generate: true,
   displayName: 'Icon',
   description:
@@ -20,37 +21,33 @@ export const icon = {
     backgroundColor: '',
   },
   schema: {
-    textColor: { type: 'color', label: 'Text Color' },
-    backgroundColor: { type: 'color', label: 'Background Color' },
+    textColor: { responsive: true, type: 'color', label: 'Text Color' },
+    backgroundColor: { responsive: true, type: 'color', label: 'Background Color' },
     name: { type: 'icon', label: 'Icon Name (Lucide)' },
-    size: {
-      type: 'select',
-      label: 'Size',
-      options: ['xs', 'sm', 'md', 'lg', 'xl', '2xl'],
-    },
+    size: { responsive: true, type: 'select', label: 'Size', options: ['xs', 'sm', 'md', 'lg', 'xl', '2xl'] },
     shape: {
+      responsive: true,
       type: 'select',
       label: 'Background Shape',
       options: ['none', 'square', 'rounded'],
     },
-    color: { type: 'color', label: 'Custom Icon Color' },
+    color: { responsive: true, type: 'color', label: 'Custom Icon Color' },
     alignX: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal (X)',
       options: ['left', 'center', 'right'],
     },
-    alignY: {
-      type: 'select',
-      label: 'Vertical (Y)',
-      options: ['top', 'middle', 'bottom'],
-    },
+    alignY: { responsive: true, type: 'select', label: 'Vertical (Y)', options: ['top', 'middle', 'bottom'] },
     margin: {
+      responsive: true,
       type: 'spacing',
       label: 'Margin',
       placeholder: '0',
       description: 'CSS shorthand — e.g. 8px 16px',
     },
     padding: {
+      responsive: true,
       type: 'spacing',
       label: 'Padding',
       placeholder: '0',

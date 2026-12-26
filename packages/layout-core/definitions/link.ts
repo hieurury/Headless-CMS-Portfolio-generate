@@ -1,8 +1,9 @@
-import { childRules } from '../rules';
 import type { BlockDefinition } from '../types';
 
 export const link = {
-  childRule: childRules['link'],
+  category: 'navigation',
+  keywords: ['anchor', 'url'],
+  childRule: 'none',
   generate: true,
   displayName: 'Link',
   description:
@@ -22,39 +23,40 @@ export const link = {
     backgroundColor: '',
   },
   schema: {
-    textColor: { type: 'color', label: 'Text Color' },
-    backgroundColor: { type: 'color', label: 'Background Color' },
-    label: { type: 'string', label: 'Link Text', placeholder: 'About' },
+    textColor: { responsive: true, type: 'color', label: 'Text Color' },
+    backgroundColor: { responsive: true, type: 'color', label: 'Background Color' },
+    label: { bindable: true, type: 'string', label: 'Link Text', placeholder: 'About' },
     href: {
+      bindable: true,
       type: 'link',
       label: 'URL / Anchor',
       placeholder: '#about or /page or https://...',
     },
     variant: {
+      responsive: true,
       type: 'select',
       label: 'Style',
       options: ['inline', 'nav', 'underline', 'pill'],
     },
-    size: { type: 'select', label: 'Size', options: ['sm', 'base', 'lg'] },
+    size: { responsive: true, type: 'select', label: 'Size', options: ['sm', 'base', 'lg'] },
     alignX: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal (X)',
       options: ['left', 'center', 'right'],
     },
-    alignY: {
-      type: 'select',
-      label: 'Vertical (Y)',
-      options: ['top', 'middle', 'bottom'],
-    },
-    showIcon: { type: 'boolean', label: 'Show Arrow / External Icon' },
+    alignY: { responsive: true, type: 'select', label: 'Vertical (Y)', options: ['top', 'middle', 'bottom'] },
+    showIcon: { responsive: true, type: 'boolean', label: 'Show Arrow / External Icon' },
     external: { type: 'boolean', label: 'Open in new tab' },
     margin: {
+      responsive: true,
       type: 'spacing',
       label: 'Margin',
       placeholder: '0',
       description: 'CSS shorthand — e.g. 8px 16px',
     },
     padding: {
+      responsive: true,
       type: 'spacing',
       label: 'Padding',
       placeholder: '0',

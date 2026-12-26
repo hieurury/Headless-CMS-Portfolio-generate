@@ -1,29 +1,11 @@
-import type { BlockDefinition } from './types';
+import { blockCatalog, blockTypes, type BlockType, type BlockDefinition } from './catalog';
+export type { BlockType } from './catalog';
+export { editorGridSize, generatedGridSize } from './limits';
 
-// Tree operations need only these constraints, never the React registry.
-export const childRules = {
-  'nav-bar-wrapper': 'any',
-  columns: 'columns',
-  rows: 'rows',
-  flex: 'any',
-  container: 'any',
-  heading: 'none',
-  link: 'none',
-  button: 'none',
-  icon: 'none',
-  image: 'none',
-  description: 'none',
-  badge: 'none',
-  table: 'none',
-} as const satisfies Record<string, BlockDefinition['childRule']>;
+export const childRules = Object.fromEntries(
+  blockTypes.map((type) => [type, blockCatalog[type].childRule]),
+) as Record<BlockType, BlockDefinition['childRule']>;
 
-export type BlockType = keyof typeof childRules;
-
-export function childRuleFor(
-  type: string,
-): BlockDefinition['childRule'] | undefined {
+export function childRuleFor(type: string): BlockDefinition['childRule'] | undefined {
   if (Object.hasOwn(childRules, type)) return childRules[type as BlockType];
 }
-
-export const editorGridSize = { min: 1, max: 12 } as const;
-export const generatedGridSize = { min: 2, max: 4 } as const;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ExternalLink, ArrowRight } from 'lucide-react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useBlockLink } from './useBlockLink';
 
 // ─── Shared position maps ─────────────────────────────────────────────────────
 type AlignX = 'left' | 'center' | 'right';
@@ -73,35 +73,12 @@ export const LinkBlock: React.FC<LinkBlockProps> = ({
   margin,
   padding,
 }) => {
-  const { username, portfolioSlug } = useParams<{ username: string; portfolioSlug: string }>();
-  const navigate = useNavigate();
-
   const variantClass = VARIANT_STYLES[variant] ?? VARIANT_STYLES.nav;
   const sizeClass    = SIZE_STYLES[size]        ?? SIZE_STYLES.base;
 
-  const isExternalHref = external || href?.startsWith('http');
-  const isAnchor       = href?.startsWith('#');
-  const isPageLink     = href?.startsWith('/') && !href.startsWith('//');
-
-  let finalHref = href;
-  if (isPageLink && username && portfolioSlug) {
-    const pageSlug = href === '/' ? '' : href;
-    finalHref = `/${username}/${portfolioSlug}${pageSlug}`;
-  }
-
-  const handleClick = (e: React.MouseEvent) => {
-    // The editing canvas cancels navigation during click capture.
-    if (e.defaultPrevented) return;
-
-    if (isAnchor && href) {
-      e.preventDefault();
-      const target = document.getElementById(href.slice(1));
-      if (target) target.scrollIntoView({ behavior: 'smooth' });
-    } else if (isPageLink && username && portfolioSlug && !isExternalHref) {
-      e.preventDefault();
-      navigate(finalHref);
-    }
-  };
+  const resolveLink = useBlockLink();
+  const link = resolveLink(href, external);
+  const isExternalHref = Boolean(link.target);
 
   return (
     <div
@@ -119,11 +96,8 @@ export const LinkBlock: React.FC<LinkBlockProps> = ({
       }}
     >
       <a
-        href={finalHref}
+        {...link}
         data-cms-field="label"
-        target={isExternalHref ? '_blank' : undefined}
-        rel={isExternalHref ? 'noopener noreferrer' : undefined}
-        onClick={handleClick}
         className={`inline-flex items-center gap-1.5 ${variantClass} ${sizeClass}`}
       >
         {label}

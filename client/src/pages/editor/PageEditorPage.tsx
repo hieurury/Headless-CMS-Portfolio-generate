@@ -41,7 +41,7 @@ import {
 } from '../../core/utils/layoutUtils';
 import { makeEmptySlot } from '../../core/renderer/dropTargets';
 import { useGridCommands } from '../../features/editor/useGridCommands';
-import { buildSection } from '../../features/editor/sections';
+import type { Destination } from './components/insertLibrary';
 
 import { SeoSettingsPanel } from './components/SeoSettingsPanel';
 import { EditorToolbar } from './components/EditorToolbar';
@@ -225,23 +225,22 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   useGridCommands(updateLayout);
 
   const handleAddTemplate = useCallback(
-    (tree: LayoutSection) => {
-      if (!insertionTarget) return;
-      const { parentId, index } = insertionTarget;
-      updateLayout((layout) => insertBlock(layout, tree, parentId, index));
+    (tree: LayoutSection, target: Destination | null = insertionTarget) => {
+      if (!target) return false;
+      const { parentId, index } = target;
+      if (parentId && isLocked(parentId)) { warnLocked(); return false; }
+      const next = insertBlock(draftLayout, tree, parentId, index);
+      if (next === draftLayout) return false;
+      updateLayout(() => next);
       setSelectedId(tree.id);
       setShowLeftPanel(true);
       setShowRightPanel(true);
       if (!parentId) setLeftTab('sections');
       setSelectedFieldKey(null);
       rightScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
     },
-    [insertionTarget, updateLayout, setSelectedId],
-  );
-
-  const handleAddSection = useCallback(
-    (type: string) => handleAddTemplate(buildSection(type)),
-    [handleAddTemplate],
+    [insertionTarget, draftLayout, isLocked, warnLocked, updateLayout, setSelectedId],
   );
 
   // ── Top-level reorder ──────────────────────────────────────────────
@@ -519,7 +518,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
             {/* Add Panel Modal */}
             {insertionTarget && (
               <AddSectionPanel
-                onAdd={handleAddSection}
+                layout={draftLayout}
                 onAddTemplate={handleAddTemplate}
                 onClose={closeAddPanel}
                 addingToContainer={insertionTarget.parentId !== null}

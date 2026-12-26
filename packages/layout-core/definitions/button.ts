@@ -1,8 +1,9 @@
-import { childRules } from '../rules';
 import type { BlockDefinition } from '../types';
 
 export const button = {
-  childRule: childRules['button'],
+  category: 'navigation',
+  keywords: ['cta', 'action'],
+  childRule: 'none',
   generate: true,
   displayName: 'Button',
   description: 'A call-to-action button with customizable style',
@@ -24,49 +25,42 @@ export const button = {
     backgroundColor: '',
   },
   schema: {
-    textColor: { type: 'color', label: 'Text Color' },
-    backgroundColor: { type: 'color', label: 'Background Color' },
-    label: { type: 'string', label: 'Button Label', placeholder: 'Click Me' },
+    textColor: { responsive: true, type: 'color', label: 'Text Color' },
+    backgroundColor: { responsive: true, type: 'color', label: 'Background Color' },
+    label: { bindable: true, type: 'string', label: 'Button Label', placeholder: 'Click Me' },
     href: {
+      bindable: true,
       type: 'link',
       label: 'Link / URL',
       placeholder: '#about or /page or https://...',
     },
-    variant: {
-      type: 'select',
-      label: 'Style',
-      options: ['solid', 'ghost', 'outline'],
-    },
-    size: {
-      type: 'select',
-      label: 'Size',
-      options: ['xs', 'sm', 'md', 'lg', 'xl'],
-    },
+    variant: { responsive: true, type: 'select', label: 'Style', options: ['solid', 'ghost', 'outline'] },
+    size: { responsive: true, type: 'select', label: 'Size', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     shape: {
+      responsive: true,
       type: 'select',
       label: 'Shape',
       options: ['default', 'square', 'pill', 'icon-only'],
     },
     alignX: {
+      responsive: true,
       type: 'select',
       label: 'Horizontal (X)',
       options: ['left', 'center', 'right'],
     },
-    alignY: {
-      type: 'select',
-      label: 'Vertical (Y)',
-      options: ['top', 'middle', 'bottom'],
-    },
+    alignY: { responsive: true, type: 'select', label: 'Vertical (Y)', options: ['top', 'middle', 'bottom'] },
     icon: { type: 'icon', label: 'Icon', hasPosition: true },
-    fullWidth: { type: 'boolean', label: 'Full Width' },
+    fullWidth: { responsive: true, type: 'boolean', label: 'Full Width' },
     external: { type: 'boolean', label: 'Open in new tab' },
     margin: {
+      responsive: true,
       type: 'spacing',
       label: 'Margin',
       placeholder: '0',
       description: 'CSS shorthand — e.g. 8px 16px',
     },
     padding: {
+      responsive: true,
       type: 'spacing',
       label: 'Padding',
       placeholder: '0',

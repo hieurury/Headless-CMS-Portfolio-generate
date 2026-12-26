@@ -2,7 +2,20 @@
 
 **Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push [M6](M6_DYNAMIC_CONTENT.md) tại [d55dbe6](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/d55dbe6061b1e3a048b93204d7b6ff1a0228ff28). Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
 
-Đã push [M6.1 · Trình thiết kế](M6_1_EDITOR.md) tại [4ab235a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/4ab235a97eec50ada4683a21003439615144596d). [M6.2](M6_2_RESPONSIVE.md), [M6.2.1](M6_2_1_EDITOR_UI.md) và npm Workspaces ở commit [275aaac](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/275aaac81ad16599b9937009cc5eecbce632d0a1). Backend và frontend ở chế độ development đã build thành công. Chưa kiểm thử chức năng. Xem [task 37](../task/task-37.md) trước khi tiếp tục M6.3.
+Đã push [M6.1 · Trình thiết kế](M6_1_EDITOR.md) tại [4ab235a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/4ab235a97eec50ada4683a21003439615144596d). [M6.2](M6_2_RESPONSIVE.md), [M6.2.1](M6_2_1_EDITOR_UI.md) và npm Workspaces ở commit [275aaac](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/275aaac81ad16599b9937009cc5eecbce632d0a1). Backend và frontend ở chế độ development đã build thành công. Chưa kiểm thử chức năng. Xem [task 37](../task/task-37.md).
+
+**[M6.3 · Thư viện component](M6_3_COMPONENT_LIBRARY.md)** đã triển khai trên nhánh hiện tại. Có 45 loại block, 16 loại được phép sinh bằng AI. Đã build backend và frontend development, Vite còn cảnh báo bundle lớn. Chưa kiểm thử chức năng, tích hợp MongoDB hay Gemini. Chưa commit hoặc push M6.3.
+
+- [Task 38 · Định nghĩa block](../task/task-38.md)
+- [Task 39 · Bố cục](../task/task-39.md)
+- [Task 40 · Điều hướng](../task/task-40.md)
+- [Task 41 · Nội dung](../task/task-41.md)
+- [Task 42 · Đa phương tiện](../task/task-42.md)
+- [Task 43 · Điều khiển form](../task/task-43.md)
+- [Task 44 · Bảng chèn](../task/task-44.md)
+- [Task 45 · Tích hợp và tài liệu](../task/task-45.md)
+
+Bước tiếp theo là nghiệm thu theo hướng dẫn M6.3 rồi triển khai M6.4 về thành phần dùng chung và theme khi có yêu cầu.
 
 ## Tiếp tục ở đâu
 

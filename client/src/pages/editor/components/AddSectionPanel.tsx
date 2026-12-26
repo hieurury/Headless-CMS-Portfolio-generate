@@ -1,32 +1,46 @@
+import { sectionLibrary, stackPreset } from '../../../core/registry/sectionLibrary';
+import { useLibraryDrag, useLibraryIds, type Destination } from './insertLibrary';
+import { blockLabelsVi } from './libraryLabels';
 import { Dialog } from 'radix-ui';
 import { Input, Select } from '../../../components/ui/fields';
 import { ScrollArea } from '../../../components/ui/scroll';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, CornerDownLeft, ImageIcon, Plus, Search, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CornerDownLeft,
+  GripVertical,
+  Star,
+  Layers,
+  ImageIcon,
+  Plus,
+  Search,
+  X,
+} from 'lucide-react';
 import clsx from 'clsx';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import { componentRegistry } from '../../../core/registry/ComponentRegistry';
 import { templateLibrary, TEMPLATE_CATEGORIES } from '../../../core/registry/templateLibrary';
-import { RuntimeSection } from '../../../core/renderer/PageRenderer';
+import { PageRenderer, RuntimeSection } from '../../../core/renderer/PageRenderer';
 import { gridLayout, flexLayout } from '../../../core/renderer/geometry';
 import { buildSection } from '../../../features/editor/sections';
-import type { LayoutSection } from '../../../core/types/layout.types';
+import type { LayoutSection, PageLayout } from '../../../core/types/layout.types';
 import { panelSearch } from './panelSearch';
 
 interface AddSectionPanelProps {
-  onAdd: (type: string) => void;
-  onAddTemplate: (tree: LayoutSection) => void;
+  layout: PageLayout;
+  onAddTemplate: (tree: LayoutSection, target?: Destination) => boolean;
   onClose: () => void;
   addingToContainer?: boolean;
 }
 
-type Group = 'blocks' | 'layout' | 'templates';
+type Group = 'blocks' | 'layout' | 'sections' | 'templates';
 type Label = { name: string; description?: string };
 type InsertItem = Label & {
   id: string;
   group: Group;
-  category?: string;
+  category: string;
   icon: ReactNode;
   build: () => LayoutSection;
 };
@@ -43,9 +57,16 @@ const categoryNames: Record<string, string> = {
   hero: 'Mở đầu',
   layout: 'Bố cục',
   components: 'Thành phần',
+  media: 'Đa phương tiện',
+  content: 'Nội dung',
+  forms: 'Biểu mẫu',
 };
 
-export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContainer }: AddSectionPanelProps) {
+export function AddSectionPanel({ layout, onAddTemplate, onClose, addingToContainer }: AddSectionPanelProps) {
+  const [recent, remember] = useLibraryIds('recent');
+  const [favorites, toggle] = useLibraryIds('favorites');
+  const [collection, setCollection] = useState('all');
+  const [invalid, setInvalid] = useState(false);
   const [tab, setTab] = useState<Group | 'all'>('all');
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
@@ -55,29 +76,63 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
   const language = useUIStore((state) => state.language);
   const vi = language === 'vi';
   const tr = t(language).editor.addSectionPanel;
-  const groupNames = { blocks: tr.blocks, layout: tr.layout, templates: tr.templates };
+  const groupNames = {
+    blocks: tr.blocks,
+    layout: tr.layout,
+    sections: vi ? 'Khu vực' : 'Sections',
+    templates: tr.templates,
+  };
   const groups = Object.keys(groupNames) as Group[];
-  const blockLabels: Record<string, Label> = tr.componentEntries;
+  const blockLabels: Record<string, Label> = vi
+    ? { ...tr.componentEntries, ...blockLabelsVi }
+    : tr.componentEntries;
   const matches = panelSearch(search);
 
   const results: InsertItem[] = [];
   for (const entry of componentRegistry.getAll()) {
     if (entry.isInternal) continue;
-    const group = entry.isContainer ? 'layout' : 'blocks';
+    const group = entry.category === 'layout' ? 'layout' : 'blocks';
     const { name, description } = blockLabels[entry.type] ?? {
       name: entry.displayName,
       description: entry.description,
     };
-    if (!matches(entry.type, name, description, entry.displayName, entry.description, groupNames[group]))
+    if (
+      !matches(
+        entry.type,
+        name,
+        description,
+        entry.displayName,
+        entry.description,
+        groupNames[group],
+        entry.category,
+        categoryNames[entry.category],
+        ...(entry.keywords ?? []),
+      )
+    )
       continue;
     results.push({
       id: entry.type,
       name,
       description,
       group,
+      category: entry.category,
       icon: entry.icon,
       build: () => buildSection(entry.type),
     });
+  }
+  if (matches('Stack flex column vertical bố cục xếp dọc'))
+    results.push({
+      id: 'stack',
+      name: vi ? 'Xếp dọc' : 'Stack',
+      description: vi ? 'Flex xếp các phần tử theo chiều dọc.' : 'A vertical Flex preset.',
+      group: 'layout',
+      category: 'layout',
+      icon: <Layers size={16} />,
+      build: stackPreset,
+    });
+  for (const section of sectionLibrary(vi)) {
+    if (matches(section.id, section.name, section.description, groupNames.sections))
+      results.push({ ...section, group: 'sections', category: 'sections' });
   }
   for (const template of templateLibrary) {
     const { name, description } =
@@ -98,29 +153,56 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
     results.push({ ...template, name, description, group: 'templates' });
   }
 
-  const sections = groups
-    .filter((group) => tab === 'all' || tab === group)
-    .map((group) => ({
-      group,
-      items: results.filter(
-        (item) => item.group === group && (category === 'all' || item.category === category),
-      ),
-    }));
+  const filtered = results.filter(
+    (item) => (tab === 'all' || item.group === tab) && (category === 'all' || item.category === category),
+  );
+  const groupsByCategory = Array.from(
+    new Set(filtered.map((item) => (item.group === 'templates' ? 'templates' : item.category))),
+  );
+  const chosen = collection === 'favorites' ? favorites : recent;
+  const sections =
+    collection === 'all'
+      ? groupsByCategory.map((group) => ({
+          group,
+          title:
+            group === 'templates'
+              ? tr.templates
+              : group === 'sections'
+                ? groupNames.sections
+                : vi
+                  ? categoryNames[group]
+                  : group[0].toUpperCase() + group.slice(1),
+          items: filtered.filter(
+            (item) => (item.group === 'templates' ? 'templates' : item.category) === group,
+          ),
+        }))
+      : [
+          {
+            group: collection,
+            title: collection === 'favorites' ? (vi ? 'Yêu thích' : 'Favorites') : vi ? 'Gần đây' : 'Recent',
+            items: chosen.flatMap((id) => filtered.filter((item) => item.id === id)),
+          },
+        ];
   const items = sections.flatMap((section) => section.items);
-  const current = items[active];
+  const current = items[active] ?? items[0];
   const select = (index: number) => {
     setActive(index);
     list.current?.querySelectorAll('[role="option"]')[index]?.scrollIntoView({ block: 'nearest' });
   };
-  const insert = (item: InsertItem) => {
-    if (item.group === 'templates') onAddTemplate(item.build());
-    else onAdd(item.id);
+  const insert = (item: InsertItem, target?: Destination) => {
+    if (!onAddTemplate(item.build(), target)) {
+      setInvalid(true);
+      return;
+    }
+    remember(item.id);
     onClose();
   };
+  const { handlers, overlay, dragging } = useLibraryDrag(layout, insert, vi);
 
   useLayoutEffect(() => {
     if (list.current) list.current.scrollTop = 0;
-  }, [search, tab, category]);
+    setInvalid(false);
+  }, [search, tab, category, collection]);
 
   return (
     <Dialog.Root
@@ -129,9 +211,16 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
         if (!open) onClose();
       }}
     >
+      {overlay}
       <Dialog.Portal>
-        <Dialog.Overlay data-editor-chrome className="fixed inset-0 z-[1000] bg-black/45" />
+        <Dialog.Overlay
+          style={dragging ? { opacity: 0 } : undefined}
+          data-editor-chrome
+          className="fixed inset-0 z-[1000] bg-black/45"
+        />
         <Dialog.Content
+          data-library-drag={dragging || undefined}
+          style={dragging ? { opacity: 0 } : undefined}
           aria-modal="true"
           data-editor-chrome
           aria-describedby={undefined}
@@ -225,6 +314,20 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
                   </span>
                 </button>
               ))}
+              <Select
+                label={vi ? 'Danh sách' : 'Library'}
+                className="ml-auto shrink-0 w-auto"
+                value={collection}
+                onValueChange={(value) => {
+                  setCollection(value);
+                  setActive(0);
+                }}
+                options={[
+                  { value: 'all', label: vi ? 'Thư viện' : 'Library' },
+                  { value: 'favorites', label: vi ? 'Yêu thích' : 'Favorites' },
+                  { value: 'recent', label: vi ? 'Gần đây' : 'Recent' },
+                ]}
+              />
               {tab === 'templates' && (
                 <Select
                   value={category}
@@ -255,11 +358,11 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
                 viewportClassName="p-2"
               >
                 {sections.map(
-                  ({ group, items: grouped }) =>
+                  ({ group, title, items: grouped }) =>
                     grouped.length > 0 && (
-                      <div key={group} role="group" aria-label={groupNames[group]}>
+                      <div key={group} role="group" aria-label={title}>
                         <div className="px-3 pt-3 pb-1 text-[11px] font-semibold text-[var(--color-text-muted)]">
-                          {groupNames[group]}
+                          {title}
                         </div>
                         {grouped.map((item) => (
                           <button
@@ -293,6 +396,36 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
               <div className="flex min-w-0 flex-1 flex-col gap-3 bg-[var(--color-bg)] border-l max-sm:border-t border-[var(--color-border)] p-5 max-sm:p-3">
                 {current ? (
                   <>
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <button
+                        type="button"
+                        className="flex items-center gap-1.5 py-1.5"
+                        aria-pressed={favorites.includes(current.id)}
+                        onClick={() => {
+                          toggle(current.id);
+                          if (collection === 'favorites') setActive(0);
+                        }}
+                      >
+                        <Star size={15} fill={favorites.includes(current.id) ? 'currentColor' : 'none'} />
+                        {vi ? 'Yêu thích' : 'Favorite'}
+                      </button>
+                      <button
+                        type="button"
+                        className="flex items-center gap-1 cursor-grab touch-none select-none py-1.5"
+                        {...handlers(current)}
+                        onClick={(event) => {
+                          if (event.detail === 0) insert(current);
+                        }}
+                      >
+                        <GripVertical size={15} />
+                        {vi ? 'Kéo vào trang' : 'Drag to canvas'}
+                      </button>
+                    </div>
+                    {invalid && (
+                      <div role="alert" className="text-xs">
+                        {vi ? 'Không thể chèn vào vị trí này.' : 'Cannot insert at this position.'}
+                      </div>
+                    )}
                     <InsertPreview key={current.id} item={current} vi={vi} />
                     <div className="flex items-center gap-3">
                       <div className="flex-1 min-w-0">
@@ -317,6 +450,7 @@ export function AddSectionPanel({ onAdd, onAddTemplate, onClose, addingToContain
                       className="block underline mt-3 mx-auto"
                       onClick={() => {
                         setTab('all');
+                        setCollection('all');
                         setCategory('all');
                         setSearch('');
                         setActive(0);
@@ -379,9 +513,9 @@ function InsertPreview({ item, vi }: { item: InsertItem; vi: boolean }) {
         ref={content}
         inert
         className="page-renderer pointer-events-none shrink-0 p-4"
-        style={{ width: item.group === 'templates' ? 960 : 400 }}
+        style={{ width: item.group === 'templates' || item.group === 'sections' ? 960 : 400 }}
       >
-        {item.group === 'layout' ? (
+        {item.group === 'layout' && componentRegistry.getEntry(section.type)?.isContainer ? (
           <div
             style={
               grid
@@ -390,25 +524,32 @@ function InsertPreview({ item, vi }: { item: InsertItem; vi: boolean }) {
                     gap: grid.gap,
                     [section.type === 'columns' ? 'gridTemplateColumns' : 'gridTemplateRows']: grid.template,
                   }
-                : section.type === 'flex'
-                  ? flexLayout(section)
-                  : undefined
+                : section.type === 'grid'
+                  ? { display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 16 }
+                  : section.type === 'flex'
+                    ? flexLayout(section)
+                    : undefined
             }
           >
-            {section.children?.map((slot) => (
-              <div
-                key={slot.id}
-                className="flex flex-1 items-center justify-center rounded border border-dashed border-[var(--color-text-faint)] bg-[var(--color-surface-2)] h-24"
-              >
-                <Plus size={18} className="text-[var(--color-text-muted)]" />
-              </div>
-            ))}
+            {(section.type === 'grid' ? [{ id: 'a' }, { id: 'b' }, { id: 'c' }] : section.children)?.map(
+              (slot) => (
+                <div
+                  key={slot.id}
+                  className="flex flex-1 items-center justify-center rounded border border-dashed border-[var(--color-text-faint)] bg-[var(--color-surface-2)] h-24"
+                >
+                  <Plus size={18} className="text-[var(--color-text-muted)]" />
+                </div>
+              ),
+            )}
           </div>
-        ) : section.type === 'image' && !section.props.url ? (
+        ) : (item.category === 'media' && section.type !== 'icon' && !section.props.url) ||
+          ['code', 'avatar'].includes(section.type) ? (
           <div className="flex flex-col items-center gap-2 text-sm text-[var(--color-text-muted)]">
-            <ImageIcon size={42} strokeWidth={1.25} />
-            {vi ? 'Chọn ảnh sau khi chèn' : 'Choose an image after inserting'}
+            <span className="[&>svg]:size-9">{item.icon ?? <ImageIcon size={42} />}</span>
+            {vi ? 'Thêm nội dung sau khi chèn' : 'Add content after inserting'}
           </div>
+        ) : item.group === 'sections' ? (
+          <PageRenderer detached layout={{ sections: [section] }} />
         ) : (
           <RuntimeSection section={section} />
         )}

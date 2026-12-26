@@ -1,13 +1,21 @@
 import { ComponentCategory } from '../schemas/component.schema';
-import {
-  blockCatalog,
-  blockTypes,
-  type BlockDefinition,
-  type FieldSchema,
-} from '@cms/layout-core/catalog';
+import { blockCatalog, blockTypes, type BlockDefinition, type FieldSchema } from '@cms/layout-core/catalog';
 
-function jsonField(field: FieldSchema) {
+function jsonField(field: FieldSchema): Record<string, unknown> {
+  if (field.type === 'array') {
+    return {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: Object.fromEntries(
+          Object.entries(field.itemSchema ?? {}).map(([name, child]) => [name, jsonField(child)]),
+        ),
+      },
+    };
+  }
   if (field.type === 'table') return { type: 'object' };
+  if (field.type === 'number' && field.step && field.step < 1)
+    return { type: 'number', minimum: field.min, maximum: field.max, multipleOf: field.step };
   if (field.type === 'number')
     return {
       type: ['integer', 'string'],
@@ -25,21 +33,13 @@ export const BUILT_IN_COMPONENTS = blockTypes.map((type) => {
     type,
     name: block.displayName,
     description: block.description,
-    category:
-      block.childRule !== 'none'
-        ? ComponentCategory.LAYOUT
-        : type === 'image'
-          ? ComponentCategory.MEDIA
-          : ComponentCategory.CONTENT,
-    version: '3.0.0',
+    category: block.category === 'forms' ? ComponentCategory.FORM : block.category,
+    version: '3.1.0',
     isBuiltIn: true,
     schema: {
       type: 'object',
       properties: Object.fromEntries(
-        Object.entries(block.schema).map(([key, field]) => [
-          key,
-          jsonField(field),
-        ]),
+        Object.entries(block.schema).map(([key, field]) => [key, jsonField(field)]),
       ),
     },
     defaultProps: block.defaultProps,
@@ -50,8 +50,6 @@ export const BUILT_IN_COMPONENTS = blockTypes.map((type) => {
 export const REMOVED_COMPONENT_TYPES = [
   'navbar',
   'text',
-  'divider',
-  'spacer',
   'card',
   'row',
   'section-wrapper',

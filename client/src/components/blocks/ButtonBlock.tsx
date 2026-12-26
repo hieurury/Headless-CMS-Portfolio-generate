@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useBlockLink } from './useBlockLink';
 
 // ─── Shared position maps ─────────────────────────────────────────────────────
 type AlignX = 'left' | 'center' | 'right';
@@ -89,32 +89,9 @@ export const ButtonBlock: React.FC<ButtonBlockProps> = ({
   const shapeClass = SHAPE_RADIUS[shape] ?? SHAPE_RADIUS.default;
 
   const isIconOnly = shape === 'icon-only';
-  const isExternalHref = external || href?.startsWith('http');
-  const isAnchor = href?.startsWith('#');
-  const isPageLink = href?.startsWith('/') && !href.startsWith('//');
-
-  const { username, portfolioSlug } = useParams<{ username: string; portfolioSlug: string }>();
-  const navigate = useNavigate();
-
-  let finalHref = href;
-  if (isPageLink && username && portfolioSlug) {
-    const pageSlug = href === '/' ? '' : href;
-    finalHref = `/${username}/${portfolioSlug}${pageSlug}`;
-  }
-
-  const handleClick = (e: React.MouseEvent) => {
-    // The editing canvas cancels navigation during click capture.
-    if (e.defaultPrevented) return;
-
-    if (isAnchor && href) {
-      e.preventDefault();
-      const target = document.getElementById(href.slice(1));
-      if (target) target.scrollIntoView({ behavior: 'smooth' });
-    } else if (isPageLink && username && portfolioSlug && !isExternalHref) {
-      e.preventDefault();
-      navigate(finalHref);
-    }
-  };
+  const resolveLink = useBlockLink();
+  const link = resolveLink(href, external);
+  const isExternalHref = Boolean(link.target);
 
   let SelectedIcon: React.ElementType | null = null;
   if (icon) {
@@ -135,7 +112,7 @@ export const ButtonBlock: React.FC<ButtonBlockProps> = ({
     <ExternalLink size={14} className="shrink-0 opacity-70" />
   ) : null;
 
-  const hasUrl = Boolean(href && href !== '#');
+  const hasUrl = Boolean(link.href && link.href !== '#');
   const sharedClasses = `
     group inline-flex items-center gap-2 font-medium transition-all duration-200
     ${variantClass} ${baseSize} ${shapeClass}
@@ -170,11 +147,9 @@ export const ButtonBlock: React.FC<ButtonBlockProps> = ({
     >
       {hasUrl ? (
         <a
-          href={finalHref}
+          {...link}
           data-cms-field="label"
-          target={isExternalHref ? '_blank' : undefined}
-          rel={isExternalHref ? 'noopener noreferrer' : undefined}
-          onClick={handleClick}
+          aria-label={isIconOnly ? label : undefined}
           className={sharedClasses}
         >
           {content}
@@ -183,7 +158,7 @@ export const ButtonBlock: React.FC<ButtonBlockProps> = ({
         <button
           type="button"
           data-cms-field="label"
-          onClick={handleClick}
+          aria-label={isIconOnly ? label : undefined}
           className={sharedClasses}
         >
           {content}

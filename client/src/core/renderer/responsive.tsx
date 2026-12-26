@@ -7,7 +7,7 @@ import {
   styleField,
   validStyle,
 } from '@cms/layout-core/responsive';
-import { boxStyles, isTextStyle } from '@cms/layout-core/compiler';
+import { boxStyles, isTextStyle, hasInnerLayout } from '@cms/layout-core/compiler';
 import type { Breakpoint, LayoutSection, StyleValue } from '../types/layout.types';
 import './responsive.css';
 
@@ -41,6 +41,7 @@ export function useComponentProps(raw: LayoutSection) {
   const frame = useContext(FrameContext);
   const active =
     frame === null &&
+    !hasInnerLayout(raw.type) &&
     !!raw.responsive &&
     [raw.responsive.tablet, raw.responsive.mobile].some(
       (layer) =>

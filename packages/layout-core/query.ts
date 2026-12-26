@@ -1,3 +1,5 @@
+import { blockCatalog, blockTypes, type BlockDefinition } from './catalog';
+
 export interface BlockQuery {
   collectionId: string;
   mode: 'list' | 'detail';
@@ -9,11 +11,10 @@ export interface BlockQuery {
 }
 
 // Only content slots can be bound. Style, handlers and arbitrary paths stay outside the query language.
-export const bindableProps: Record<string, readonly string[]> = {
-  heading: ['text'],
-  description: ['text'],
-  badge: ['text'],
-  link: ['label', 'href'],
-  button: ['label', 'href'],
-  image: ['url', 'alt'],
-};
+export const bindableProps: Record<string, readonly string[]> = Object.fromEntries(
+  blockTypes.flatMap((type) => {
+    const block: BlockDefinition = blockCatalog[type];
+    const keys = Object.keys(block.schema).filter((key) => block.schema[key].bindable);
+    return keys.length ? [[type, keys]] : [];
+  }),
+);
