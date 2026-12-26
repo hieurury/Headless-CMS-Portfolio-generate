@@ -148,6 +148,9 @@ export const ButtonBlock: React.FC<ButtonBlockProps> = ({
       {hasUrl ? (
         <a
           {...link}
+          data-project-button={shape}
+          data-solid-brand={variant === 'solid' && !backgroundColor || undefined}
+          style={{backgroundColor:backgroundColor || undefined,color:textColor || undefined}}
           data-cms-field="label"
           aria-label={isIconOnly ? label : undefined}
           className={sharedClasses}
@@ -157,6 +160,9 @@ export const ButtonBlock: React.FC<ButtonBlockProps> = ({
       ) : (
         <button
           type="button"
+          data-project-button={shape}
+          data-solid-brand={variant === 'solid' && !backgroundColor || undefined}
+          style={{backgroundColor:backgroundColor || undefined,color:textColor || undefined}}
           data-cms-field="label"
           aria-label={isIconOnly ? label : undefined}
           className={sharedClasses}

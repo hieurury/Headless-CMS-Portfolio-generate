@@ -1,3 +1,5 @@
+import { DesignContext } from '../../../features/design/DesignContext';
+import { colorTokens, themeColors } from '@cms/layout-core/responsive';
 import { fieldGroup } from '@cms/layout-core/catalog';
 import {
   Checkbox,
@@ -183,6 +185,8 @@ function PageColorPicker({
   onChange: (color: string) => void;
   placeholder?: string;
 }) {
+  const design = React.useContext(DesignContext);
+  const vi = useUIStore((state) => state.language === 'vi');
   const page = usePageStore((state) => state.current?.draft ?? state.current);
   const palette = page?.meta?.colors?.light;
   const colors = palette
@@ -190,14 +194,41 @@ function PageColorPicker({
         (color): color is string => typeof color === 'string',
       )
     : [];
+  const tokenIndex = colorTokens.indexOf(value);
   return (
-    <ColorPicker
-      label={label}
-      value={value}
-      onValueChange={onChange}
-      colors={colors}
-      placeholder={placeholder}
-    />
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap gap-1">
+        {themeColors.map((key, i) => {
+          const color = design?.theme[key];
+          if (!color && i !== tokenIndex) return null;
+          const name = vi ? ['Chính', 'Phụ', 'Chữ', 'Nền'][i] : key;
+          return (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={i === tokenIndex}
+              title={color ? name : vi ? 'Chưa đặt màu chung' : 'Unset project color'}
+              className="inline-flex items-center gap-1 rounded border border-[var(--color-border)] px-1 py-1 text-[11px] aria-pressed:border-current"
+              onClick={() => onChange(i === tokenIndex ? '' : colorTokens[i])}
+            >
+              <span
+                className="size-3 rounded-full border border-current/20"
+                style={{ backgroundColor: color }}
+              />
+              {name}
+              {!color ? ' !' : ''}
+            </button>
+          );
+        })}
+      </div>
+      <ColorPicker
+        label={label}
+        value={tokenIndex < 0 ? value : (design?.theme[themeColors[tokenIndex]] ?? '')}
+        onValueChange={onChange}
+        colors={colors}
+        placeholder={placeholder}
+      />
+    </div>
   );
 }
 

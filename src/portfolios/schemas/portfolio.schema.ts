@@ -1,3 +1,4 @@
+import type { DesignState } from '@cms/layout-core/design';
 import type { SourcePolicy } from '../../projects/project-source';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
@@ -190,6 +191,9 @@ export class PortfolioMeta {
 
 @Schema({ timestamps: true, collection: 'portfolios' })
 export class Portfolio {
+  @Prop({ type: Object, select: false, default: undefined })
+  design?: DesignState;
+
   // Unversioned documents are legacy sites. All creates initialize revision 1 explicitly.
   @Prop({ type: Object, default: undefined, select: false })
   sourcePolicy?: SourcePolicy;

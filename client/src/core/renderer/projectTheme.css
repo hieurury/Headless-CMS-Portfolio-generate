@@ -1,0 +1,13 @@
+[data-project-headings] :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--cms-heading-font);
+}
+[data-project-size] [data-cms-text] p.text-base {
+  font-size: inherit;
+}
+[data-project-radius] [data-project-button='default'] {
+  border-radius: var(--cms-radius);
+}
+[data-project-primary] [data-project-button][data-solid-brand] {
+  background-color: var(--cms-primary);
+  border-color: var(--cms-primary);
+}

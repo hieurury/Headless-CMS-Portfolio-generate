@@ -33,6 +33,8 @@ export function styleField(type: string, key: string): FieldSchema | undefined {
 }
 
 const lengthPattern = /^(?:0|(?:\d{1,5}(?:\.\d{1,4})?|\.\d{1,4})(?:px|rem|em|vw|vh|%))$/;
+export const themeColors = ['primary', 'secondary', 'text', 'background'] as const;
+export const colorTokens = themeColors.map((key) => 'var(--cms-' + key + ')');
 const hex = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 function validLength(value: unknown): boolean {
   return typeof value === 'string' && lengthPattern.test(value);
@@ -93,7 +95,10 @@ export function validStyle(type: string, key: string, value: unknown): value is 
     case 'boolean':
       return typeof value === 'boolean';
     case 'color':
-      return typeof value === 'string' && (value === '' || value === 'transparent' || hex.test(value));
+      return (
+        typeof value === 'string' &&
+        (value === '' || value === 'transparent' || hex.test(value) || colorTokens.includes(value))
+      );
     case 'spacing':
       return typeof value === 'string' && validSpacing(key, value);
     default:

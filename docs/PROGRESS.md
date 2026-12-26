@@ -4,7 +4,7 @@
 
 Đã push [M6.1 · Trình thiết kế](M6_1_EDITOR.md) tại [4ab235a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/4ab235a97eec50ada4683a21003439615144596d). [M6.2](M6_2_RESPONSIVE.md), [M6.2.1](M6_2_1_EDITOR_UI.md) và npm Workspaces ở commit [275aaac](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/275aaac81ad16599b9937009cc5eecbce632d0a1). Backend và frontend ở chế độ development đã build thành công. Chưa kiểm thử chức năng. Xem [task 37](../task/task-37.md).
 
-**[M6.3 · Thư viện component](M6_3_COMPONENT_LIBRARY.md)** đã triển khai trên nhánh hiện tại. Có 45 loại block, 16 loại được phép sinh bằng AI. Đã build backend và frontend development, Vite còn cảnh báo bundle lớn. Chưa kiểm thử chức năng, tích hợp MongoDB hay Gemini. Chưa commit hoặc push M6.3.
+**[M6.3 · Thư viện component](M6_3_COMPONENT_LIBRARY.md)** đã push lên `codex/refactor-posttype-post` tại [f9b0c7c](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/f9b0c7ce483fa6e23675e817362ae77a69e8f883). Có 45 loại block, 16 loại được phép sinh bằng AI. Đã build backend và frontend development, Vite còn cảnh báo bundle lớn. Chưa kiểm thử chức năng, tích hợp MongoDB hay Gemini.
 
 - [Task 38 · Định nghĩa block](../task/task-38.md)
 - [Task 39 · Bố cục](../task/task-39.md)
@@ -15,7 +15,11 @@
 - [Task 44 · Bảng chèn](../task/task-44.md)
 - [Task 45 · Tích hợp và tài liệu](../task/task-45.md)
 
-Bước tiếp theo là nghiệm thu theo hướng dẫn M6.3 rồi triển khai M6.4 về thành phần dùng chung và theme khi có yêu cầu.
+- [Task 46 · Commit và push M6.3](../task/task-46.md)
+
+**[M6.4 · Thành phần và thiết kế dùng chung](M6_4_GLOBAL_COMPONENTS.md)** đã triển khai cục bộ, chưa commit hoặc push. Mỗi Project có thư viện bản gốc, Header, Footer và theme với bước lưu nháp và xuất bản riêng. Các Page có thể ghi đè chữ hoặc tách bản liên kết. Backend và frontend development đã build thành công. Vite còn cảnh báo bundle lớn. Chưa chạy test tự động hay kiểm thử trên trình duyệt và MongoDB. Xem [task 47](../task/task-47.md).
+
+Bước tiếp theo là nghiệm thu thủ công M6.3 và [M6.4](M6_4_GLOBAL_COMPONENTS.md#tự-kiểm-tra). Mốc tiếp theo trong roadmap là M6.5 về tìm kiếm, lọc và phân trang.
 
 ## Tiếp tục ở đâu
 

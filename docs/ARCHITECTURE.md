@@ -48,6 +48,7 @@ flowchart LR
 - **Nháp trang.** [M5](M5_PAGE_DRAFTS.md) thêm một snapshot tùy chọn vào Pages. PagesService quản lý cả hai nhóm API. PublishedPages chỉ chọn trường gốc đã công khai. Editor và hai trang xem dùng chung PageSurface.
 - **Trang động.** [DynamicModule](../src/dynamic/dynamic.module.ts) dùng PublishedEntries của ContentModule để đọc dữ liệu đã cấp cho Project. ProjectPreviewController và PublicService dùng chung DynamicLayouts. SitemapService tra từng slug hợp lệ theo cùng quyền. Pages lưu cấu hình trong layout và chốt `detailRoute` cùng bản xuất bản. [ProjectCardService](../src/projects/project-card.service.ts) gọi ContentService và ProjectsService trong cùng giao dịch để tạo Collection, xuất bản Entry và cấp quyền sau khi chủ Project xác nhận. Xem [M6](M6_DYNAMIC_CONTENT.md).
 - **Block và editor.** [Danh mục dùng chung](../packages/layout-core/catalog.ts) cấp metadata cho Components, AI và registry React. [M4](M4_BLOCKS_EDITOR.md) tách lệnh và lịch sử trong `features/editor` khỏi `PageRenderer` dùng chung cho preview và trang công khai. Editor giữ lịch sử theo phiên. Block React nhận thuộc tính từ bên gọi. Chỉ các công cụ chỉnh sửa đọc `EditorContext`. ERD không đổi.
+- **[M6.4](M6_4_GLOBAL_COMPONENTS.md).** PortfoliosModule quản lý thiết kế, bản nháp, phiên bản đang công khai và revision trên Portfolio. PublishedPagesModule tách lớp đọc Page đã xuất bản cho bước xác minh thiết kế. PagesService xác thực tham chiếu qua ProjectDesignService. PublicService chỉ lấy các bản gốc đã xuất bản cần cho trang và mở rộng trước khi gọi DynamicLayouts. Thư viện và bản nháp được loại khỏi response công khai.
 - **[M6.3](M6_3_COMPONENT_LIBRARY.md).** React và NestJS dùng cùng 45 định nghĩa. Quy tắc cây, trường gắn dữ liệu, tùy chọn responsive và danh sách 16 block cho AI đều lấy từ catalog. Bộ biên dịch CSS phiên bản 2 bổ sung bố cục trong Section, Grid, Spacer và Divider. Registry MongoDB chỉ thêm type còn thiếu khi khởi động. Các mẫu trong editor tạo cây độc lập.
 - **Từ M6.2.1.** React và NestJS cùng dùng [layout-core](../packages/layout-core) qua npm Workspaces. Package khai báo các đường dẫn được phép import trong [exports](../packages/layout-core/package.json). Vite đọc TypeScript, Node đọc JavaScript đã biên dịch. Khi build, TypeScript dùng project references để biên dịch package trước backend. [PagesRepository](../src/pages/pages.repository.ts) biên dịch CSS từ mẫu trước khi nhân bản dữ liệu động. Page lưu `compiledCss` và `styleVersion` trên bản công khai, ngoài `draft`. [PublishedPages](../src/pages/published-pages.ts) chỉ lấy hai trường này khi đọc toàn bộ trang. PublicService trả CSS cùng layout, mỗi bản lặp dùng `styleId` trỏ tới ID block gốc. [Chi tiết và cách thử](M6_2_1_EDITOR_UI.md).
 - **Components và Media.** ComponentRegistrySync gọi ComponentsRepository khi khởi động. UploadService kiểm tra quyền, gọi CloudinaryProvider và MediaRepository. Không tự chạy đồng bộ registry trên cơ sở dữ liệu thật để kiểm tra refactor.
@@ -94,7 +95,7 @@ Truy vấn quản trị có thể trả về Mongoose document với dữ liệu
 
 <a id="erd-hien-tai"></a>
 
-## ERD hiện tại · MongoDB sau M5
+## ERD hiện tại · MongoDB sau M6.4
 
 Tên khối là tên collection vật lý. Mỗi khối chỉ liệt kê các trường cần để đọc quan hệ. `PK` là định danh, `UK` là khóa duy nhất và `FK` chỉ tham chiếu logic do ứng dụng quản lý. Ký hiệu `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều.
 
@@ -131,6 +132,7 @@ erDiagram
         string slug
         array pages
         object sourcePolicy
+        object design
         boolean isPublished
     }
     pages {

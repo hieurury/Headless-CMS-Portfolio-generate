@@ -1,8 +1,9 @@
+import { designLayout } from '@cms/layout-core/design';
 import { DynamicLayouts } from '../dynamic/dynamic-layouts';
 import { PublishedEntries } from '../content/published-entries';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PublishedPages } from '../pages/published-pages';
-import { publishedStyles } from '../pages/page-styles';
+import { publishedStyles, compilePageStyles } from '../pages/page-styles';
 import { PublishedPortfolios } from '../portfolios/published-portfolios';
 import { PublishedPosts } from '../posts/published-posts';
 import { AccountsService } from '../accounts/accounts.service';
@@ -169,9 +170,15 @@ export class PublicService {
         `Page "${pageSlug}" not found or is not published`,
       );
 
+    const design = await this.publishedPortfolios.readDesign(
+      portfolio._id,
+      accountId,
+      fullPage.layout,
+    );
+    const template = designLayout(fullPage.layout, design);
     const { layout, title } = await this.dynamic
       .forProject(String(accountId), portfolio.sourcePolicy)
-      .render(fullPage.layout, { pages: allPages, entrySlug });
+      .render(template, { pages: allPages, entrySlug });
     return {
       portfolio: {
         title: portfolio.title,
@@ -186,7 +193,10 @@ export class PublicService {
         title: title ?? fullPage.title,
         slug: fullPage.slug,
         layout,
-        ...publishedStyles(fullPage),
+        ...(template === fullPage.layout
+          ? publishedStyles(fullPage)
+          : compilePageStyles(template)),
+        ...(design && { projectTheme: design.theme }),
         meta: fullPage.meta,
       },
       allPages: allPages

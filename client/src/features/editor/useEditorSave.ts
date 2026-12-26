@@ -27,7 +27,7 @@ function matches(item: PendingUpload, sectionId: string, fieldKey = 'url') {
   return item.sectionId === sectionId && (item.fieldKey ?? 'url') === fieldKey;
 }
 
-async function resolveUploads(layout: PageLayout, uploads: PendingUpload[]) {
+export async function resolveUploads(layout: PageLayout, uploads: PendingUpload[]) {
   let sections = layout.sections;
   for (const item of uploads) {
     if (!findSectionById(sections, item.sectionId)) continue;
@@ -37,33 +37,9 @@ async function resolveUploads(layout: PageLayout, uploads: PendingUpload[]) {
   return sections === layout.sections ? layout : { ...layout, sections };
 }
 
-export function useEditorSave({
-  page,
-  portfolioId,
-  pageId,
-  draftLayout,
-  changed,
-  markSaved,
-  resetEditor,
-}: SaveOptions) {
-  const update = usePageStore((state) => state.update);
+export function useUploadQueue() {
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
-  const publish = usePageStore((state) => state.publish);
-  const discardDraft = usePageStore((state) => state.discardDraft);
-  const { showAlert, showConfirm } = useAlertStore();
-  const lang = t(useUIStore((state) => state.language)).editor.draft;
-  const [operation, setOperation] = useState<DraftOperation | null>(null);
-  const locked = useRef(false);
-  const [metaChanges, setMetaChanges] = useState<PageMeta | null>(null);
-  const editMeta = (patch: PageMeta) => setMetaChanges((current) => ({ ...current, ...patch }));
-  const source = page?._id === pageId ? getEditablePage(page) : null;
-  const editablePage =
-    source && metaChanges ? { ...source, meta: { ...source.meta, ...metaChanges } } : source;
-  const [savedFeedback, setSavedFeedback] = useState(false);
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const mounted = useRef(false);
   const activeUploads = useRef<PendingUpload[]>([]);
-  const isDirty = changed || pendingUploads.length > 0 || metaChanges !== null;
 
   useEffect(() => {
     for (const item of activeUploads.current) {
@@ -74,10 +50,7 @@ export function useEditorSave({
   }, [pendingUploads]);
 
   useEffect(() => {
-    mounted.current = true;
     return () => {
-      mounted.current = false;
-      clearTimeout(savedTimer.current);
       for (const item of activeUploads.current) URL.revokeObjectURL(item.objectUrl);
     };
   }, []);
@@ -97,6 +70,42 @@ export function useEditorSave({
     [],
   );
 
+  return { pendingUploads, setPendingUploads, setPendingUpload, removePendingUpload };
+}
+
+export function useEditorSave({
+  page,
+  portfolioId,
+  pageId,
+  draftLayout,
+  changed,
+  markSaved,
+  resetEditor,
+}: SaveOptions) {
+  const update = usePageStore((state) => state.update);
+  const { pendingUploads, setPendingUploads, setPendingUpload, removePendingUpload } = useUploadQueue();
+  const publish = usePageStore((state) => state.publish);
+  const discardDraft = usePageStore((state) => state.discardDraft);
+  const { showAlert, showConfirm } = useAlertStore();
+  const lang = t(useUIStore((state) => state.language)).editor.draft;
+  const [operation, setOperation] = useState<DraftOperation | null>(null);
+  const locked = useRef(false);
+  const [metaChanges, setMetaChanges] = useState<PageMeta | null>(null);
+  const editMeta = (patch: PageMeta) => setMetaChanges((current) => ({ ...current, ...patch }));
+  const source = page?._id === pageId ? getEditablePage(page) : null;
+  const editablePage =
+    source && metaChanges ? { ...source, meta: { ...source.meta, ...metaChanges } } : source;
+  const [savedFeedback, setSavedFeedback] = useState(false);
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const mounted = useRef(false);
+  const isDirty = changed || pendingUploads.length > 0 || metaChanges !== null;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearTimeout(savedTimer.current);
+    };
+  }, []);
   const run = async (action: DraftOperation, execute: () => Promise<void>) => {
     if (locked.current || !mounted.current) return false;
     locked.current = true;

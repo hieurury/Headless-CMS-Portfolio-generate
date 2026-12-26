@@ -4,7 +4,8 @@ import { PageSurface } from '../../core/renderer/PageSurface';
 import { getEditablePage } from '../../features/pages/page.service';
 import { usePageStore } from '../../features/pages/pageStore';
 import { useAuthStore } from '../../features/auth/authStore';
-import { DynamicPreview } from '../../features/dynamic/DynamicPreview';
+import { DesignContext, DesignPreview } from '../../features/design/DesignContext';
+import { useProjectDesign } from '../../features/design/useProjectDesign';
 import { ArrowLeft, Loader2, Code2 } from 'lucide-react';
 
 /**
@@ -17,6 +18,7 @@ import { ArrowLeft, Loader2, Code2 } from 'lucide-react';
  */
 export const PortfolioPreviewPage: React.FC = () => {
   const { portfolioId, pageId } = useParams<{ portfolioId: string; pageId: string }>();
+  const project = useProjectDesign(portfolioId!);
   const { user } = useAuthStore();
   const { current: stored, fetchOne, isLoading, error } = usePageStore();
 
@@ -26,7 +28,8 @@ export const PortfolioPreviewPage: React.FC = () => {
     }
   }, [portfolioId, pageId, fetchOne]);
 
-  if (isLoading) {
+  if (project.error) return <div role="alert">{project.error}</div>;
+  if (isLoading || !project.state) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -92,9 +95,11 @@ export const PortfolioPreviewPage: React.FC = () => {
       </div>
 
       {/* Runtime Renderer — the core of Phase 2 */}
-      <PageSurface meta={page.meta}>
-        <DynamicPreview projectId={page.portfolio} layout={page.layout} />
-      </PageSurface>
+      <DesignContext.Provider value={project.design}>
+        <PageSurface meta={page.meta}>
+          <DesignPreview projectId={page.portfolio} layout={page.layout} />
+        </PageSurface>
+      </DesignContext.Provider>
     </div>
   );
 };

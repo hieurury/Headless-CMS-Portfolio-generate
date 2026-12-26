@@ -1,7 +1,9 @@
+import { instanceType, type ProjectDesign } from '@cms/layout-core/design';
+import { DesignContext } from '../../../features/design/DesignContext';
 import { useBreakpoint } from '../../../core/renderer/responsive';
 import { resolveStyle } from '@cms/layout-core/responsive';
 import { MonitorOff } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronRight,
   ChevronsDownUp,
@@ -46,16 +48,8 @@ interface LayerProps {
   onAddClick: () => void;
   onAddChild: (parentId: string) => void;
   onReorder: (oldIndex: number, newIndex: number) => void;
-  onReorderChildren: (
-    parentId: string,
-    oldIndex: number,
-    newIndex: number,
-  ) => void;
-  onMoveToContainer: (
-    id: string,
-    parentId: string | null,
-    index?: number,
-  ) => void;
+  onReorderChildren: (parentId: string, oldIndex: number, newIndex: number) => void;
+  onMoveToContainer: (id: string, parentId: string | null, index?: number) => void;
   onReplaceEmptySlot: (id: string, slotId: string) => void;
 }
 
@@ -68,28 +62,29 @@ interface Layer {
 }
 type Position = 'before' | 'after' | 'inside';
 
-function buildTree(sections: LayoutSection[]) {
+function buildTree(sections: LayoutSection[], design?: ProjectDesign) {
   const tree = new Map<string, Layer>();
   function visit(nodes: LayoutSection[], ancestors: string[]) {
     for (const node of nodes) {
       if (!node || node.type === '_colpad') continue;
       const entry = componentRegistry.getEntry(node.type);
-      const branch = !!node.children?.some(
-        (child) => child && child.type !== '_colpad',
-      );
+      const branch = !!node.children?.some((child) => child && child.type !== '_colpad');
       const grid = node.type === 'rows' || node.type === 'columns';
       const full =
         grid &&
-        (node.children ?? []).filter(
-          (child) =>
-            child && child.type !== '_empty' && child.type !== '_colpad',
-        ).length >= Number(node.props[node.type]);
+        (node.children ?? []).filter((child) => child && child.type !== '_empty' && child.type !== '_colpad')
+          .length >= Number(node.props[node.type]);
       tree.set(node.id, {
         node,
         ancestors,
         branch,
         acceptsChildren: !!entry?.isContainer && !full,
-        label: node.name || entry?.displayName || node.type,
+        label:
+          node.name ||
+          (node.type === instanceType &&
+            design?.components.find((c) => c.id === node.props.componentId)?.name) ||
+          entry?.displayName ||
+          node.type,
       });
       if (branch) visit(node.children!, [...ancestors, node.id]);
     }
@@ -114,15 +109,11 @@ function destination(event: DragMoveEvent, tree: Map<string, Layer>) {
   const source = tree.get(String(event.active.id));
   if (!hit || !source) return;
   const target = tree.get(String(hit.id));
-  if (!target || source === target || target.ancestors.includes(source.node.id))
-    return;
+  if (!target || source === target || target.ancestors.includes(source.node.id)) return;
   const fraction = hit.data?.fraction;
   const slot = target.node.type === '_empty';
   let position: Position = fraction < 0.5 ? 'before' : 'after';
-  if (
-    slot ||
-    (target.acceptsChildren && fraction >= 0.25 && fraction <= 0.75)
-  ) {
+  if (slot || (target.acceptsChildren && fraction >= 0.25 && fraction <= 0.75)) {
     position = 'inside';
   } else {
     const parentId = target.ancestors.at(-1);
@@ -200,10 +191,7 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
     if (name && conflicts(panel.sections)) {
       useAlertStore
         .getState()
-        .showAlert(
-          vi ? 'Tên neo đã được dùng.' : 'This anchor is already in use.',
-          'error',
-        );
+        .showAlert(vi ? 'Tên neo đã được dùng.' : 'This anchor is already in use.', 'error');
       return;
     }
     onNameChange(id, name);
@@ -212,14 +200,8 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
   const hideLabel = hidden ? (vi ? 'Hiện' : 'Show') : vi ? 'Ẩn' : 'Hide';
   const lockLabel = locked ? (vi ? 'Mở khóa' : 'Unlock') : vi ? 'Khóa' : 'Lock';
   const session = vi ? 'trong phiên chỉnh sửa' : 'in this editing session';
-  const renameHint = vi
-    ? 'Nhấp đúp hoặc F2 để đổi tên neo'
-    : 'Double-click or F2 to rename anchor';
-  const layerHint = slot
-    ? tr.addBlockInside
-    : disabled
-      ? label
-      : label + ' · ' + renameHint + ' · Alt + ↑/↓';
+  const renameHint = vi ? 'Nhấp đúp hoặc F2 để đổi tên neo' : 'Double-click or F2 to rename anchor';
+  const layerHint = slot ? tr.addBlockInside : disabled ? label : label + ' · ' + renameHint + ' · Alt + ↑/↓';
 
   return (
     <div
@@ -255,17 +237,7 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
           type="button"
           className="cms-layer__arrow"
           aria-expanded={expanded}
-          aria-label={
-            (expanded
-              ? vi
-                ? 'Thu gọn'
-                : 'Collapse'
-              : vi
-                ? 'Mở rộng'
-                : 'Expand') +
-            ' ' +
-            label
-          }
+          aria-label={(expanded ? (vi ? 'Thu gọn' : 'Collapse') : vi ? 'Mở rộng' : 'Expand') + ' ' + label}
           onClick={toggle}
         >
           <ChevronRight size={13} />
@@ -308,11 +280,7 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
           onClick={(event) => {
             if (slot) {
               if (!disabled) panel.onAddChild(id);
-            } else
-              panel.onSelect(
-                id,
-                event.shiftKey || event.ctrlKey || event.metaKey,
-              );
+            } else panel.onSelect(id, event.shiftKey || event.ctrlKey || event.metaKey);
           }}
           onDoubleClick={() => {
             if (!disabled && !slot) setEditing(true);
@@ -324,24 +292,14 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
               event.stopPropagation();
               setEditing(true);
             }
-            if (
-              event.altKey &&
-              (event.key === 'ArrowUp' || event.key === 'ArrowDown')
-            ) {
+            if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
               event.preventDefault();
               event.stopPropagation();
-              const siblings = parent
-                ? findSectionById(panel.sections, parent)?.children
-                : panel.sections;
-              const items =
-                siblings?.filter(
-                  (s) => s && s.type !== '_colpad' && s.type !== '_empty',
-                ) ?? [];
+              const siblings = parent ? findSectionById(panel.sections, parent)?.children : panel.sections;
+              const items = siblings?.filter((s) => s && s.type !== '_colpad' && s.type !== '_empty') ?? [];
               const up = event.key === 'ArrowUp';
-              const neighbor =
-                items[items.findIndex((s) => s.id === id) + (up ? -1 : 1)];
-              if (neighbor && !isLocked(neighbor.id))
-                moveRelative(id, neighbor.id, up ? 'before' : 'after');
+              const neighbor = items[items.findIndex((s) => s.id === id) + (up ? -1 : 1)];
+              if (neighbor && !isLocked(neighbor.id)) moveRelative(id, neighbor.id, up ? 'before' : 'after');
             }
           }}
         >
@@ -350,21 +308,13 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
           {hiddenByStyle && (
             <MonitorOff
               size={13}
-              aria-label={
-                vi
-                  ? 'Ẩn trên trang ở kích thước này'
-                  : 'Hidden on page at this width'
-              }
+              aria-label={vi ? 'Ẩn trên trang ở kích thước này' : 'Hidden on page at this width'}
             />
           )}
           {count > 0 && (
             <small
               className="cms-layer-override"
-              aria-label={
-                vi
-                  ? 'Thuộc tính đặt riêng ở kích thước này'
-                  : 'Local styles for this width'
-              }
+              aria-label={vi ? 'Thuộc tính đặt riêng ở kích thước này' : 'Local styles for this width'}
             >
               {count}
             </small>
@@ -375,11 +325,7 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
       {!editing && !previewMode && (
         <div className="cms-layer__actions">
           {!disabled && (entry?.isContainer || slot) && (
-            <Button
-              title={tr.addBlockInside}
-              type="button"
-              onClick={() => panel.onAddChild(id)}
-            >
+            <Button title={tr.addBlockInside} type="button" onClick={() => panel.onAddChild(id)}>
               <Plus size={13} />
             </Button>
           )}
@@ -414,11 +360,7 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
               type="button"
               className="cms-layer__delete"
               onClick={async () => {
-                if (
-                  await useAlertStore
-                    .getState()
-                    .showConfirm(tr.removeConfirm.replace('{type}', label))
-                ) {
+                if (await useAlertStore.getState().showConfirm(tr.removeConfirm.replace('{type}', label))) {
                   panel.onDelete(id);
                 }
               }}
@@ -433,18 +375,16 @@ function LayerRow({ layer, panel, expanded, toggle, drop, vi }: RowProps) {
 }
 
 export function LayersPanel(panel: LayerProps) {
-  const { moveRelative, isLocked, setHoveredId, previewMode } =
-    useEditorContext();
+  const { moveRelative, isLocked, setHoveredId, previewMode } = useEditorContext();
   const language = useUIStore((state) => state.language);
   const tr = t(language).editor.layersPanel;
   const vi = language === 'vi';
-  const tree = useMemo(() => buildTree(panel.sections), [panel.sections]);
+  const design = useContext(DesignContext);
+  const tree = useMemo(() => buildTree(panel.sections, design), [panel.sections, design]);
   const [collapsed, setCollapsed] = useState(new Set<string>());
   const [moving, setMoving] = useState<string | null>(null);
   const [hint, setHint] = useState<ReturnType<typeof destination>>(undefined);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const selected = panel.selectedIds.at(-1);
   const rows = Array.from(tree.values());
   const branches = rows.filter((item) => item.branch);
@@ -492,25 +432,17 @@ export function LayersPanel(panel: LayerProps) {
     <div className="cms-layers">
       <div className="cms-layers__bar">
         <span>{tr.title}</span>
-        <span className="cms-layers__count">
-          {rows.filter(({ node }) => node.type !== '_empty').length}
-        </span>
+        <span className="cms-layers__count">{rows.filter(({ node }) => node.type !== '_empty').length}</span>
         {!!branches.length && (
           <Button
             title={toggleLabel}
             type="button"
             onClick={() => {
-              setCollapsed(
-                new Set(canExpand ? [] : branches.map(({ node }) => node.id)),
-              );
+              setCollapsed(new Set(canExpand ? [] : branches.map(({ node }) => node.id)));
               setHoveredId(null);
             }}
           >
-            {canExpand ? (
-              <ChevronsUpDown size={14} />
-            ) : (
-              <ChevronsDownUp size={14} />
-            )}
+            {canExpand ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
           </Button>
         )}
         {!previewMode && (
@@ -553,9 +485,7 @@ export function LayersPanel(panel: LayerProps) {
           );
         })}
         <DragOverlay dropAnimation={null}>
-          {moving && (
-            <div className="cms-layers__drag">{tree.get(moving)?.label}</div>
-          )}
+          {moving && <div className="cms-layers__drag">{tree.get(moving)?.label}</div>}
         </DragOverlay>
       </DndContext>
     </div>

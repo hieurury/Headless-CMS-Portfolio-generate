@@ -1,6 +1,6 @@
 import type { StyleValue } from '../../../core/types/layout.types';
 import type { ReactNode, RefObject } from 'react';
-import { Layers, Globe, Settings, X, Lock } from 'lucide-react';
+import { Component, Layers, Globe, Settings, X, Lock } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { ScrollArea } from '../../../components/ui/scroll';
 import { Button } from '../../../components/ui/primitives';
@@ -14,11 +14,13 @@ import { t } from '../../../i18n';
 import clsx from 'clsx';
 import { HEADER_H, LAYERS_WIDTH, PROPERTIES_WIDTH } from './editorDimensions';
 
-export type LeftTab = 'sections' | 'settings';
+export type LeftTab = 'sections' | 'settings' | 'design';
 
 interface SidebarProps {
   children: ReactNode;
   seoPanel: ReactNode;
+  designPanel?: ReactNode;
+  instanceFields?: ReactNode;
   onStyleChange: (id: string, key: string | null, value?: StyleValue) => void;
   showLeftPanel: boolean;
   showRightPanel: boolean;
@@ -32,6 +34,8 @@ interface SidebarProps {
 export function EditorSidebars({
   children,
   seoPanel,
+  designPanel,
+  instanceFields,
   onStyleChange,
   showLeftPanel,
   showRightPanel,
@@ -81,7 +85,12 @@ export function EditorSidebars({
               {(
                 [
                   { key: 'sections' as LeftTab, label: tr.tabs.layers, icon: Layers },
-                  { key: 'settings' as LeftTab, label: tr.tabs.settings, icon: Globe },
+                  ...(designPanel
+                    ? [
+                        { key: 'design' as LeftTab, label: vi ? 'Chung' : 'Shared', icon: Component },
+                        { key: 'settings' as LeftTab, label: 'SEO', icon: Globe },
+                      ]
+                    : []),
                 ] as const
               ).map(({ key, label, icon: Icon }) => (
                 <Tabs.Trigger
@@ -115,6 +124,17 @@ export function EditorSidebars({
                 />
               </ScrollArea>
             </Tabs.Content>
+            {designPanel && (
+              <Tabs.Content value="design" className="flex-1 min-h-0" tabIndex={-1}>
+                <ScrollArea
+                  aria-label={vi ? 'Thiết kế chung' : 'Shared design'}
+                  className="h-full"
+                  viewportClassName="p-3"
+                >
+                  {designPanel}
+                </ScrollArea>
+              </Tabs.Content>
+            )}
             <Tabs.Content value="settings" className="flex-1 min-h-0" tabIndex={-1}>
               <ScrollArea aria-label={tr.tabs.settings} className="h-full" viewportClassName="p-3">
                 {seoPanel}
@@ -126,7 +146,8 @@ export function EditorSidebars({
                 {sections.length} {vi ? 'lớp gốc' : 'root layers'}
               </span>
               <span>
-                {componentRegistry.getTypes().length} {vi ? 'loại block' : 'block types'}
+                {componentRegistry.getAll().filter((entry) => !entry.isInternal).length}{' '}
+                {vi ? 'loại block' : 'block types'}
               </span>
             </div>
           </aside>
@@ -148,8 +169,7 @@ export function EditorSidebars({
               <div className="flex items-center gap-2 min-w-0">
                 <Settings size={13} className="text-[var(--color-text)] font-semibold shrink-0" />
                 <span className="text-xs font-semibold text-[var(--color-text)] truncate">
-                  {componentRegistry.getEntry(selectedSection.type)?.displayName ??
-                    selectedSection.type}
+                  {componentRegistry.getEntry(selectedSection.type)?.displayName ?? selectedSection.type}
                 </span>
                 {selectedId && findParent(sections, selectedId)?.parent && (
                   <span className="text-[10px] text-[var(--color-text-faint)] font-mono">
@@ -158,9 +178,7 @@ export function EditorSidebars({
                 )}
               </div>
             ) : (
-              <span className="text-xs text-[var(--color-text-faint)]">
-                {tr.selectionPanel.noSelection}
-              </span>
+              <span className="text-xs text-[var(--color-text-faint)]">{tr.selectionPanel.noSelection}</span>
             )}
             <Button
               title={vi ? 'Bỏ chọn' : 'Clear selection'}
@@ -189,19 +207,21 @@ export function EditorSidebars({
                   inert={isLocked(selectedSection.id)}
                   className={isLocked(selectedSection.id) ? 'opacity-60' : ''}
                 >
-                  <SmartPropEditor
-                    section={selectedSection}
-                    onStyleChange={(key, value) => onStyleChange(selectedSection.id, key, value)}
-                    bindings={selectedSection.bindings}
-                    key={selectedSection.id}
-                    sectionId={selectedSection.id}
-                    sectionName={selectedSection.name}
-                    sectionType={selectedSection.type}
-                    props={selectedSection.props || {}}
-                    focusFieldKey={selectedFieldKey}
-                    onChange={(newProps) => onPropsChange(selectedSection.id, newProps)}
-                    onNameChange={(name) => onNameChange(selectedSection.id, name)}
-                  />
+                  {instanceFields ?? (
+                    <SmartPropEditor
+                      section={selectedSection}
+                      onStyleChange={(key, value) => onStyleChange(selectedSection.id, key, value)}
+                      bindings={selectedSection.bindings}
+                      key={selectedSection.id}
+                      sectionId={selectedSection.id}
+                      sectionName={selectedSection.name}
+                      sectionType={selectedSection.type}
+                      props={selectedSection.props || {}}
+                      focusFieldKey={selectedFieldKey}
+                      onChange={(newProps) => onPropsChange(selectedSection.id, newProps)}
+                      onNameChange={(name) => onNameChange(selectedSection.id, name)}
+                    />
+                  )}
                 </div>
               </div>
             ) : (
@@ -212,9 +232,7 @@ export function EditorSidebars({
                 <p className="text-sm text-[var(--color-text-faint)] font-medium">
                   {tr.selectionPanel.noSelection}
                 </p>
-                <p className="text-xs text-[var(--color-text-muted)] mt-1">
-                  {tr.selectionPanel.clickToEdit}
-                </p>
+                <p className="text-xs text-[var(--color-text-muted)] mt-1">{tr.selectionPanel.clickToEdit}</p>
                 <p className="text-xs text-[var(--color-text)] font-semibold/50 mt-3 text-center leading-relaxed">
                   {tr.selectionPanel.clickTextImages}
                 </p>

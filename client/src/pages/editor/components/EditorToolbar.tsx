@@ -1,3 +1,4 @@
+import { useAlertStore } from '../../../store/alertStore';
 import { Button, IconButton } from '../../../components/ui/primitives';
 import { useEditorContext } from '../../../core/context/EditorContext';
 import { findSectionById } from '../../../core/utils/layoutUtils';
@@ -25,7 +26,7 @@ import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import clsx from 'clsx';
 import { HEADER_H } from './editorDimensions';
-import { Database } from 'lucide-react';
+import { Component, Database } from 'lucide-react';
 
 import type { CanvasWidth } from './useCanvasView';
 
@@ -46,6 +47,8 @@ interface ToolbarProps {
   showAiPanel: boolean;
   onToggleAi: () => void;
   onAdd: () => void;
+  onDesign: () => void;
+  designDirty: boolean;
   onData: () => void;
   onSettings: () => void;
   onSave: () => void;
@@ -76,6 +79,8 @@ export function EditorToolbar({
   onToggleAi,
   onAdd,
   onData,
+  onDesign,
+  designDirty,
   onSettings,
   onSave,
   isDirty,
@@ -104,7 +109,20 @@ export function EditorToolbar({
     >
       <Button
         title={vi ? 'Về danh sách trang' : 'Back to pages'}
-        onClick={() => navigate(`/${username}/dashboard/portfolios/${portfolioId}`)}
+        onClick={async () => {
+          if (
+            isDirty &&
+            !(await useAlertStore
+              .getState()
+              .showConfirm(
+                vi
+                  ? 'Rời trình chỉnh sửa và bỏ các thay đổi chưa lưu?'
+                  : 'Leave the editor and discard unsaved changes?',
+              ))
+          )
+            return;
+          navigate(`/${username}/dashboard/portfolios/${portfolioId}`);
+        }}
         className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
       >
         <ArrowLeft size={16} />
@@ -207,6 +225,16 @@ export function EditorToolbar({
         <span className="workbench-caption">{tr.topbar.add}</span>
       </Button>
 
+      <Button
+        title={vi ? 'Thiết kế chung' : 'Shared design'}
+        onClick={onDesign}
+        disabled={busy}
+        className="flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[var(--color-surface-2)] text-xs font-medium hover:bg-[var(--color-text)]/15"
+      >
+        <Component size={14} />
+        <span className="workbench-caption">{vi ? 'Dùng chung' : 'Shared'}</span>
+        {designDirty && <span aria-label={vi ? 'Chưa lưu' : 'Unsaved'}>•</span>}
+      </Button>
       <Button
         type="button"
         title={vi ? 'Dữ liệu' : 'Data'}

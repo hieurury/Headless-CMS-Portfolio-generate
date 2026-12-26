@@ -50,6 +50,14 @@ export class PublishedPages {
       > | null>()
       .exec();
   }
+  liveLayouts(portfolio: Types.ObjectId) {
+    return this.model
+      .find({ portfolio, isPublished: true })
+      .select('layout slug')
+      .lean()
+      .cursor();
+  }
+
   listForSitemap(portfolio: Types.ObjectId) {
     return this.model
       .find({ portfolio, isPublished: true })

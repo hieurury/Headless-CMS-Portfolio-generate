@@ -72,23 +72,8 @@ export interface PortfolioMeta {
 // ─── Design System Constants ──────────────────────────────────────────────────
 
 /** Available Google Fonts */
-export const AVAILABLE_FONTS = [
-  'Inter',
-  'Roboto',
-  'Poppins',
-  'Lato',
-  'Outfit',
-  'Nunito',
-  'Raleway',
-  'Open Sans',
-  'Source Sans Pro',
-  'DM Sans',
-  'Playfair Display',
-  'Merriweather',
-  'Lora',
-  'EB Garamond',
-  'Source Code Pro',
-] as const;
+import { AVAILABLE_FONTS } from '@cms/layout-core/design';
+export { AVAILABLE_FONTS };
 
 export type AvailableFont = (typeof AVAILABLE_FONTS)[number];
 

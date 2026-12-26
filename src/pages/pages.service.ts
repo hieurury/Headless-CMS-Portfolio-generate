@@ -1,3 +1,4 @@
+import { ProjectDesignService } from '../portfolios/project-design.service';
 import { InjectConnection } from '@nestjs/mongoose';
 import type { Connection } from 'mongoose';
 import {
@@ -17,6 +18,7 @@ import { pageDraft, pageSlug, validateContent } from './page-draft';
 export class PagesService {
   constructor(
     @InjectConnection() private readonly db: Connection,
+    private readonly designs: ProjectDesignService,
     private readonly pages: PagesRepository,
     private readonly portfolios: PortfoliosService,
   ) {}
@@ -28,6 +30,13 @@ export class PagesService {
   ): Promise<PageDocument> {
     await this.portfolios.requireForPages(portfolioId, ownerId);
     validateContent(dto);
+    if (dto.layout)
+      await this.designs.validatePage(
+        portfolioId,
+        ownerId,
+        dto.layout,
+        !!dto.isPublished,
+      );
     const slug = pageSlug(dto.slug);
     await this.requireAvailableSlug(portfolioId, slug);
     try {
@@ -105,11 +114,13 @@ export class PagesService {
         );
       }
       return dto.isPublished
-        ? this.publishPage(page)
+        ? this.publishPage(page, ownerId)
         : this.commit(this.pages.hide(page));
     }
     if (!hasContent) throw new BadRequestException('No page changes supplied');
     validateContent(dto);
+    if (dto.layout)
+      await this.designs.validatePage(portfolioId, ownerId, dto.layout, false);
     const draft = pageDraft(page, dto);
     if (dto.slug !== undefined && draft.slug !== page.slug) {
       await this.requireAvailableSlug(portfolioId, draft.slug, pageId);
@@ -118,10 +129,19 @@ export class PagesService {
   }
 
   async publish(portfolioId: string, pageId: string, ownerId: string) {
-    return this.publishPage(await this.findOne(portfolioId, pageId, ownerId));
+    return this.publishPage(
+      await this.findOne(portfolioId, pageId, ownerId),
+      ownerId,
+    );
   }
 
-  private async publishPage(page: PageDocument) {
+  private async publishPage(page: PageDocument, ownerId: string) {
+    await this.designs.validatePage(
+      String(page.portfolio),
+      ownerId,
+      (page.draft ?? page).layout,
+      true,
+    );
     const slug = page.draft?.slug ?? page.slug;
     await this.requireAvailableSlug(
       String(page.portfolio),

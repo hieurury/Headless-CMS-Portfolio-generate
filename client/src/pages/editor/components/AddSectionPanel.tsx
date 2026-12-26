@@ -1,10 +1,12 @@
+import { instance } from '@cms/layout-core/design';
+import { DesignContext } from '../../../features/design/DesignContext';
 import { sectionLibrary, stackPreset } from '../../../core/registry/sectionLibrary';
 import { useLibraryDrag, useLibraryIds, type Destination } from './insertLibrary';
 import { blockLabelsVi } from './libraryLabels';
 import { Dialog } from 'radix-ui';
 import { Input, Select } from '../../../components/ui/fields';
 import { ScrollArea } from '../../../components/ui/scroll';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -53,6 +55,7 @@ const vietnameseTemplates: Record<string, Label> = {
 };
 
 const categoryNames: Record<string, string> = {
+  shared: 'Dùng chung',
   navigation: 'Điều hướng',
   hero: 'Mở đầu',
   layout: 'Bố cục',
@@ -88,7 +91,20 @@ export function AddSectionPanel({ layout, onAddTemplate, onClose, addingToContai
     : tr.componentEntries;
   const matches = panelSearch(search);
 
+  const design = useContext(DesignContext);
   const results: InsertItem[] = [];
+  for (const item of design?.components ?? []) {
+    if (item.archived || !matches(item.name, 'shared global component dùng chung', item.root.type)) continue;
+    results.push({
+      id: 'shared-' + item.id,
+      group: 'blocks',
+      category: 'shared',
+      name: item.name,
+      description: vi ? 'Liên kết với bản gốc trong dự án.' : 'Linked to the main component in this project.',
+      icon: componentRegistry.getEntry('global-component')?.icon,
+      build: () => instance(crypto.randomUUID(), item.id),
+    });
+  }
   for (const entry of componentRegistry.getAll()) {
     if (entry.isInternal) continue;
     const group = entry.category === 'layout' ? 'layout' : 'blocks';

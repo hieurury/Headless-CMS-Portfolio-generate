@@ -8,6 +8,11 @@
     "build": "tsc -b"
   },
   "exports": {
+    "./design": {
+      "types": "./design.ts",
+      "browser": "./design.ts",
+      "default": "./dist/design.js"
+    },
     "./catalog": {
       "types": "./catalog.ts",
       "browser": "./catalog.ts",

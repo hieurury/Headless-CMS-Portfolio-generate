@@ -1,3 +1,4 @@
+import { json, type RequestHandler } from 'express';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
 
@@ -16,6 +17,12 @@ export function configureHttp(app: INestApplication) {
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
   });
+
+  // Nest detects registered parsers by function name. Keep its global JSON
+  // parser in place and raise the limit for this one design route only.
+  const parse = json({ limit: '1mb' });
+  const designBody: RequestHandler = (req, res, next) => parse(req, res, next);
+  app.use('/api/v1/portfolios/:portfolioId/design/draft', designBody);
 
   // ─── Global Validation Pipe ──────────────────────────────────────
   app.useGlobalPipes(

@@ -1,3 +1,6 @@
+import { instanceType } from '@cms/layout-core/design';
+import { InstanceView } from '../../features/design/DesignContext';
+import { Component as ComponentIcon } from 'lucide-react';
 import { blockCatalog, blockTypes, type BlockType, type BlockDefinition } from '@cms/layout-core/catalog';
 import { makeEmptySlot } from '../renderer/dropTargets';
 import React from 'react';
@@ -82,4 +85,15 @@ for (const type of blockTypes) {
   });
 }
 
+// A reference is an editor-only leaf. Public pages receive the expanded tree.
+componentRegistry.register({
+  type: instanceType,
+  displayName: 'Shared component',
+  category: 'layout',
+  component: InstanceView,
+  icon: <ComponentIcon size={16} />,
+  isInternal: true,
+  isAtom: true,
+  defaultProps: {},
+});
 export { componentRegistry };

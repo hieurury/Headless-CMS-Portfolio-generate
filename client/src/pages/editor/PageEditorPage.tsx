@@ -1,3 +1,11 @@
+import { instanceType, type Master } from '@cms/layout-core/design';
+import { useProjectDesign } from '../../features/design/useProjectDesign';
+import { DesignPanel, InstanceFields } from '../../features/design/DesignPanel';
+import { useMasterEditor } from '../../features/design/useMasterEditor';
+import { DesignContext } from '../../features/design/DesignContext';
+import { useUIStore } from '../../store/uiStore';
+import { Input } from '../../components/ui/fields';
+import { Button } from '../../components/ui/primitives';
 import { TooltipProvider } from '../../components/ui/primitives';
 import { breakpointAt } from '@cms/layout-core/responsive';
 import { changeStyle } from '../../features/editor/styleCommands';
@@ -34,6 +42,7 @@ import { EditorSplitView } from './components/EditorSplitView';
 import { EditorViewport } from './components/EditorViewport';
 import { arrayMove } from '@dnd-kit/sortable';
 import {
+  replaceSection,
   findSectionById,
   addChildToSection,
   updateSectionName,
@@ -109,18 +118,29 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   }, [portfolioId, pageId, fetchOne, fetchPortfolio]);
 
   // -- Sync draft when page loads ---------------------------------------------
-  const {
-    draftLayout,
-    history,
-    future,
-    changed,
-    load,
-    updateLayout: edit,
-    handleUndo,
-    handleRedo,
-    markSaved,
-  } = useLayoutHistory();
-  const tools = useBlockTools(draftLayout, edit);
+  const vi = useUIStore((state) => state.language === 'vi');
+  const project = useProjectDesign(portfolioId);
+  const master = useMasterEditor(project);
+  const pageHistory = useLayoutHistory();
+  const { changed, load, markSaved } = pageHistory;
+  const { draftLayout, history, future, handleUndo, handleRedo } = master.item ? master.history : pageHistory;
+  const pageTools = useBlockTools(pageHistory.draftLayout, pageHistory.updateLayout);
+  const masterTools = useBlockTools(master.history.draftLayout, master.history.updateLayout);
+  const tools = master.item ? masterTools : pageTools;
+  const selected = selectedId ? findSectionById(draftLayout.sections, selectedId) : null;
+  const editingId = master.item?.id;
+  const lastEdit = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!editingId && lastEdit.current) {
+      setLeftTab('design');
+      setSelectedId(null);
+      setSelectedFieldKey(null);
+      setPreviewMode(false);
+      setShowLeftPanel(true);
+      setShowRightPanel(true);
+    }
+    lastEdit.current = editingId;
+  }, [editingId, setSelectedId]);
   const { updateLayout, containsLock, isLocked, isHidden, warnLocked } = tools;
   useEffect(() => {
     setSelectedIds((ids) => {
@@ -128,28 +148,15 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       return ids.length === present.length ? ids : present;
     });
   }, [draftLayout]);
-  const {
-    pendingUploads,
-    setPendingUpload,
-    removePendingUpload,
-    isDirty,
-    operation,
-    editablePage: page,
-    editMeta,
-    saveSettings,
-    handlePublish,
-    handleDiscard,
-    savedFeedback,
-    handleSave,
-  } = useEditorSave({
+  const pageSave = useEditorSave({
     page: loaded ? storedPage : null,
     portfolioId,
     pageId,
-    draftLayout,
+    draftLayout: pageHistory.draftLayout,
     changed,
     markSaved,
     resetEditor(layout) {
-      tools.resetTools();
+      pageTools.resetTools();
       load(layout);
       setSelectedId(null);
       setSelectedFieldKey(null);
@@ -158,6 +165,52 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       setShowSettingsModal(false);
     },
   });
+  const { pendingUploads, setPendingUpload, removePendingUpload } = master.item ? master.queue : pageSave;
+  const {
+    isDirty,
+    operation,
+    editablePage: page,
+    editMeta,
+    saveSettings,
+    handlePublish,
+    handleDiscard,
+    savedFeedback,
+  } = pageSave;
+  const handleSave = master.item
+    ? master.save
+    : async () => {
+        if (project.dirty) {
+          setShowLeftPanel(true);
+          setLeftTab('design');
+          if (!(await project.write(false))) return;
+        }
+        await pageSave.handleSave();
+      };
+  const openMaster = (item: Master) => {
+    if (operation || project.busy) return;
+    setPreviewMode(false);
+    setShowAiPanel(false);
+    setShowLeftPanel(true);
+    setShowRightPanel(true);
+    setLeftTab('sections');
+    setSelectedId(item.root.id);
+    setSelectedFieldKey(null);
+    masterTools.resetTools();
+    master.open(item);
+  };
+  const replaceSelected = (node: LayoutSection) => {
+    if (!selected || containsLock(selected.id)) return;
+    const detached = selected.type === instanceType && node.type !== instanceType;
+    updateLayout((layout) => ({
+      ...layout,
+      sections: replaceSection(layout.sections, selected.id, node),
+      ...(detached && selected.props.componentId === project.design.headerId && { hideHeader: true }),
+      ...(detached && selected.props.componentId === project.design.footerId && { hideFooter: true }),
+    }));
+    setSelectedId(node.id);
+    setSelectedFieldKey(null);
+    setShowRightPanel(true);
+  };
   const initializedPageId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -228,7 +281,10 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     (tree: LayoutSection, target: Destination | null = insertionTarget) => {
       if (!target) return false;
       const { parentId, index } = target;
-      if (parentId && isLocked(parentId)) { warnLocked(); return false; }
+      if (parentId && isLocked(parentId)) {
+        warnLocked();
+        return false;
+      }
       const next = insertBlock(draftLayout, tree, parentId, index);
       if (next === draftLayout) return false;
       updateLayout(() => next);
@@ -277,7 +333,13 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     new Set(pendingUploads.map((upload) => upload.sectionId)),
   );
   const shortcutsDisabled =
-    showSettingsModal || showData || !!operation || !!insertionTarget || !!contextMenuState;
+    master.saving ||
+    project.busy ||
+    showSettingsModal ||
+    showData ||
+    !!operation ||
+    !!insertionTarget ||
+    !!contextMenuState;
   useEditorShortcuts({
     disabled: shortcutsDisabled,
     preview: previewMode,
@@ -352,7 +414,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
 
   // ── AI layout replace ─────────────────────────────────────────────
   const handleAiLayout = (layout: PageLayout) => {
-    updateLayout(() => layout);
+    updateLayout((current) => ({ ...current, ...layout }));
     setSelectedId(null);
     setSelectedFieldKey(null);
     setLeftTab('sections');
@@ -390,8 +452,17 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     return () => window.removeEventListener('mousedown', clear);
   }, [handleSectionSelect]);
 
+  if (!project.state && project.error)
+    return (
+      <div role="alert" className="p-6">
+        {project.error}{' '}
+        <Button className="underline" onClick={project.reload}>
+          {vi ? 'Tải lại' : 'Retry'}
+        </Button>
+      </div>
+    );
   if (page?._id !== pageId && error && !isLoading) return <div role="alert">{error}</div>;
-  if (page?._id !== pageId) {
+  if (page?._id !== pageId || !project.state) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 size={36} className="animate-spin text-[var(--color-text)] font-semibold" />
@@ -401,164 +472,232 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
 
   return (
     <TooltipProvider delayDuration={380} skipDelayDuration={150}>
-    <FrameContext.Provider value={frameWidth}>
-      <EditorSplitView
-        showAiPanel={showAiPanel}
-        onClose={() => setShowAiPanel(false)}
-        assistant={
-          <AiGeneratePanel
-            portfolioId={portfolioId}
-            pageId={pageId}
-            currentLayout={draftLayout}
-            onLayoutGenerated={handleAiLayout}
-          />
-        }
+      <DesignContext.Provider
+        value={master.item ? { theme: project.design.theme, components: [] } : project.design}
       >
-        <EditorProvider
-          value={{
-            ...tools,
-            ...blockActions,
-            isEditorMode: true,
-            previewMode,
-            pointerMode,
-            selectedSectionId: selectedId,
-            selectedSectionIds: selectedIds,
-            selectedFieldKey,
-            sections: draftLayout.sections,
-            onSectionSelect: handleSectionSelect,
-            onFieldSelect: handleFieldSelect,
-            onPointerModeChange: setPointerMode,
-            onTogglePreviewMode: () => setPreviewMode((p) => !p),
-            onSectionReorder: handleTopLevelReorder,
-            onAddChild: (id) => (isLocked(id) ? tools.warnLocked() : openAddPanel(id)),
-            onRemoveSections: handleRemoveSections,
-            onRemoveSection: handleRemoveSection,
-            onMoveToContainer: handleMoveToContainer,
-            onReorderChildren: handleReorderChildren,
-            onReplaceEmptySlot: handleReplaceEmptySlot,
-            onPropsChange: handlePropsChange,
-            onNameChange: handleNameChange,
-            pendingUploads,
-            setPendingUpload,
-            removePendingUpload,
-          }}
-        >
-          {/* Floating control panel */}
-          {!previewMode &&
-            !shortcutsDisabled &&
-            selectedId &&
-            !isLocked(selectedId) &&
-            !isHidden(selectedId) && <FloatingControlPanel />}
-
-          {/* Editor column wrapper */}
-          <div
-            inert={operation === 'discard' || operation === 'publish'}
-            className="cms-workbench flex flex-col bg-[var(--color-bg)]"
-            style={{ height: '100dvh', overflow: 'hidden', minWidth: 0 }}
-          >
-            <EditorToolbar
-              widthMode={widthMode}
-              onWidthChange={(mode) => setFrameWidth(frameWidths[mode])}
-              showLeft={showLeftPanel}
-              showRight={showRightPanel}
-              toggleLeft={() => setShowLeftPanel((p) => !p)}
-              toggleRight={() => setShowRightPanel((p) => !p)}
-              portfolioId={portfolioId}
-              portfolioTitle={portfolio?.title}
-              pageTitle={page?.title}
-              canUndo={history.length > 0}
-              canRedo={future.length > 0}
-              onUndo={handleUndo}
-              onRedo={handleRedo}
-              showAiPanel={showAiPanel}
-              onToggleAi={() => setShowAiPanel((p) => !p)}
-              onAdd={() => openAddPanel()}
-              onSettings={() => setShowSettingsModal(true)}
-              onData={() => setShowData(true)}
-              onSave={handleSave}
-              isDirty={isDirty}
-              operation={operation}
-              isPublished={page.isPublished}
-              hasDraft={!!page.draft}
-              onPublish={() => void handlePublish(!portfolio?.isPublished)}
-              onDiscard={() => void handleDiscard()}
-              savedFeedback={savedFeedback}
-            />
-            <EditorSidebars
-              onStyleChange={(id, key, value) =>
-                updateLayout(
-                  (layout) => changeStyle(layout, id, widthMode, key, value),
-                  key && value !== undefined ? JSON.stringify(['style', id, widthMode, key]) : undefined,
-                )
-              }
-              seoPanel={<SeoSettingsPanel title={page.title} meta={page.meta} onChange={editMeta} />}
-              showLeftPanel={showLeftPanel}
-              showRightPanel={showRightPanel}
-              leftTab={leftTab}
-              setLeftTab={setLeftTab}
-              onAdd={() => openAddPanel()}
-              onClearSelection={() => handleSectionSelect(null)}
-              rightScrollRef={rightScrollRef}
-            >
-              <EditorViewport
-                frameWidth={frameWidth}
-                onFrameWidth={setFrameWidth}
-                shortcutsDisabled={shortcutsDisabled}
-                widthMode={widthMode}
-                breadcrumb={<EditorBreadcrumb onRoot={() => handleSectionSelect(null)} />}
+        <FrameContext.Provider value={frameWidth}>
+          <EditorSplitView
+            showAiPanel={showAiPanel}
+            onClose={() => setShowAiPanel(false)}
+            assistant={
+              <AiGeneratePanel
                 portfolioId={portfolioId}
                 pageId={pageId}
-                page={page}
-                draftLayout={draftLayout}
-                onSelect={(ids) => setSelectedIds(ids.filter((id) => !isLocked(id) && !isHidden(id)))}
+                currentLayout={draftLayout}
                 onLayoutGenerated={handleAiLayout}
-                onAdd={() => openAddPanel()}
               />
-            </EditorSidebars>
-            {/* Add Panel Modal */}
-            {insertionTarget && (
-              <AddSectionPanel
-                layout={draftLayout}
-                onAddTemplate={handleAddTemplate}
-                onClose={closeAddPanel}
-                addingToContainer={insertionTarget.parentId !== null}
-              />
-            )}
+            }
+          >
+            <EditorProvider
+              value={{
+                ...tools,
+                ...blockActions,
+                isEditorMode: true,
+                previewMode,
+                pointerMode,
+                selectedSectionId: selectedId,
+                selectedSectionIds: selectedIds,
+                selectedFieldKey,
+                sections: draftLayout.sections,
+                onSectionSelect: handleSectionSelect,
+                onFieldSelect: handleFieldSelect,
+                onPointerModeChange: setPointerMode,
+                onTogglePreviewMode: () => setPreviewMode((p) => !p),
+                onSectionReorder: handleTopLevelReorder,
+                onAddChild: (id) => (isLocked(id) ? tools.warnLocked() : openAddPanel(id)),
+                onRemoveSections: handleRemoveSections,
+                onRemoveSection: handleRemoveSection,
+                onMoveToContainer: handleMoveToContainer,
+                onReorderChildren: handleReorderChildren,
+                onReplaceEmptySlot: handleReplaceEmptySlot,
+                onPropsChange: handlePropsChange,
+                onNameChange: handleNameChange,
+                pendingUploads,
+                setPendingUpload,
+                removePendingUpload,
+              }}
+            >
+              {/* Floating control panel */}
+              {!previewMode &&
+                !shortcutsDisabled &&
+                selectedId &&
+                !isLocked(selectedId) &&
+                !isHidden(selectedId) && <FloatingControlPanel />}
 
-            {/* Context Menu */}
-            <BlockContextMenu state={contextMenuState} onClose={() => setContextMenuState(null)} />
-          </div>
-          {/* end editor column */}
-        </EditorProvider>
-      </EditorSplitView>
+              {/* Editor column wrapper */}
+              <div
+                inert={master.saving || project.busy || operation === 'discard' || operation === 'publish'}
+                className="cms-workbench flex flex-col bg-[var(--color-bg)]"
+                style={{ height: '100dvh', overflow: 'hidden', minWidth: 0 }}
+              >
+                {master.item ? (
+                  <header
+                    data-editor-chrome
+                    className="flex h-12 shrink-0 items-center gap-3 overflow-x-auto whitespace-nowrap border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs"
+                  >
+                    <span>{vi ? 'Bản gốc' : 'Main component'}</span>
+                    <Input
+                      aria-label={vi ? 'Tên thành phần' : 'Component name'}
+                      className="min-w-28 max-w-52"
+                      maxLength={80}
+                      value={master.item.name}
+                      onChange={(event) => master.rename(event.target.value)}
+                    />
+                    <Button onClick={() => openAddPanel()}>+ {vi ? 'Thêm khối' : 'Add block'}</Button>
+                    <Button disabled={!history.length} onClick={handleUndo}>
+                      {vi ? 'Hoàn tác' : 'Undo'}
+                    </Button>
+                    <Button disabled={!future.length} onClick={handleRedo}>
+                      {vi ? 'Làm lại' : 'Redo'}
+                    </Button>
+                    <Button className="ml-auto" onClick={() => void master.cancel()}>
+                      {vi ? 'Quay lại' : 'Back'}
+                    </Button>
+                    <Button
+                      className="rounded-md bg-[var(--color-text)] text-[var(--color-bg)] px-3 py-2"
+                      onClick={() => void master.save()}
+                    >
+                      {vi ? 'Lưu nháp thiết kế' : 'Save design draft'}
+                    </Button>
+                  </header>
+                ) : (
+                  <EditorToolbar
+                    onDesign={() => {
+                      setShowLeftPanel(true);
+                      setLeftTab('design');
+                    }}
+                    designDirty={project.dirty}
+                    widthMode={widthMode}
+                    onWidthChange={(mode) => setFrameWidth(frameWidths[mode])}
+                    showLeft={showLeftPanel}
+                    showRight={showRightPanel}
+                    toggleLeft={() => setShowLeftPanel((p) => !p)}
+                    toggleRight={() => setShowRightPanel((p) => !p)}
+                    portfolioId={portfolioId}
+                    portfolioTitle={portfolio?.title}
+                    pageTitle={page?.title}
+                    canUndo={history.length > 0}
+                    canRedo={future.length > 0}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
+                    showAiPanel={showAiPanel}
+                    onToggleAi={() => setShowAiPanel((p) => !p)}
+                    onAdd={() => openAddPanel()}
+                    onSettings={() => setShowSettingsModal(true)}
+                    onData={() => setShowData(true)}
+                    onSave={handleSave}
+                    isDirty={isDirty || project.dirty}
+                    operation={operation}
+                    isPublished={page.isPublished}
+                    hasDraft={!!page.draft}
+                    onPublish={() => void handlePublish(!portfolio?.isPublished)}
+                    onDiscard={() => void handleDiscard()}
+                    savedFeedback={savedFeedback}
+                  />
+                )}
+                {master.item && project.error && (
+                  <p role="alert" className="px-3 py-1 text-sm">
+                    {project.error}
+                  </p>
+                )}
+                <EditorSidebars
+                  designPanel={
+                    !master.item && (
+                      <DesignPanel
+                        layout={draftLayout}
+                        setHide={(key, value) => updateLayout((layout) => ({ ...layout, [key]: value }))}
+                        project={project}
+                        open={openMaster}
+                        replace={replaceSelected}
+                        insert={(node) => handleAddTemplate(node, { parentId: null })}
+                      />
+                    )
+                  }
+                  instanceFields={
+                    !master.item && selected?.type === instanceType ? (
+                      <InstanceFields
+                        node={selected}
+                        project={project}
+                        open={openMaster}
+                        replace={replaceSelected}
+                      />
+                    ) : undefined
+                  }
+                  onStyleChange={(id, key, value) =>
+                    updateLayout(
+                      (layout) => changeStyle(layout, id, widthMode, key, value),
+                      key && value !== undefined ? JSON.stringify(['style', id, widthMode, key]) : undefined,
+                    )
+                  }
+                  seoPanel={<SeoSettingsPanel title={page.title} meta={page.meta} onChange={editMeta} />}
+                  showLeftPanel={showLeftPanel}
+                  showRightPanel={showRightPanel}
+                  leftTab={leftTab}
+                  setLeftTab={setLeftTab}
+                  onAdd={() => openAddPanel()}
+                  onClearSelection={() => handleSectionSelect(null)}
+                  rightScrollRef={rightScrollRef}
+                >
+                  <EditorViewport
+                    frameWidth={frameWidth}
+                    onFrameWidth={setFrameWidth}
+                    shortcutsDisabled={shortcutsDisabled}
+                    widthMode={widthMode}
+                    breadcrumb={<EditorBreadcrumb onRoot={() => handleSectionSelect(null)} />}
+                    portfolioId={portfolioId}
+                    pageId={pageId}
+                    page={page}
+                    draftLayout={draftLayout}
+                    onSelect={(ids) => setSelectedIds(ids.filter((id) => !isLocked(id) && !isHidden(id)))}
+                    onLayoutGenerated={handleAiLayout}
+                    onAdd={() => openAddPanel()}
+                  />
+                </EditorSidebars>
+                {/* Add Panel Modal */}
+                {insertionTarget && (
+                  <AddSectionPanel
+                    layout={draftLayout}
+                    onAddTemplate={handleAddTemplate}
+                    onClose={closeAddPanel}
+                    addingToContainer={insertionTarget.parentId !== null}
+                  />
+                )}
 
-      {/* Page Settings Modal */}
-      {showData && (
-        <DynamicDialog
-          projectId={portfolioId}
-          pageId={pageId}
-          pageSlug={page.slug}
-          layout={draftLayout}
-          selectedId={selectedId}
-          onClose={() => setShowData(false)}
-          onApply={(id, apply) => {
-            updateLayout(apply);
-            setSelectedId(id);
-            setSelectedFieldKey(null);
-            setShowLeftPanel(true);
-            setShowData(false);
-          }}
-        />
-      )}
-      {showSettingsModal && (
-        <PageSettingsModal
-          page={page}
-          isSaving={operation === 'save'}
-          onSave={saveSettings}
-          onClose={() => setShowSettingsModal(false)}
-        />
-      )}
-    </FrameContext.Provider>
+                {/* Context Menu */}
+                <BlockContextMenu state={contextMenuState} onClose={() => setContextMenuState(null)} />
+              </div>
+              {/* end editor column */}
+            </EditorProvider>
+          </EditorSplitView>
+
+          {/* Page Settings Modal */}
+          {showData && (
+            <DynamicDialog
+              projectId={portfolioId}
+              pageId={pageId}
+              pageSlug={page.slug}
+              layout={draftLayout}
+              selectedId={selectedId}
+              onClose={() => setShowData(false)}
+              onApply={(id, apply) => {
+                updateLayout(apply);
+                setSelectedId(id);
+                setSelectedFieldKey(null);
+                setShowLeftPanel(true);
+                setShowData(false);
+              }}
+            />
+          )}
+          {showSettingsModal && (
+            <PageSettingsModal
+              page={page}
+              isSaving={operation === 'save'}
+              onSave={saveSettings}
+              onClose={() => setShowSettingsModal(false)}
+            />
+          )}
+        </FrameContext.Provider>
+      </DesignContext.Provider>
     </TooltipProvider>
   );
 }

@@ -208,7 +208,7 @@ export const PublicPortfolioPage: React.FC = () => {
       </div>
 
       {/* ── Runtime renderer ───────────────────────────────────────── */}
-      <PageSurface meta={data.page.meta}>
+      <PageSurface meta={data.page.meta} projectTheme={data.page.projectTheme}>
         <PageRenderer layout={data.page.layout} compiledCss={data.page.compiledCss} />
       </PageSurface>
     </div>

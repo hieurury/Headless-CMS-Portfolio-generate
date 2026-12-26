@@ -20,7 +20,7 @@ import { PageSurface } from '../../../core/renderer/PageSurface';
 import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import { EditorCanvas } from '../../../core/renderer/EditorCanvas';
-import { DynamicPreview } from '../../../features/dynamic/DynamicPreview';
+import { CanvasShell, DesignPreview } from '../../../features/design/DesignContext';
 import { useEditorContext } from '../../../core/context/EditorContext';
 import type { Page, PageLayout } from '../../../core/types/layout.types';
 import { MarqueeSelection } from './MarqueeSelection';
@@ -235,7 +235,7 @@ function CanvasWorkspace({
         <div className="canvas-stage">
           <div ref={view.sheet} className="canvas-page">
             <PageSurface meta={page?.meta}>
-              <EditorCanvas layout={draftLayout} />
+              <CanvasShell layout={draftLayout}><EditorCanvas layout={draftLayout} /></CanvasShell>
             </PageSurface>
           </div>
           <div
@@ -385,7 +385,7 @@ export function EditorViewport(props: ViewportProps) {
                 className="mx-auto min-h-full"
               >
                 <PageSurface meta={page?.meta}>
-                  <DynamicPreview projectId={portfolioId} layout={draftLayout} />
+                  <DesignPreview projectId={portfolioId} layout={draftLayout} />
                 </PageSurface>
               </div>
             ) : (

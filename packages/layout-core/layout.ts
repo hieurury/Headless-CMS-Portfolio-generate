@@ -15,5 +15,7 @@ export interface LayoutSection {
 }
 
 export interface PageLayout {
+  hideHeader?: boolean;
+  hideFooter?: boolean;
   sections: LayoutSection[];
 }
