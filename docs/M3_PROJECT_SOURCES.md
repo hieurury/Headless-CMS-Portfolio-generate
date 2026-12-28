@@ -2,7 +2,7 @@
 
 ## Thử từ dashboard
 
-1. Vào **Collections** để nhập bản ghi custom hoặc **Quản lý Blog** để tạo loại bài và viết bài độc lập với website. Lưu các bản ghi cần chia sẻ ở trạng thái published. Blog cho phép chọn trước các trường tùy chỉnh tại **Trường công khai**.
+1. Vào **Collections** để nhập bản ghi custom hoặc **Tạo Blog** để tạo loại bài và viết bài độc lập với website. Lưu các bản ghi cần chia sẻ ở trạng thái published. Blog cho phép chọn trước các trường tùy chỉnh tại **Trường công khai**.
 2. Mở **Collections → Nguồn dữ liệu Project**. Danh sách hiển thị từng website của chính tài khoản, trạng thái xuất bản và số nguồn. Cũng có thể bấm **Nguồn dữ liệu** ở trang Portfolio.
 3. Chọn website, chọn Collection rồi bấm **Thêm nguồn**. Mỗi nguồn mới ở chế độ riêng tư, danh sách bản ghi và trường trống. Chọn quyền công khai, phạm vi bản ghi và trường được đọc. Bấm **Lưu quyền Project**.
 4. Với hai Project cùng dùng Blog, thử chọn **Bài nổi bật đã xuất bản** ở site thứ nhất và **Tất cả bản đã và sẽ xuất bản** ở site thứ hai. Đối chiếu trang chủ, URL chi tiết, số bài trong Explore, metadata và sitemap. Mở **API các nguồn đang công khai** trên Project đã xuất bản để xem dữ liệu thực tế theo quyền đã lưu.
@@ -55,7 +55,7 @@ Ví dụ cấu trúc body. Thay ID bằng giá trị thật từ `GET /collectio
 
 Gọi `GET /api/v1/public/user/:username/:portfolioSlug/sources/:collectionId/entries` hoặc thêm `/:entryId` để đọc chi tiết. Dùng ID Collection làm định danh nguồn trong Project. API trả 404 khi không có quyền, khi site chưa xuất bản hoặc khi bản ghi nằm ngoài phạm vi. Không cần JWT cho dữ liệu được công khai.
 
-[PublishedPosts](../src/posts/published-posts.ts) dùng chung điều kiện lấy bài cho hub, chi tiết, metadata, Explore, sitemap và nguồn Blog. Explore đếm bài sau khi phân trang. Sitemap chỉ liệt kê URL của trang đã có tuyến truy cập. Custom cung cấp dữ liệu qua [PublishedEntries](../src/content/published-entries.ts), chưa tự tạo URL, card hay trang chi tiết. Việc gắn dữ liệu vào block thuộc M6. Cache trung gian có thể còn giữ XML hoặc metadata cũ đến hết hạn.
+[BlogReads](../src/content/blog-reads.ts) dùng chung điều kiện lấy bài cho hub, chi tiết, metadata, Explore, sitemap và nguồn Blog. Explore đếm bài sau khi phân trang. Sitemap chỉ liệt kê URL của trang đã có tuyến truy cập. Custom cung cấp dữ liệu qua [PublishedEntries](../src/content/published-entries.ts), chưa tự tạo URL, card hay trang chi tiết. Việc gắn dữ liệu vào block thuộc M6. Cache trung gian có thể còn giữ XML hoặc metadata cũ đến hết hạn.
 
 ## Kiểm tra
 

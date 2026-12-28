@@ -4,7 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { isObjectIdOrHexString, type ClientSession } from 'mongoose';
-import { BlogAdapter } from './blog.adapter';
+import {
+  blogDefinition,
+  newArticle,
+  articleDate,
+  checkSlug,
+} from './blog-rules';
 import { ContentRepository } from './content.repository';
 import type {
   CreateCollectionDto,
@@ -12,60 +17,53 @@ import type {
   UpdateEntryInput,
   UpdateCollectionDto,
 } from './content.dto';
-import type { CollectionDefinition } from './content.types';
+import { EntryStatus, type CollectionDefinition } from './content.types';
 
 import { buildFields, validKey, invalid } from './field-schema';
 import { validateData } from './entry-validation';
 
 @Injectable()
 export class ContentService {
-  constructor(
-    private readonly custom: ContentRepository,
-    private readonly blog: BlogAdapter,
-  ) {}
+  constructor(private readonly repository: ContentRepository) {}
 
-  async list(owner: string) {
-    const [blog, custom] = await Promise.all([
-      this.blog.list(owner),
-      this.custom.list(owner),
-    ]);
-    return [...blog, ...custom];
+  list(owner: string) {
+    return this.repository.list(owner);
   }
 
   async get(owner: string, id: string) {
     if (!isObjectIdOrHexString(id))
       throw new NotFoundException('Collection not found');
-    const definition = await this.custom.get(owner, id);
-    if (definition) return definition;
-    return this.blog.get(owner, id);
+    const definition = await this.repository.get(owner, id);
+    if (!definition) throw new NotFoundException('Collection not found');
+    return definition;
   }
 
   createBlog(owner: string, input: CreateCollectionDto) {
-    return this.blog.create(owner, input);
+    return checkSlug(
+      this.repository.create(owner, blogDefinition(input)),
+      'collection',
+    );
   }
 
   blogEntries(owner: string) {
-    return this.blog.entries(owner);
+    return this.repository.blogEntries(owner);
   }
 
   blogEntry(owner: string, id: string) {
     this.checkEntryId(id);
-    return this.blog.accountEntry(owner, id);
-  }
-
-  private async requireBlog(owner: string, id: string) {
-    if ((await this.get(owner, id)).kind !== 'blog')
-      throw new NotFoundException('Blog collection not found');
+    return this.repository.blogEntry(owner, id);
   }
 
   async setBlogPublicFields(owner: string, id: string, fieldIds: string[]) {
-    await this.requireBlog(owner, id);
-    return this.blog.setPublicFields(owner, id, fieldIds);
+    if (!isObjectIdOrHexString(id))
+      throw new NotFoundException('Collection not found');
+    return this.repository.setBlogPublicFields(owner, id, fieldIds);
   }
 
   async removeBlog(owner: string, id: string) {
-    await this.requireBlog(owner, id);
-    return this.blog.remove(owner, id);
+    if (!isObjectIdOrHexString(id))
+      throw new NotFoundException('Collection not found');
+    return this.repository.removeBlog(owner, id);
   }
 
   async create(
@@ -75,7 +73,16 @@ export class ContentService {
   ) {
     const { fields, targets } = buildFields(input.fields);
     for (const [id, path] of targets) await this.requireTarget(owner, id, path);
-    return this.custom.create(owner, input, fields, session);
+    return this.repository.create(
+      owner,
+      {
+        name: input.name,
+        description: input.description,
+        kind: 'custom',
+        fields,
+      },
+      session,
+    );
   }
 
   async createWithFirstEntry(
@@ -87,10 +94,14 @@ export class ContentService {
     const definition = await this.create(owner, input, session);
     // The new collection is not visible to readers outside this transaction.
     await this.validate(owner, definition, first, true);
-    const entry = await this.custom.createEntry(
+    const entry = await this.repository.createEntry(
       owner,
       definition.id,
-      first,
+      {
+        data: first.data,
+        status: first.status,
+        publishedAt: first.publishedAt,
+      },
       session,
     );
     return { definition, entry };
@@ -116,7 +127,15 @@ export class ContentService {
     if (definition.kind === 'blog') {
       if (
         input.unset !== undefined ||
-        Object.keys(data).some((key) => !validKey(key))
+        Object.keys(data).some(
+          (key) =>
+            !validKey(key) &&
+            !(
+              key.includes('.') &&
+              key.split('.').every(validKey) &&
+              definition.fields.some((f) => f.key === key)
+            ),
+        )
       )
         throw new BadRequestException('Invalid Blog fields');
       return;
@@ -131,12 +150,8 @@ export class ContentService {
     );
     for (const [target, refs] of references) {
       if (!refs.size) continue;
-      const type = await this.requireTarget(
-        owner,
-        target,
-        [...refs.values()][0],
-      );
-      const found = await this.store(type).matchingIds(owner, target, [
+      await this.requireTarget(owner, target, [...refs.values()][0]);
+      const found = await this.repository.matchingIds(owner, target, [
         ...refs.keys(),
       ]);
       for (const [id, path] of refs)
@@ -145,28 +160,45 @@ export class ContentService {
   }
 
   async update(owner: string, id: string, input: UpdateCollectionDto) {
-    const definition = await this.get(owner, id);
-    return this.store(definition).update(owner, id, input);
+    if (!isObjectIdOrHexString(id))
+      throw new NotFoundException('Collection not found');
+    return this.repository.update(owner, id, input);
   }
 
   async containsAll(owner: string, type: CollectionDefinition, ids: string[]) {
-    const matched = await this.store(type).matchingIds(owner, type.id, ids);
+    const matched = await this.repository.matchingIds(owner, type.id, ids);
     return matched.size === ids.length;
   }
 
   async entries(owner: string, id: string) {
-    return this.store(await this.get(owner, id)).entries(owner, id);
+    await this.get(owner, id);
+    return this.repository.entries(owner, id);
   }
 
   async entry(owner: string, id: string, entryId: string) {
     this.checkEntryId(entryId);
-    return this.store(await this.get(owner, id)).entry(owner, id, entryId);
+    await this.get(owner, id);
+    return this.repository.entry(owner, id, entryId);
   }
 
   async createEntry(owner: string, id: string, input: EntryInput) {
     const definition = await this.get(owner, id);
     await this.validate(owner, definition, input, true);
-    return this.store(definition).createEntry(owner, id, input);
+    if (definition.kind === 'blog') {
+      return checkSlug(
+        this.repository.createEntry(owner, id, {
+          ...input,
+          blog: newArticle(input),
+          publishedAt: articleDate(input),
+        }),
+        'entry',
+      );
+    }
+    return this.repository.createEntry(owner, id, {
+      data: input.data,
+      status: input.status,
+      publishedAt: input.publishedAt,
+    });
   }
 
   async updateEntry(
@@ -178,20 +210,26 @@ export class ContentService {
     this.checkEntryId(entryId);
     const definition = await this.get(owner, id);
     await this.validate(owner, definition, input, false);
-    return this.store(definition).updateEntry(owner, id, entryId, input);
+    if (definition.kind === 'blog') {
+      if (input.blog?.title !== undefined && !input.blog.title.trim())
+        throw new BadRequestException('Blog title required');
+      const previous =
+        input.status === EntryStatus.PUBLISHED &&
+        input.publishedAt === undefined
+          ? (await this.repository.entry(owner, id, entryId)).status
+          : undefined;
+      return this.repository.updateEntry(owner, id, entryId, {
+        ...input,
+        publishedAt: articleDate(input, previous),
+      });
+    }
+    return this.repository.updateEntry(owner, id, entryId, input);
   }
 
   async removeEntry(owner: string, id: string, entryId: string) {
     this.checkEntryId(entryId);
-    return this.store(await this.get(owner, id)).removeEntry(
-      owner,
-      id,
-      entryId,
-    );
-  }
-
-  private store(definition: CollectionDefinition) {
-    return definition.kind === 'blog' ? this.blog : this.custom;
+    await this.get(owner, id);
+    return this.repository.removeEntry(owner, id, entryId);
   }
 
   private checkEntryId(id: string) {

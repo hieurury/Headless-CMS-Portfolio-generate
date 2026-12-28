@@ -171,17 +171,21 @@ Sitemap: ${frontendUrl}/sitemap.xml
   }
 
   /**
-   * GET /api/v1/public/user/:username/:portfolioSlug/post/:postSlug
-   * Returns public post data + portfolio meta.
+   * GET /api/v1/public/user/:username/:portfolioSlug/blog/:entrySlug
+   * Returns public Blog data + portfolio meta.
    * NOTE: Must be declared BEFORE the generic /:pageSlug route.
    */
-  @Get('user/:username/:portfolioSlug/post/:postSlug')
-  findPost(
+  @Get('user/:username/:portfolioSlug/blog/:entrySlug')
+  findBlogEntry(
     @Param('username') username: string,
     @Param('portfolioSlug') portfolioSlug: string,
-    @Param('postSlug') postSlug: string,
+    @Param('entrySlug') entrySlug: string,
   ) {
-    return this.publicService.findPublicPost(username, portfolioSlug, postSlug);
+    return this.publicService.findPublicBlogEntry(
+      username,
+      portfolioSlug,
+      entrySlug,
+    );
   }
 
   /**
@@ -191,6 +195,8 @@ Sitemap: ${frontendUrl}/sitemap.xml
   @Get([
     'user/:username/:portfolioSlug/:pageSlug',
     'user/:username/:portfolioSlug/:pageSlug/:entrySlug',
+    // Keep a dynamic Page named /blog reachable beside the dedicated Blog endpoint.
+    'user/:username/:portfolioSlug/pages/:pageSlug/:entrySlug',
   ])
   findPage(
     @Param('username') username: string,

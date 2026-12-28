@@ -30,17 +30,13 @@ type Totals = {
 function expression(field: Column, kind: 'blog' | 'custom') {
   const [root, ...path] = field.path;
   if (root === 'id') return { $toString: '$_id' };
-  if (root === 'blog') return '$' + path[0];
+  if (root === 'blog') return '$blog.' + path[0];
   if (kind === 'custom') return '$data.' + path.join('.');
   return {
     $getField: {
       field: { $literal: path[0] },
       input: {
-        $cond: [
-          { $eq: [{ $type: '$customFieldsData' }, 'object'] },
-          '$customFieldsData',
-          null,
-        ],
+        $cond: [{ $eq: [{ $type: '$data' }, 'object'] }, '$data', null],
       },
     },
   };

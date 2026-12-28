@@ -2,7 +2,7 @@ import { DynamicLayouts } from '../dynamic/dynamic-layouts';
 import { Injectable } from '@nestjs/common';
 import { PublishedPages } from '../pages/published-pages';
 import { PublishedPortfolios } from '../portfolios/published-portfolios';
-import { PublishedPosts } from '../posts/published-posts';
+import { PublishedEntries } from '../content/published-entries';
 import { AccountsService } from '../accounts/accounts.service';
 import { normalizeSlug } from './public-url';
 @Injectable()
@@ -11,7 +11,7 @@ export class SitemapService {
     private readonly dynamic: DynamicLayouts,
     private readonly publishedPages: PublishedPages,
     private readonly publishedPortfolios: PublishedPortfolios,
-    private readonly publishedPosts: PublishedPosts,
+    private readonly entries: PublishedEntries,
     private readonly accounts: AccountsService,
   ) {}
   // ─── Sitemap Generator ────────────────────────────────────────────────────────
@@ -36,7 +36,7 @@ export class SitemapService {
       }
     }
 
-    // 2. Add published portfolios and their pages/posts
+    // 2. Add published portfolios and their pages and Blog entries
     const portfolios = await this.publishedPortfolios.listForSitemap();
 
     // Cache profiles by accountId to avoid N+1 queries
@@ -51,7 +51,7 @@ export class SitemapService {
       const username = ownerProfile?.username;
       if (!username) continue;
 
-      // The hub page (listing posts/pages for this portfolio)
+      // The hub page (listing Blog entries and pages for this portfolio)
       data.push({
         urlPath: `/${username}/${p.slug}`,
         lastmod: p.updatedAt,
@@ -79,16 +79,16 @@ export class SitemapService {
         });
       }
 
-      // Posts
-      const posts = await this.publishedPosts.listForSitemap(
+      // Blog entries
+      const blogEntries = await this.entries.blog.listForSitemap(
         String(p.owner),
         p.sourcePolicy,
       );
 
-      for (const post of posts) {
+      for (const entry of blogEntries) {
         data.push({
-          urlPath: `/${username}/${p.slug}/post/${post.slug}`,
-          lastmod: post.updatedAt,
+          urlPath: `/${username}/${p.slug}/post/${entry.slug}`,
+          lastmod: entry.updatedAt,
           isPage: false,
         });
       }

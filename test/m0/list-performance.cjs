@@ -10,7 +10,7 @@ const {
 const { queryPublished } = require('../../src/content/list-query');
 
 async function measure() {
-  const uri = new URL(process.env.MONGODB_URI);
+  const uri = new URL(require('../docker-uri.cjs')());
   assert.equal(uri.protocol, 'mongodb:');
   assert.equal(uri.host, '127.0.0.1:27018');
   const dbName = 'cms_list_perf_' + randomBytes(16).toString('hex');

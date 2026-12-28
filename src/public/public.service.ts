@@ -5,7 +5,6 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PublishedPages } from '../pages/published-pages';
 import { publishedStyles, compilePageStyles } from '../pages/page-styles';
 import { PublishedPortfolios } from '../portfolios/published-portfolios';
-import { PublishedPosts } from '../posts/published-posts';
 import { AccountsService } from '../accounts/accounts.service';
 import { normalizeSlug } from './public-url';
 @Injectable()
@@ -15,7 +14,6 @@ export class PublicService {
     private readonly entries: PublishedEntries,
     private readonly publishedPages: PublishedPages,
     private readonly publishedPortfolios: PublishedPortfolios,
-    private readonly publishedPosts: PublishedPosts,
     private readonly accounts: AccountsService,
   ) {}
 
@@ -115,7 +113,7 @@ export class PublicService {
 
     const pages = await this.publishedPages.list(portfolio._id);
 
-    const posts = await this.publishedPosts.listForProject(
+    const blogEntries = await this.entries.blog.listForProject(
       String(accountId),
       portfolio.sourcePolicy,
     );
@@ -130,7 +128,7 @@ export class PublicService {
       description: portfolio.description,
       meta: portfolio.meta,
       pages: pages.map((p) => ({ ...p, urlSlug: normalizeSlug(p.slug) })),
-      posts,
+      blogEntries,
     };
   }
 
@@ -233,40 +231,40 @@ export class PublicService {
     };
   }
 
-  // ─── Portfolio Post ──────────────────────────────────────────────────────────
+  // ─── Portfolio Blog ──────────────────────────────────────────────────────────
 
-  async postMetadata(
+  async blogMetadata(
     username: string,
     portfolioSlug: string,
-    postSlug: string,
+    entrySlug: string,
   ) {
     const { accountId, portfolio } = await this.resolvePublishedPortfolio(
       username,
       portfolioSlug,
     );
-    const post = await this.publishedPosts.metadataBySlug(
+    const blog = await this.entries.blog.metadataBySlug(
       String(accountId),
-      postSlug,
+      entrySlug,
       portfolio.sourcePolicy,
     );
-    return { post, portfolio };
+    return { blog, portfolio };
   }
 
   /**
-   * GET /public/user/:username/:portfolioSlug/post/:postSlug
-   * Returns public post data + portfolio meta.
+   * GET /public/user/:username/:portfolioSlug/blog/:entrySlug
+   * Returns public Blog data + portfolio meta.
    */
-  async findPublicPost(
+  async findPublicBlogEntry(
     username: string,
     portfolioSlug: string,
-    postSlug: string,
+    entrySlug: string,
   ) {
     const { accountId, profile, portfolio } =
       await this.resolvePublishedPortfolio(username, portfolioSlug);
 
-    const { post, postType } = await this.publishedPosts.openBySlug(
+    const { entry, collection } = await this.entries.blog.openBySlug(
       String(accountId),
-      postSlug,
+      entrySlug,
       portfolio.sourcePolicy,
     );
 
@@ -281,8 +279,8 @@ export class PublicService {
         ownerUsername: profile.username,
         meta: portfolio.meta,
       },
-      post,
-      postType,
+      entry,
+      collection,
       allPages: allPages.map((p) => ({
         title: p.title,
         slug: p.slug,

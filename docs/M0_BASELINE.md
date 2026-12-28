@@ -1,5 +1,7 @@
 # M0 · Hợp đồng trước khi tách Collection và Project
 
+> Hợp đồng lịch sử trước [M7.1](M7_1_CONTENT_MIGRATION.md). Các route quản lý Post và PostType đã gỡ. [Fixture hiện tại](../test/m0/cms-fixture.ts) dùng kho chung. Fixture trước migration chỉ dùng trong `npm run test:migration`.
+
 Mốc so sánh là code sau Phase 2 (`4f5a4a3`). Tên và index dưới đây dựa trên schema của repo và MongoDB tạm do kiểm thử tạo. **Chưa kiểm kê dữ liệu hay index của môi trường triển khai.** Trước migration, đối chiếu trên bản sao được cấp quyền theo [kế hoạch tương thích](REFACTOR_PLAN.md#tuong-thich).
 
 ## Phạm vi lịch sử của M0
@@ -10,7 +12,7 @@ Mốc lịch sử đã chạy với dữ liệu mẫu. Hiện `npm run test:m0` 
 
 ## Bộ dữ liệu chuẩn
 
-[Fixture BSON](../test/m0/legacy-fixture.ts) ghi trực tiếp bằng tên collection cũ để schema mới không tự sửa dữ liệu trước khi kiểm tra.
+[Fixture BSON](../test/content-migration/legacy-fixture.ts) ghi trực tiếp bằng tên collection cũ để schema mới không tự sửa dữ liệu trước khi kiểm tra.
 
 | Chủ | Website | Nội dung |
 | --- | --- | --- |
@@ -27,8 +29,8 @@ Mỗi model có `_id` (ObjectId), index `_id_`, timestamps `createdAt`, `updated
 | --- | --- | --- |
 | [Account](../src/accounts/schemas/account.schema.ts) → `accounts` | email, password, username, refreshToken, isEmailVerified, isActive, verificationCode, verificationCodeExpires, resetPasswordCode, resetPasswordCodeExpires | email U, username U |
 | [UserProfile](../src/accounts/schemas/user-profile.schema.ts) → `user_profiles` | accountId, username, email, fullName, avatar, background, age, slogan, occupation, interests | accountId U, username U |
-| [Posttype](../src/posttype/schema/posttype.schema.ts) → `posttypes` | name, slug, description, customFieldsSchema, authorId | slug U |
-| [Post](../src/posts/schemas/post.schema.ts) → `posts` | title, slug, postTypeId, authorId, coverImage, layout, customFieldsData, tags, status, seoMeta, excerpt, publishedAt, isFeatured, viewCount, readingTime | slug U |
+| [Posttype](https://github.com/hieurury/Headless-CMS-Portfolio-generate/blob/1458edde6b7cc55c90b309683115cc8ffb766648/src/posttype/schema/posttype.schema.ts) → `posttypes` | name, slug, description, customFieldsSchema, authorId | slug U |
+| [Post](https://github.com/hieurury/Headless-CMS-Portfolio-generate/blob/1458edde6b7cc55c90b309683115cc8ffb766648/src/posts/schemas/post.schema.ts) → `posts` | title, slug, postTypeId, authorId, coverImage, layout, customFieldsData, tags, status, seoMeta, excerpt, publishedAt, isFeatured, viewCount, readingTime | slug U |
 | [Portfolio](../src/portfolios/schemas/portfolio.schema.ts) → `portfolios` | owner, title, slug, description, isPublished, meta, categories, pages | owner, (owner, slug) U |
 | [Page](../src/pages/schemas/page.schema.ts) → `pages` | portfolio, title, slug, order, isPublished, meta, layout | portfolio, (portfolio, slug) U |
 | [ComponentDefinition](../src/components/schemas/component.schema.ts) → `componentdefinitions` | type, name, description, category, schema, defaultProps, isBuiltIn, version | type U |
@@ -55,8 +57,8 @@ Mọi đường dẫn dưới đây dùng tiền tố `/api/v1`. Xem [cấu hìn
 
 | Nhóm | Method và đường dẫn | Hợp đồng |
 | --- | --- | --- |
-| [PostType](../src/posttype/posttype.controller.ts) | GET, POST `/posttype` · GET, PATCH, DELETE `/posttype/:id` | JWT. Lọc theo tác giả. Khi không khớp, service trả null, HTTP 200 body trống. Chỉ xóa kèm Post sau khi xóa được loại. |
-| [Post](../src/posts/posts.controller.ts) | GET, POST `/posts` · GET, PATCH, DELETE `/posts/:id` · POST `/posts/:id/view` | JWT. GET danh sách có filter postTypeId tùy chọn, mới nhất trước. Tạo có hậu tố thời gian, mặc định draft. Sửa tiêu đề giữ slug. Thiếu ID hợp lệ trả 404 khi đọc, sửa, xóa. Tăng view trả 201 body trống. |
+| [PostType](https://github.com/hieurury/Headless-CMS-Portfolio-generate/blob/1458edde6b7cc55c90b309683115cc8ffb766648/src/posttype/posttype.controller.ts) | GET, POST `/posttype` · GET, PATCH, DELETE `/posttype/:id` | JWT. Lọc theo tác giả. Khi không khớp, service trả null, HTTP 200 body trống. Chỉ xóa kèm Post sau khi xóa được loại. |
+| [Post](https://github.com/hieurury/Headless-CMS-Portfolio-generate/blob/1458edde6b7cc55c90b309683115cc8ffb766648/src/posts/posts.controller.ts) | GET, POST `/posts` · GET, PATCH, DELETE `/posts/:id` · POST `/posts/:id/view` | JWT. GET danh sách có filter postTypeId tùy chọn, mới nhất trước. Tạo có hậu tố thời gian, mặc định draft. Sửa tiêu đề giữ slug. Thiếu ID hợp lệ trả 404 khi đọc, sửa, xóa. Tăng view trả 201 body trống. |
 | [Portfolio](../src/portfolios/portfolios.controller.ts) | GET, POST `/portfolios` · GET, PATCH, DELETE `/portfolios/:id` | JWT. 404 nếu thiếu, 403 nếu sai chủ, 409 nếu trùng slug trong một chủ. DELETE trả deleted. |
 | [Page](../src/pages/pages.controller.ts) | GET, POST `/portfolios/:portfolioId/pages` · GET, PATCH, DELETE thêm `/:pageId` | JWT. Không thuộc chủ hoặc sai portfolio trả 404. Trùng slug trong website trả 409. Order rồi createdAt tăng dần. |
 | [Public](../src/public/public.controller.ts) | GET `/public/user/:username` và thêm `/:portfolioSlug`, `/:portfolioSlug/:pageSlug` hoặc `/:portfolioSlug/post/:postSlug` | Hồ sơ và số trang, hub có pages/posts, trang có portfolio/page/allPages, bài có portfolio/post/postType/allPages. Ẩn bản nháp, tra bài theo tác giả. |

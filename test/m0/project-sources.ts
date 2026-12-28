@@ -4,11 +4,11 @@ import {
   portfolio,
   cv,
   works,
-  firstPost,
+  firstEntry,
   layout,
   fields,
   home,
-} from './legacy-fixture';
+} from './cms-fixture';
 
 export function projectSourceTests(
   getHttp: () => ReturnType<typeof request>,
@@ -19,10 +19,10 @@ export function projectSourceTests(
     projects = api + '/projects',
     collections = api + '/collections';
   const hub = api + '/public/user/' + an.username + '/';
-  const first = String(firstPost),
+  const first = String(firstEntry),
     type = String(works),
-    level = String(fields[0]._id),
-    active = String(fields[1]._id);
+    level = fields[0].id,
+    active = fields[1].id;
   const source = {
     collectionId: type,
     access: 'public',
@@ -47,7 +47,7 @@ export function projectSourceTests(
       .send({ revision, sources, confirmLegacy });
   const setGrants = (publicFieldIds: string[]) =>
     getHttp()
-      .patch(api + '/posttype/' + type + '/public-fields')
+      .patch(collections + '/' + type + '/public-fields')
       .set('Authorization', owner)
       .send({ publicFieldIds })
       .expect(200);
@@ -105,16 +105,16 @@ export function projectSourceTests(
           await getHttp()
             .get(hub + slug)
             .expect(200)
-        ).body.posts,
+        ).body.blogEntries,
       ).toEqual([]);
       await getHttp()
-        .get(hub + slug + '/post/work-1')
+        .get(hub + slug + '/blog/work-1')
         .expect(404);
       await meta(slug, 'work-1').expect(404);
       await save(id, [source], 1, false).expect(200);
       await save(id, [], 1, false).expect(409);
       await getHttp()
-        .get(hub + slug + '/post/work-1')
+        .get(hub + slug + '/blog/work-1')
         .expect(200);
     }
   });
@@ -130,7 +130,7 @@ export function projectSourceTests(
     expect(current.revision).toBe(1);
     expect(current.sources).toEqual(winner.body.sources);
     await getHttp()
-      .get(hub + 'portfolio/post/work-1')
+      .get(hub + 'portfolio/blog/work-1')
       .expect(current.sources.length ? 200 : 404);
   });
 
@@ -145,7 +145,7 @@ export function projectSourceTests(
       .expect(404);
     await getHttp().delete(path).set('Authorization', other).expect(404);
     await getHttp()
-      .get(hub + 'portfolio/post/work-1')
+      .get(hub + 'portfolio/blog/work-1')
       .expect(200);
     const updated = await getHttp()
       .patch(path)
@@ -159,13 +159,13 @@ export function projectSourceTests(
       sources: policy.sources,
     });
     await getHttp()
-      .get(hub + 'portfolio/post/work-1')
+      .get(hub + 'portfolio/blog/work-1')
       .expect(404);
     await getHttp()
-      .get(hub + 'renamed/post/work-1')
+      .get(hub + 'renamed/blog/work-1')
       .expect(200);
     await getHttp()
-      .get(hub + 'renamed/post/work-2')
+      .get(hub + 'renamed/blog/work-2')
       .expect(404);
   });
 
@@ -250,18 +250,19 @@ export function projectSourceTests(
     const site = await getHttp()
       .get(hub + 'portfolio')
       .expect(200);
-    expect(site.body.posts.map((p) => p.slug)).toEqual(['work-2', 'work-1']);
+    expect(site.body.blogEntries.map((p) => p.blog.slug)).toEqual([
+      'work-2',
+      'work-1',
+    ]);
     expect(site.body).not.toHaveProperty('sourcePolicy');
     const detail = await getHttp()
-      .get(hub + 'portfolio/post/work-1')
+      .get(hub + 'portfolio/blog/work-1')
       .expect(200);
-    expect(detail.body.post.customFieldsData).toEqual({ level: 0 });
-    expect(detail.body.postType.customFieldsSchema.map((f) => f.name)).toEqual([
-      'level',
-    ]);
-    expect(detail.body.post.postTypeId).toEqual(detail.body.postType);
+    expect(detail.body.entry.data).toEqual({ level: 0 });
+    expect(detail.body.collection.fields.map((f) => f.key)).toEqual(['level']);
+    expect(detail.body.entry.collectionId).toBe(detail.body.collection.id);
     await getHttp()
-      .get(hub + 'portfolio/post/work-3')
+      .get(hub + 'portfolio/blog/work-3')
       .expect(404);
     await meta('portfolio', 'work-3').expect(404);
     await meta('cv', 'work-3').expect(200);
@@ -282,7 +283,7 @@ export function projectSourceTests(
         .get(api + '/public')
         .expect(200)
     ).body.data;
-    expect(explore.map((s) => [s.slug, s.postCount])).toEqual([
+    expect(explore.map((s) => [s.slug, s.blogEntryCount])).toEqual([
       ['cv', 4],
       ['portfolio', 2],
     ]);
@@ -302,13 +303,13 @@ export function projectSourceTests(
     expect(
       (
         await getHttp()
-          .get(hub + 'portfolio/post/work-1')
+          .get(hub + 'portfolio/blog/work-1')
           .expect(200)
-      ).body.post.customFieldsData,
+      ).body.entry.data,
     ).toEqual({});
     await save(portfolio, [], 1, false).expect(200);
     await getHttp()
-      .get(hub + 'portfolio/post/work-1')
+      .get(hub + 'portfolio/blog/work-1')
       .expect(404);
     await getHttp().get(entries('portfolio', type)).expect(404);
     expect(
@@ -316,16 +317,16 @@ export function projectSourceTests(
         await getHttp()
           .get(hub + 'portfolio')
           .expect(200)
-      ).body.posts,
+      ).body.blogEntries,
     ).toEqual([]);
     await getHttp()
-      .get(hub + 'cv/post/work-1')
+      .get(hub + 'cv/blog/work-1')
       .expect(200);
     await getHttp()
       .delete(projects + '/' + cv)
       .set('Authorization', owner)
       .expect(200);
-    await get(api + '/posts/' + first).expect(200);
+    await get(collections + '/' + type + '/entries/' + first).expect(200);
   });
 
   it('denies invalid or foreign grants and limits selected Blog entries even after content changes', async () => {
@@ -341,15 +342,15 @@ export function projectSourceTests(
     await save(portfolio, [{ ...source, scope: 'all' }]).expect(400);
     await save(portfolio, [source]).expect(200);
     await getHttp()
-      .get(hub + 'portfolio/post/work-2')
+      .get(hub + 'portfolio/blog/work-2')
       .expect(404);
     await getHttp()
-      .patch(api + '/posts/' + first)
+      .patch(collections + '/' + type + '/entries/' + first)
       .set('Authorization', owner)
       .send({ status: 'draft' })
       .expect(200);
     await getHttp()
-      .get(hub + 'portfolio/post/work-1')
+      .get(hub + 'portfolio/blog/work-1')
       .expect(404);
     expect(
       (await getHttp().get(entries('portfolio', type)).expect(200)).body,

@@ -11,9 +11,9 @@ import {
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../common/types/jwt-payload.type';
-import { PublicFieldsDto } from '../posttype/dto/public-fields.dto';
 import {
   CreateCollectionDto,
+  PublicFieldsDto,
   EntryInput,
   UpdateEntryInput,
   UpdateCollectionDto,

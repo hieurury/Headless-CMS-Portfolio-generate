@@ -33,19 +33,36 @@ export interface OwnedRecord {
   updatedAt: Date;
 }
 
-export type CollectionDefinition = OwnedRecord & {
+export type CollectionInput = {
   name: string;
   description?: string;
 } & (
-    | { kind: 'custom'; fields: FieldDefinition[] }
-    | {
-        kind: 'blog';
-        fields: BlogField[];
-        blog: { slug: string; publicFieldIds: string[] };
-      }
-  );
+  | { kind: 'custom'; fields: FieldDefinition[] }
+  | {
+      kind: 'blog';
+      fields: BlogField[];
+      blog: { slug: string; publicFieldIds: string[] };
+    }
+);
+
+export type CollectionDefinition = OwnedRecord & CollectionInput;
+export type BlogCollection = Extract<CollectionDefinition, { kind: 'blog' }>;
+
+export interface BlogContent {
+  title: string;
+  slug: string;
+  excerpt?: string;
+  coverImage?: string;
+  tags: string[];
+  seoMeta?: { metaTitle?: string; metaDescription?: string };
+  layout: unknown;
+  readingTime: number;
+  isFeatured: boolean;
+  viewCount: number;
+}
 
 export interface Entry extends OwnedRecord {
+  blog?: BlogContent;
   collectionId: string;
   status: EntryStatus;
   publishedAt?: Date;

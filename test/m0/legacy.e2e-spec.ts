@@ -32,14 +32,14 @@ import {
   binh,
   cv,
   fields,
-  firstPost,
+  firstEntry,
   home,
   layout,
-  legacyFixture,
+  cmsFixture,
   portfolio,
   values,
   works,
-} from './legacy-fixture';
+} from './cms-fixture';
 
 const secret = randomBytes(32).toString('hex');
 const jwt = new JwtService({ secret });
@@ -58,10 +58,14 @@ const other = token(binh);
 const api = '/api/v1';
 const hub = `${api}/public/user/${an.username}`;
 const site = `${api}/portfolios/${portfolio}`;
-const posts = `${api}/posts`;
-const types = `${api}/posttype`;
+const collections = api + '/collections';
+const createBlog = collections + '/blog';
+const allArticles = createBlog + '/entries';
+const blog = collections + '/' + works;
+const articles = blog + '/entries';
+const first = articles + '/' + firstEntry;
 
-describe('M0 legacy contracts', () => {
+describe('CMS contracts on unified collections and entries', () => {
   const database = 'cms_contract_' + randomBytes(16).toString('hex');
   let app: INestApplication;
   let db: Connection;
@@ -69,7 +73,7 @@ describe('M0 legacy contracts', () => {
 
   beforeAll(async () => {
     // Never import AppModule or reuse an application database for these writes.
-    const uri = process.env.MONGODB_URI;
+    const uri: string = require('../docker-uri.cjs')();
     if (
       !uri ||
       !/^mongodb:\/\/(?:[^@/]+@)?127\.0\.0\.1:27018\//.test(uri) ||
@@ -119,10 +123,8 @@ describe('M0 legacy contracts', () => {
 
   beforeEach(async () => {
     if (db.name !== database) throw new Error('Unexpected database');
-    await db.collection('entries').deleteMany({});
-    await db.collection('collection_definitions').deleteMany({});
     await db.collection('templates').deleteMany({});
-    for (const [name, rows] of Object.entries(legacyFixture())) {
+    for (const [name, rows] of Object.entries(cmsFixture())) {
       const collection = db.collection(name);
       await collection.deleteMany({});
       await collection.insertMany(rows);
@@ -142,17 +144,17 @@ describe('M0 legacy contracts', () => {
   });
 
   it('omits lastmod when a timestamp is unknown and counts concurrent reads without changing it', async () => {
-    const rows = db.collection('posts');
-    const path = hub + '/portfolio/post/work-1';
-    const previous = await rows.findOne({ _id: firstPost });
+    const rows = db.collection('entries');
+    const path = hub + '/portfolio/blog/work-1';
+    const previous = await rows.findOne({ _id: firstEntry });
     await Promise.all(
       Array.from({ length: 6 }, () => http.get(path).expect(200)),
     );
-    const current = await rows.findOne({ _id: firstPost });
-    expect(current?.viewCount).toBe(8);
+    const current = await rows.findOne({ _id: firstEntry });
+    expect(current?.blog.viewCount).toBe(8);
     expect(current?.updatedAt).toEqual(previous?.updatedAt);
     await rows.updateOne(
-      { _id: firstPost },
+      { _id: firstEntry },
       { $unset: { createdAt: 1, updatedAt: 1 } },
     );
     const xml = (await http.get(api + '/public/sitemap.xml').expect(200)).text;
@@ -171,31 +173,30 @@ describe('M0 legacy contracts', () => {
     ).toContain('<lastmod>');
   });
 
-  it('serializes a new post with deletion of its type without leaving an orphan', async () => {
+  it('serializes a new Blog entry with deletion of its collection without leaving an orphan', async () => {
     const [created] = await Promise.all([
       http
-        .post(posts)
+        .post(articles)
         .set('Authorization', owner)
-        .send({ title: 'Concurrent', postTypeId: String(works) }),
-      http
-        .delete(types + '/' + works)
-        .set('Authorization', owner)
-        .expect(200),
+        .send({ blog: { title: 'Concurrent' } }),
+      http.delete(blog).set('Authorization', owner).expect(200),
     ]);
     expect([201, 404]).toContain(created.status);
     expect(
       await db
-        .collection('posts')
-        .countDocuments({ postTypeId: works, authorId: an._id }),
+        .collection('entries')
+        .countDocuments({ collectionId: works, createdBy: an._id }),
     ).toBe(0);
     expect(
-      await db.collection('posttypes').countDocuments({ _id: works }),
+      await db
+        .collection('collection_definitions')
+        .countDocuments({ _id: works }),
     ).toBe(0);
   });
 
   it('rolls back Page changes when MongoDB rejects the portfolio link write', async () => {
     // Constrain only this disposable database to its real initial link count.
-    const links = legacyFixture().portfolios[0].pages;
+    const links = cmsFixture().portfolios[0].pages;
     const validator = {
       $jsonSchema: {
         properties: {
@@ -286,10 +287,16 @@ describe('M0 legacy contracts', () => {
     const expected = {
       Account: ['accounts', 'email_1!', 'username_1!'],
       UserProfile: ['user_profiles', 'accountId_1!', 'username_1!'],
-      CollectionRecord: ['collection_definitions', 'createdBy_1'],
-      EntryRecord: ['entries', 'createdBy_1_collectionId_1_createdAt_-1'],
-      Posttype: ['posttypes', 'slug_1!'],
-      Post: ['posts', 'slug_1!'],
+      CollectionRecord: [
+        'collection_definitions',
+        'createdBy_1',
+        'blog.slug_1!',
+      ],
+      EntryRecord: [
+        'entries',
+        'createdBy_1_collectionId_1_createdAt_-1',
+        'blog.slug_1!',
+      ],
       Portfolio: ['portfolios', 'owner_1', 'owner_1_slug_1!'],
       Page: ['pages', 'portfolio_1', 'portfolio_1_slug_1!'],
       SavedTemplate: ['templates', 'owner_1_nameKey_1!'],
@@ -300,6 +307,14 @@ describe('M0 legacy contracts', () => {
       const collection = db.model(model).collection;
       expect(collection.name).toBe(name);
       const indexes = await collection.indexes();
+      if (name === 'entries' || name === 'collection_definitions') {
+        expect(
+          indexes.find((index) => index.key['blog.slug'] === 1),
+        ).toMatchObject({
+          unique: true,
+          partialFilterExpression: { 'blog.slug': { $type: 'string' } },
+        });
+      }
       const actual = indexes
         .filter((index) => index.name !== '_id_')
         .map(
@@ -311,120 +326,170 @@ describe('M0 legacy contracts', () => {
     }
   });
 
-  it('requires JWT and keeps PostType ownership, field IDs and slug on PATCH', async () => {
-    await http.get(posts).expect(401);
-    const list = await http.get(types).set('Authorization', owner).expect(200);
-    expect(list.body.map((type: { slug: string }) => type.slug)).toEqual([
-      'works',
-    ]);
-    const path = `${types}/${works}`;
-    const denied = await http.get(path).set('Authorization', other).expect(200);
-    expect(denied.text).toBe('');
+  it('serves only Collection and Entry management routes without registering the old stores', async () => {
+    const names = (
+      await db.db!.listCollections({}, { nameOnly: true }).toArray()
+    ).map((row) => row.name);
+    for (const name of ['posts', 'posttypes'])
+      expect(names).not.toContain(name);
+    for (const name of ['Post', 'Posttype'])
+      expect(db.modelNames()).not.toContain(name);
+    for (const path of [api + '/posts', api + '/posttype']) {
+      await http.get(path).set('Authorization', owner).expect(404);
+      await http.post(path).set('Authorization', owner).send({}).expect(404);
+      await http
+        .patch(path + '/' + firstEntry)
+        .set('Authorization', owner)
+        .send({})
+        .expect(404);
+      await http
+        .delete(path + '/' + firstEntry)
+        .set('Authorization', owner)
+        .expect(404);
+    }
+    await http
+      .post(api + '/posts/' + firstEntry + '/view')
+      .set('Authorization', owner)
+      .expect(404);
+    await http
+      .patch(api + '/posttype/' + works + '/public-fields')
+      .set('Authorization', owner)
+      .send({ publicFieldIds: [] })
+      .expect(404);
+  });
+
+  it('requires JWT and keeps Blog ownership, field IDs and slug on PATCH', async () => {
+    await http.get(articles).expect(401);
+    const list = await http
+      .get(collections)
+      .set('Authorization', owner)
+      .expect(200);
+    expect(
+      list.body.map((type: { blog: { slug: string } }) => type.blog.slug),
+    ).toEqual(['works']);
+    await http.get(blog).set('Authorization', other).expect(404);
     const result = await http
-      .patch(path)
+      .patch(blog)
       .set('Authorization', owner)
       .send({ name: 'Selected works' })
       .expect(200);
     expect(result.body).toMatchObject({
-      _id: String(works),
-      authorId: String(an._id),
+      id: String(works),
+      createdBy: String(an._id),
       name: 'Selected works',
-      slug: 'works',
-      customFieldsSchema: fields.map((field) => ({
-        ...field,
-        _id: String(field._id),
-      })),
+      kind: 'blog',
+      blog: { slug: 'works' },
+      fields,
     });
+    const raw = await db
+      .collection('collection_definitions')
+      .findOne({ _id: works });
+    expect(raw?.createdBy).toEqual(an._id);
+    expect(raw?.fields).toEqual(fields);
+    expect(raw?.blog.slug).toBe('works');
   });
 
-  it('round-trips a legacy post without assigning it to a website', async () => {
-    const path = `${posts}/${firstPost}`;
-    const read = await http.get(path).set('Authorization', owner).expect(200);
+  it('round-trips a migrated article without assigning it to a website', async () => {
+    const read = await http.get(first).set('Authorization', owner).expect(200);
     expect(read.body).toMatchObject({
-      _id: String(firstPost),
-      authorId: String(an._id),
-      postTypeId: String(works),
-      slug: 'work-1',
-      customFieldsData: values,
+      id: String(firstEntry),
+      createdBy: String(an._id),
+      collectionId: String(works),
+      data: values,
       status: 'published',
-      layout,
-      tags: ['demo'],
-      coverImage: '/cover.png',
-      readingTime: 3,
-      viewCount: 2,
-      isFeatured: true,
-      seoMeta: { metaTitle: 'Demo', metaDescription: 'Demo work' },
+      blog: {
+        slug: 'work-1',
+        layout,
+        tags: ['demo'],
+        coverImage: '/cover.png',
+        readingTime: 3,
+        viewCount: 2,
+        isFeatured: true,
+        seoMeta: { metaTitle: 'Demo', metaDescription: 'Demo work' },
+      },
     });
     await http
-      .patch(path)
+      .patch(first)
       .set('Authorization', owner)
-      .send({ title: 'Renamed' })
+      .send({ blog: { title: 'Renamed' } })
       .expect(200);
-    const again = await http.get(path).set('Authorization', owner).expect(200);
+    const again = await http.get(first).set('Authorization', owner).expect(200);
     expect(again.body).toEqual({
       ...read.body,
-      title: 'Renamed',
+      blog: { ...read.body.blog, title: 'Renamed' },
       updatedAt: expect.any(String),
     });
-    const raw = await db.collection('posts').findOne({ _id: firstPost });
-    expect(raw?.postTypeId).toEqual(works);
-    expect(raw).not.toHaveProperty('portfolio');
-    expect(raw).not.toHaveProperty('projectId');
+    const raw = await db.collection('entries').findOne({ _id: firstEntry });
+    expect(raw?.collectionId).toEqual(works);
+    expect(raw?.createdBy).toEqual(an._id);
+    expect(raw?.blog.title).toBe('Renamed');
+    for (const key of [
+      'portfolio',
+      'projectId',
+      'authorId',
+      'postTypeId',
+      'customFieldsData',
+      'slug',
+      'title',
+    ])
+      expect(raw).not.toHaveProperty(key);
   });
 
-  it('creates through both legacy endpoints and keeps scheduled dates and falsey fields', async () => {
+  it('creates Blog entries and keeps scheduled dates, zero and empty strings', async () => {
     const type = await http
-      .post(types)
+      .post(createBlog)
       .set('Authorization', owner)
       .send({
         name: 'New Blog',
         description: '',
-        customFieldsSchema: fields.map(({ name, type, label }) => ({
-          name,
-          type,
-          label,
-        })),
+        fields: [
+          { key: 'level', label: 'Level', schema: { type: 'number' } },
+          { key: 'note', label: 'Note', schema: { type: 'text' } },
+        ],
       })
       .expect(201);
-    expect(type.body.slug).toBe('new-blog');
+    expect(type.body.blog.slug).toBe('new-blog');
+    const entries = collections + '/' + type.body.id + '/entries';
+    const data = { level: 0, note: '' };
     const created = await http
-      .post(posts)
+      .post(entries)
       .set('Authorization', owner)
-      .send({
-        title: 'New Post!',
-        postTypeId: type.body._id,
-        customFieldsData: values,
-      })
+      .send({ blog: { title: 'New Entry!' }, data })
       .expect(201);
     expect(created.body).toMatchObject({
-      slug: expect.stringMatching(/^new-post-\d+$/),
+      blog: {
+        slug: expect.stringMatching(/^new-entry-\d+$/),
+        layout: { sections: [] },
+      },
       status: 'draft',
-      layout: { sections: [] },
-      authorId: String(an._id),
-      customFieldsData: values,
+      createdBy: String(an._id),
+      data,
     });
     const publishedAt = '2035-04-10T00:00:00.000Z';
-    const path = `${posts}/${created.body._id}`;
+    const path = entries + '/' + created.body.id;
     await http
       .patch(path)
       .set('Authorization', owner)
       .send({ status: 'scheduled', publishedAt })
       .expect(200);
+    const detail = hub + '/portfolio/blog/' + created.body.blog.slug;
+    await http.get(detail).expect(404);
     const archived = await http
       .patch(path)
       .set('Authorization', owner)
       .send({ status: 'archived' })
       .expect(200);
-    expect(archived.body).toMatchObject({ publishedAt, status: 'archived' });
+    expect(archived.body).toMatchObject({
+      publishedAt,
+      status: 'archived',
+      blog: { viewCount: 0 },
+    });
+    await http.get(detail).expect(404);
     const list = await http
-      .get(posts)
-      .query({ postTypeId: type.body._id })
+      .get(entries)
       .set('Authorization', owner)
       .expect(200);
     expect(list.body).toEqual([archived.body]);
-    await http.post(`${path}/view`).set('Authorization', owner).expect(201);
-    const viewed = await http.get(path).set('Authorization', owner).expect(200);
-    expect(viewed.body.viewCount).toBe(1);
   });
 
   it('distinguishes ownership, missing IDs and slug conflicts', async () => {
@@ -487,7 +552,7 @@ describe('M0 legacy contracts', () => {
       .collection('portfolios')
       .findOne({ _id: portfolio });
     expect(remaining?.pages.map(String)).toEqual(
-      legacyFixture().portfolios[0].pages.map(String),
+      cmsFixture().portfolios[0].pages.map(String),
     );
     await http.get(path).set('Authorization', owner).expect(404);
     const page = await http.get(`${hub}/portfolio/home`).expect(200);
@@ -505,42 +570,49 @@ describe('M0 legacy contracts', () => {
     await http.get(`${hub}/portfolio/hidden`).expect(404);
   });
 
-  it('shows the same published posts on both legacy sites, excluding drafts and the other author', async () => {
+  it('shows only published Blog entries on both pre-M3 sites, excluding drafts and another author', async () => {
     const profile = await http.get(hub).expect(200);
     expect(profile.body.portfolios).toHaveLength(2);
     for (const slug of ['portfolio', 'cv']) {
-      const result = await http.get(`${hub}/${slug}`).expect(200);
+      const url = hub + '/' + slug;
+      const result = await http.get(url).expect(200);
       expect(
-        result.body.posts.map((post: { slug: string }) => post.slug),
+        result.body.blogEntries.map(
+          (row: { blog: { slug: string } }) => row.blog.slug,
+        ),
       ).toEqual(['work-4', 'work-3', 'work-2', 'work-1']);
-      expect(result.body.posts[0]).not.toHaveProperty('customFieldsData');
-      const detail = await http.get(`${hub}/${slug}/post/work-1`).expect(200);
-      expect(detail.body.postType._id).toBe(String(works));
-      expect(detail.body.post.postTypeId).toEqual(detail.body.postType);
-      expect(detail.body.post.layout).toEqual(layout);
-      await http.get(`${hub}/${slug}/post/work-5`).expect(404);
-      await http.get(`${hub}/${slug}/post/work-6`).expect(404);
+      expect(result.body).not.toHaveProperty('posts');
+      for (const row of result.body.blogEntries) {
+        expect(row).not.toHaveProperty('data');
+        expect(row).not.toHaveProperty('createdBy');
+        expect(row.blog).not.toHaveProperty('layout');
+        expect(row.collectionId).toBe(String(works));
+      }
+      const detail = await http.get(url + '/blog/work-1').expect(200);
+      expect(detail.body.collection).toMatchObject({
+        id: String(works),
+        kind: 'blog',
+        blog: { slug: 'works' },
+      });
+      expect(detail.body.entry).toMatchObject({
+        id: String(firstEntry),
+        collectionId: String(works),
+        blog: { layout },
+      });
+      expect(detail.body).not.toHaveProperty('post');
+      expect(detail.body).not.toHaveProperty('postType');
+      await http.get(url + '/blog/work-5').expect(404);
+      await http.get(url + '/blog/work-6').expect(404);
     }
   });
 
-  it('deletes dependent posts only after deleting the owned PostType', async () => {
-    await http
-      .delete(`${types}/${works}`)
-      .set('Authorization', other)
-      .expect(200);
-    expect(
-      await db.collection('posts').countDocuments({ postTypeId: works }),
-    ).toBe(5);
-    await http
-      .delete(`${types}/${works}`)
-      .set('Authorization', owner)
-      .expect(200);
-    expect(
-      await db.collection('posts').countDocuments({ postTypeId: works }),
-    ).toBe(0);
-    expect(
-      await db.collection('posts').countDocuments({ authorId: binh._id }),
-    ).toBe(1);
+  it('deletes dependent entries only after deleting the owned Blog collection', async () => {
+    await http.delete(blog).set('Authorization', other).expect(404);
+    const rows = db.collection('entries');
+    expect(await rows.countDocuments({ collectionId: works })).toBe(5);
+    await http.delete(blog).set('Authorization', owner).expect(200);
+    expect(await rows.countDocuments({ collectionId: works })).toBe(0);
+    expect(await rows.countDocuments({ createdBy: binh._id })).toBe(1);
   });
 
   it('keeps shared content and the remaining site when a portfolio is deleted', async () => {
@@ -548,18 +620,17 @@ describe('M0 legacy contracts', () => {
       .delete(site)
       .set('Authorization', owner)
       .expect(200, { deleted: true });
-    await http.get(`${hub}/portfolio`).expect(404);
-    const remaining = await http.get(`${hub}/cv/post/work-1`).expect(200);
-    expect(remaining.body.post._id).toBe(String(firstPost));
-    expect(remaining.body.postType._id).toBe(String(works));
+    await http.get(hub + '/portfolio').expect(404);
+    const remaining = await http.get(hub + '/cv/blog/work-1').expect(200);
+    expect(remaining.body.entry.id).toBe(String(firstEntry));
+    expect(remaining.body.collection.id).toBe(String(works));
     expect(
-      await db.collection('posts').countDocuments({ postTypeId: works }),
+      await db.collection('entries').countDocuments({ collectionId: works }),
     ).toBe(5);
   });
 
-  it('returns the legacy error body and rejects unknown fields on post writes', async () => {
-    const id = new Types.ObjectId();
-    const path = `${posts}/${id}`;
+  it('returns the API error envelope and rejects unknown fields on Blog writes', async () => {
+    const path = articles + '/' + new Types.ObjectId();
     const missing = await http
       .get(path)
       .set('Authorization', owner)
@@ -567,86 +638,77 @@ describe('M0 legacy contracts', () => {
     expect(missing.body).toEqual({
       statusCode: 404,
       error: 'NotFoundException',
-      message: `Post #${id} not found`,
+      message: 'Entry not found',
       path,
       timestamp: expect.any(String),
     });
-    await http
-      .patch(`${posts}/${firstPost}`)
-      .set('Authorization', owner)
-      .send({ projectId: String(cv) })
-      .expect(400);
-    await http.post(`${path}/view`).set('Authorization', owner).expect(404);
+    for (const input of [
+      { projectId: String(cv) },
+      { createdBy: String(binh._id) },
+      { blog: { viewCount: 999 } },
+      { postTypeId: String(works) },
+    ])
+      await http
+        .patch(first)
+        .set('Authorization', owner)
+        .send(input)
+        .expect(400);
   });
 
   it('TD-01: isolates all dashboard actions by JWT subject', async () => {
-    const path = `${posts}/${firstPost}`;
-    const list = await http.get(posts).set('Authorization', other).expect(200);
-    expect(list.body.map((row: { slug: string }) => row.slug)).toEqual([
-      'work-6',
-    ]);
-    await http
-      .get(posts)
-      .query({ postTypeId: String(works) })
+    const list = await http
+      .get(allArticles)
       .set('Authorization', other)
-      .expect(200, []);
-    await http.get(path).set('Authorization', other).expect(404);
+      .expect(200);
+    expect(
+      list.body.map((row: { blog: { slug: string } }) => row.blog.slug),
+    ).toEqual(['work-6']);
+    await http.get(articles).set('Authorization', other).expect(404);
+    await http.get(first).set('Authorization', other).expect(404);
     await http
-      .patch(path)
-      .send({ title: 'Denied' })
+      .patch(first)
+      .send({ blog: { title: 'Denied' } })
       .set('Authorization', other)
       .expect(404);
-    await http.delete(path).set('Authorization', other).expect(404);
+    await http.delete(first).set('Authorization', other).expect(404);
     await http
-      .post(path + '/view')
+      .post(articles)
+      .send({ blog: { title: 'Denied' } })
       .set('Authorization', other)
       .expect(404);
-    await http
-      .post(posts)
-      .send({ title: 'Denied', postTypeId: String(works) })
-      .set('Authorization', other)
-      .expect(404);
-    await http
-      .patch(path)
-      .send({ postTypeId: list.body[0].postTypeId })
-      .set('Authorization', owner)
-      .expect(404);
-    await http
-      .patch(path)
-      .send({ postTypeId: null })
-      .set('Authorization', owner)
-      .expect(404);
+    for (const collectionId of [list.body[0].collectionId, null])
+      await http
+        .patch(first)
+        .send({ collectionId })
+        .set('Authorization', owner)
+        .expect(400);
     const original = await http
-      .get(path)
+      .get(first)
       .set('Authorization', owner)
       .expect(200);
     expect(original.body).toMatchObject({
-      title: 'Work 1',
-      postTypeId: String(works),
-      viewCount: 2,
+      blog: { title: 'Work 1', viewCount: 2 },
+      collectionId: String(works),
     });
   });
 
-  it('keeps another author’s post when deleting a type referenced by inconsistent legacy data', async () => {
+  it('keeps another author’s entry when deleting a collection referenced by inconsistent data', async () => {
     await db
-      .collection('posts')
-      .updateOne({ authorId: binh._id }, { $set: { postTypeId: works } });
-    await http
-      .delete(`${types}/${works}`)
-      .set('Authorization', owner)
-      .expect(200);
+      .collection('entries')
+      .updateOne({ createdBy: binh._id }, { $set: { collectionId: works } });
+    await http.delete(blog).set('Authorization', owner).expect(200);
     expect(
-      await db.collection('posts').countDocuments({ authorId: binh._id }),
+      await db.collection('entries').countDocuments({ createdBy: binh._id }),
     ).toBe(1);
   });
 
-  it('TD-14: excludes unapproved values and both copies of their schema until the owner opts in', async () => {
-    const url = `${hub}/cv/post/work-1`,
-      path = `${types}/${works}/public-fields`;
+  it('TD-14: excludes unapproved values and their schema until the owner opts in', async () => {
+    const url = hub + '/cv/blog/work-1',
+      path = blog + '/public-fields';
     const old = await http.get(url).expect(200);
-    expect(old.body.post.customFieldsData).toEqual({});
-    expect(old.body.postType.customFieldsSchema).toEqual([]);
-    const publicFieldIds = fields.slice(0, 2).map((field) => String(field._id));
+    expect(old.body.entry.data).toEqual({});
+    expect(old.body.collection.fields).toEqual([]);
+    const publicFieldIds = fields.slice(0, 2).map((field) => field.id);
     await http
       .patch(path)
       .set('Authorization', other)
@@ -655,7 +717,7 @@ describe('M0 legacy contracts', () => {
     await http
       .patch(path)
       .set('Authorization', owner)
-      .send({ publicFieldIds: [String(firstPost)] })
+      .send({ publicFieldIds: [String(firstEntry)] })
       .expect(404);
     await http
       .patch(path)
@@ -663,57 +725,44 @@ describe('M0 legacy contracts', () => {
       .send({ publicFieldIds })
       .expect(200);
     await db
-      .collection('posts')
+      .collection('entries')
       .updateOne(
-        { _id: firstPost },
-        { $set: { 'customFieldsData.unlisted': 'secret-value' } },
+        { _id: firstEntry },
+        { $set: { 'data.unlisted': 'secret-value' } },
       );
     const visible = await http.get(url).expect(200);
-    expect(visible.body.post.customFieldsData).toEqual({
-      level: 0,
-      active: false,
-    });
-    expect(
-      visible.body.postType.customFieldsSchema.map(
-        (f: { name: string }) => f.name,
-      ),
-    ).toEqual(['level', 'active']);
-    expect(visible.body.post.postTypeId).toEqual(visible.body.postType);
+    expect(visible.body.entry.data).toEqual({ level: 0, active: false });
+    expect(visible.body.collection.fields).toEqual(fields.slice(0, 2));
+    expect(visible.body.entry.collectionId).toBe(visible.body.collection.id);
     expect(visible.text).not.toMatch(
-      /internalNote|fixture-only|secret-value|publicFieldIds/,
+      /internalNote|fixture-only|secret-value|publicFieldIds|customFieldsData|postTypeId/,
     );
     expect(
-      (
-        await http
-          .get(`${posts}/${firstPost}`)
-          .set('Authorization', owner)
-          .expect(200)
-      ).body.customFieldsData,
+      (await http.get(first).set('Authorization', owner).expect(200)).body.data,
     ).toMatchObject(values);
     await http
       .patch(path)
       .set('Authorization', owner)
       .send({ publicFieldIds: [] })
       .expect(200);
-    expect(
-      (await http.get(url).expect(200)).body.post.customFieldsData,
-    ).toEqual({});
-  });
-  it('does not expose another author’s schema through legacy populate', async () => {
-    await db
-      .collection('posts')
-      .updateOne(
-        { _id: firstPost },
-        { $set: { postTypeId: legacyFixture().posttypes[1]._id } },
-      );
-    await http.get(`${hub}/cv/post/work-1`).expect(404);
+    expect((await http.get(url).expect(200)).body.entry.data).toEqual({});
   });
 
-  // Replace the affected observation when its dedicated fix lands.
+  it('does not expose another author’s schema when ownership is inconsistent', async () => {
+    await db
+      .collection('entries')
+      .updateOne(
+        { _id: firstEntry },
+        { $set: { collectionId: cmsFixture().collection_definitions[1]._id } },
+      );
+    await http.get(hub + '/cv/blog/work-1').expect(404);
+    expect(
+      (await db.collection('entries').findOne({ _id: firstEntry }))?.blog
+        .viewCount,
+    ).toBe(2);
+  });
+
   describe('M1 collections and entries', () => {
-    const collections = api + '/collections';
-    const blog = collections + '/' + works;
-    const first = blog + '/entries/' + firstPost;
     const questions = {
       name: 'Questions',
       fields: [
@@ -769,7 +818,7 @@ describe('M0 legacy contracts', () => {
       await http
         .patch(grants)
         .set('Authorization', owner)
-        .send({ publicFieldIds: [String(fields[0]._id)] })
+        .send({ publicFieldIds: [fields[0].id] })
         .expect(404);
       const allowed = await http
         .patch(grants)
@@ -799,7 +848,7 @@ describe('M0 legacy contracts', () => {
 
     it('limits account-wide Blog reads to the owner and scopes all writes to a collection', async () => {
       const list = collections + '/blog/entries';
-      const link = list + '/' + firstPost;
+      const link = list + '/' + firstEntry;
       await http.get(list).expect(401);
       const result = await http
         .get(list)
@@ -862,12 +911,12 @@ describe('M0 legacy contracts', () => {
       await http.get(path).set('Authorization', owner).expect(200);
     });
 
-    it('maps Blog fields and writes back without changing legacy metadata or grants', async () => {
+    it('keeps migrated Blog fields, publication dates and grants when editing entries', async () => {
       await http.get(collections).expect(401);
       await http.get(blog).set('Authorization', other).expect(404);
-      const grants = [String(fields[0]._id)];
+      const grants = [fields[0].id];
       await http
-        .patch(types + '/' + works + '/public-fields')
+        .patch(blog + '/public-fields')
         .set('Authorization', owner)
         .send({ publicFieldIds: grants })
         .expect(200);
@@ -882,34 +931,20 @@ describe('M0 legacy contracts', () => {
         name: 'New name',
         createdBy: String(an._id),
         blog: { slug: 'works', publicFieldIds: grants },
-        fields: fields.map(({ _id, name, type, label, options }) => ({
-          id: String(_id),
-          key: name,
-          label,
-          schema: { type, options },
-        })),
+        fields,
       });
-      const path = posts + '/' + firstPost;
-      const original = (
-        await http.get(path).set('Authorization', owner).expect(200)
-      ).body;
+      const original = cmsFixture().entries[0];
       const entry = (
         await http.get(first).set('Authorization', owner).expect(200)
       ).body;
       expect(entry).toMatchObject({
-        id: String(firstPost),
+        id: String(firstEntry),
         collectionId: String(works),
         createdBy: String(an._id),
         data: values,
         status: original.status,
-        publishedAt: original.publishedAt,
-        blog: {
-          title: original.title,
-          slug: original.slug,
-          layout,
-          seoMeta: original.seoMeta,
-          viewCount: 2,
-        },
+        publishedAt: original.publishedAt!.toISOString(),
+        blog: original.blog,
       });
       await http
         .patch(first)
@@ -920,38 +955,37 @@ describe('M0 legacy contracts', () => {
           data: { internalNote: '' },
         })
         .expect(200);
-      expect(
-        (await http.get(path).set('Authorization', owner).expect(200)).body,
-      ).toEqual({
-        ...original,
-        title: 'Edited',
-        isFeatured: false,
-        customFieldsData: { ...values, internalNote: '' },
+      const updated = (
+        await http.get(first).set('Authorization', owner).expect(200)
+      ).body;
+      expect(updated).toEqual({
+        ...entry,
+        blog: { ...entry.blog, title: 'Edited', isFeatured: false },
+        data: { ...values, internalNote: '' },
         updatedAt: expect.any(String),
       });
-      const legacy = await http
-        .patch(path)
-        .set('Authorization', owner)
-        .send({ title: 'Legacy edit' })
-        .expect(200);
       const list = await http
-        .get(blog + '/entries')
+        .get(articles)
         .set('Authorization', owner)
         .expect(200);
-      expect(list.body.find((item) => item.id === entry.id).blog.title).toBe(
-        legacy.body.title,
+      expect(list.body.find((item) => item.id === entry.id)).toEqual(updated);
+      const raw = await db.collection('entries').findOne({ _id: firstEntry });
+      expect(raw?.blog).toEqual(updated.blog);
+      expect(raw?.publishedAt).toEqual(original.publishedAt);
+      expect(raw?.data).toEqual(updated.data);
+      expect(await db.collection('entries').countDocuments()).toBe(
+        cmsFixture().entries.length,
       );
-      expect(await db.collection('entries').countDocuments()).toBe(0);
     });
 
     it('keeps Blog writes scoped to the collection, even under the same owner', async () => {
       const type = await http
-        .post(types)
+        .post(createBlog)
         .set('Authorization', owner)
-        .send({ name: 'Notes', description: '', customFieldsSchema: [] })
+        .send({ name: 'Notes', description: '', fields: [] })
         .expect(201);
-      const path = collections + '/' + type.body._id + '/entries';
-      const wrong = path + '/' + firstPost;
+      const path = collections + '/' + type.body.id + '/entries';
+      const wrong = path + '/' + firstEntry;
       await http.get(wrong).set('Authorization', owner).expect(404);
       await http
         .patch(wrong)
@@ -987,16 +1021,16 @@ describe('M0 legacy contracts', () => {
       expect(created.body.blog.slug).toMatch(/^scheduled-note-/);
       expect(created.body.publishedAt).toBe('2030-01-01T12:00:00.000Z');
       const old = await http
-        .get(posts + '/' + created.body.id)
+        .get(allArticles + '/' + created.body.id)
         .set('Authorization', owner)
         .expect(200);
-      expect(old.body.postTypeId).toBe(type.body._id);
+      expect(old.body.collectionId).toBe(type.body.id);
       await http
         .delete(path + '/' + created.body.id)
         .set('Authorization', owner)
         .expect(200);
       await http
-        .get(posts + '/' + created.body.id)
+        .get(allArticles + '/' + created.body.id)
         .set('Authorization', owner)
         .expect(404);
     });
@@ -1054,9 +1088,9 @@ describe('M0 legacy contracts', () => {
         .expect(200);
       expect(result.body.data).toEqual({ ...data, hint: 'Updated' });
       const page = await http.get(hub + '/portfolio').expect(200);
-      expect(page.body.posts).toHaveLength(4);
+      expect(page.body.blogEntries).toHaveLength(4);
       await http
-        .get(posts + '/' + row.body.id)
+        .get(allArticles + '/' + row.body.id)
         .set('Authorization', owner)
         .expect(404);
       await http.get(entries).set('Authorization', other).expect(404);
@@ -1189,16 +1223,16 @@ describe('M0 legacy contracts', () => {
           slug: 'cv',
           ownerUsername: an.username,
           pageCount: 0,
-          postCount: 4,
+          blogEntryCount: 4,
         },
       ],
     });
   });
 
-  describe('Metadata and post type contracts', () => {
-    it('TD-08: only a post detail request increments views', async () => {
+  describe('Metadata and Blog collection contracts', () => {
+    it('TD-08: only opening a Blog entry increments views', async () => {
       const result = await http
-        .get(`${api}/public/meta`)
+        .get(api + '/public/meta')
         .query({ path: '/an-demo/portfolio/post/work-1' })
         .expect(200);
       expect(result.body).toMatchObject({
@@ -1206,20 +1240,43 @@ describe('M0 legacy contracts', () => {
         title: 'Work 1 — PORTFOLIO',
         image: '/cover.png',
       });
-      const post = await db.collection('posts').findOne({ _id: firstPost });
-      expect(post?.viewCount).toBe(2);
-      await http.get(hub + '/portfolio/post/work-1').expect(200);
-      const opened = await db.collection('posts').findOne({ _id: firstPost });
-      expect(opened?.viewCount).toBe(3);
+      await http.get(hub + '/portfolio').expect(200);
+      await http.get(api + '/public/sitemap.xml').expect(200);
+      await http.get(api + '/public').expect(200);
+      await http.get(first).set('Authorization', owner).expect(200);
+      const row = await db.collection('entries').findOne({ _id: firstEntry });
+      expect(row?.blog.viewCount).toBe(2);
+      const detail = await http.get(hub + '/portfolio/blog/work-1').expect(200);
+      expect(detail.body.entry.blog.viewCount).toBe(3);
+      const opened = await db
+        .collection('entries')
+        .findOne({ _id: firstEntry });
+      expect(opened?.blog.viewCount).toBe(3);
+      expect(opened?.updatedAt).toEqual(row?.updatedAt);
     });
 
-    it('TD-10: PostType creation without description currently fails validation', async () => {
+    it('TD-10: accepts a missing description and enforces global Blog slug uniqueness across owners', async () => {
+      const input = { name: 'Notes', fields: [] };
       const result = await http
-        .post(types)
+        .post(createBlog)
         .set('Authorization', owner)
-        .send({ name: 'Notes', customFieldsSchema: [] })
-        .expect(400);
-      expect(result.body.message).toContain('description must be a string');
+        .send(input)
+        .expect(201);
+      expect(result.body.blog.slug).toBe('notes');
+      await http
+        .post(createBlog)
+        .set('Authorization', other)
+        .send(input)
+        .expect(409);
+      const existing = cmsFixture().entries[0];
+      await expect(
+        db.collection('entries').insertOne({
+          ...existing,
+          _id: new Types.ObjectId(),
+          createdBy: binh._id,
+          collectionId: cmsFixture().collection_definitions[1]._id,
+        }),
+      ).rejects.toMatchObject({ code: 11000 });
     });
   });
 });

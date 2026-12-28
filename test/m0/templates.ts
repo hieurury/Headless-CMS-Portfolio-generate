@@ -1,6 +1,6 @@
 import type request from 'supertest';
 import type { PageLayout } from '@cms/layout-core/layout';
-import { an, layout, portfolio, works } from './legacy-fixture';
+import { an, layout, portfolio, works } from './cms-fixture';
 
 const templates = '/api/v1/templates';
 const projects = '/api/v1/projects';

@@ -6,7 +6,7 @@ import {
   Portfolio,
   PortfolioDocument,
 } from '../portfolios/schemas/portfolio.schema';
-import { PublishedPosts } from '../posts/published-posts';
+import { PublishedEntries } from '../content/published-entries';
 import type { SourcePolicy } from '../projects/project-source';
 export interface PublicPortfolioCard {
   _id: string;
@@ -18,7 +18,7 @@ export interface PublicPortfolioCard {
   ownerAvatar: string;
   ownerEmail: string;
   pageCount: number;
-  postCount: number;
+  blogEntryCount: number;
   categories?: string[];
   meta: { theme?: string; primaryColor?: string; fontFamily?: string };
   createdAt: string;
@@ -26,7 +26,7 @@ export interface PublicPortfolioCard {
 
 type DiscoveryRow = Omit<
   PublicPortfolioCard,
-  '_id' | 'createdAt' | 'postCount'
+  '_id' | 'createdAt' | 'blogEntryCount'
 > & {
   owner: Types.ObjectId;
   sourcePolicy?: SourcePolicy;
@@ -46,7 +46,7 @@ export class PortfolioDiscovery {
   constructor(
     @InjectModel(Portfolio.name)
     private readonly portfolioModel: Model<PortfolioDocument>,
-    private readonly posts: PublishedPosts,
+    private readonly entries: PublishedEntries,
     private readonly accounts: AccountsService,
   ) {}
   // ─── Explore / List All Published ───────────────────────────────────────────
@@ -186,7 +186,10 @@ export class PortfolioDiscovery {
           ownerAvatar: r.ownerAvatar || '',
           ownerEmail: r.ownerEmail || '',
           pageCount: r.pageCount,
-          postCount: await this.posts.count(String(r.owner), r.sourcePolicy),
+          blogEntryCount: await this.entries.blog.count(
+            String(r.owner),
+            r.sourcePolicy,
+          ),
           categories: r.categories || [],
           meta: r.meta ?? {},
           createdAt: r.createdAt.toISOString(),

@@ -332,7 +332,7 @@ export const ExplorePage: React.FC = () => {
                         {p.pageCount} {t('explore.pages')}
                       </span>
                       <span className="text-[10px] text-[var(--color-text-faint)] font-medium uppercase tracking-wider">
-                        {p.postCount || 0} {t('explore.posts')}
+                        {p.blogEntryCount} {t('explore.posts')}
                       </span>
                     </div>
                   </div>

@@ -10,7 +10,7 @@
 
 ## Lộ trình chuyển đổi mô hình
 
-M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog ở backend. Dashboard hiện dùng trực tiếp Collection/Entry, chưa chuyển dữ liệu Blog sang kho custom. [M2](M2_SCHEMA_FORMS.md) đã hỗ trợ schema đệ quy và form. [M3](M3_PROJECT_SOURCES.md) đã thêm Project, Page và nguồn dữ liệu theo website. [M4](M4_BLOCKS_EDITOR.md) đã hợp nhất định nghĩa block và tách editor khỏi runtime. Xem [ERD thực tế](ARCHITECTURE.md#erd-hien-tai).
+M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog ở backend. Dashboard hiện dùng trực tiếp Collection/Entry, đã chuyển dữ liệu Blog sang kho chung ở [M7.1](M7_1_CONTENT_MIGRATION.md). [M2](M2_SCHEMA_FORMS.md) đã hỗ trợ schema đệ quy và form. [M3](M3_PROJECT_SOURCES.md) đã thêm Project, Page và nguồn dữ liệu theo website. [M4](M4_BLOCKS_EDITOR.md) đã hợp nhất định nghĩa block và tách editor khỏi runtime. Xem [ERD thực tế](ARCHITECTURE.md#erd-hien-tai).
 
 | Mốc | Công việc | Điều kiện nghiệm thu |
 | --- | --- | --- |
@@ -28,8 +28,8 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | [M6.4 · Global Component và Theme](M6_4_GLOBAL_COMPONENTS.md) | Đã triển khai thư viện, vị trí chung và theme theo Project. Chờ nghiệm thu thủ công. | Cập nhật một thành phần dùng chung trên các Page sử dụng nó. |
 | [M6.5 · Tìm kiếm, lọc và phân trang](M6_5_VISITOR_LISTS.md) | Đã triển khai cục bộ và kiểm tra trên MongoDB Docker, Chrome. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |
 | [M6.6 · Template](M6_6_TEMPLATES.md) | Đã push thư viện riêng, tạo Page và Project từ mẫu. | Bản sao độc lập, chưa xuất bản và không tự cấp quyền đọc dữ liệu gốc. |
-| [M7 · Hành vi](M7_LOGIC.md) | Đã triển khai biến, luồng sự kiện, điều kiện, hành động UI, tải danh sách và tạo Entry nháp với quyền chủ sở hữu. | Quiz chạy trên Preview và trang công khai. Có nhật ký biến, kiểm tra tham chiếu, phát hiện vòng gọi và giới hạn bước. |
-| [M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md) | Đã lập kế hoạch. Chuyển Blog sang Collection và Entry, gỡ Post, PostType và BlogAdapter khỏi backend. | Đối chiếu dữ liệu, quyền, URL và lượt xem. Khôi phục thử thành công, chuyển chính thức và chạy độc lập với kho cũ trước M8. |
+| [M7 · Hành vi](M7_LOGIC.md) | Đã push biến, luồng sự kiện, điều kiện, hành động UI, tải danh sách và tạo Entry nháp với quyền chủ sở hữu. | Quiz chạy trên Preview và trang công khai. Có nhật ký biến, kiểm tra tham chiếu, phát hiện vòng gọi và giới hạn bước. |
+| [M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md) | Đã chuyển dữ liệu MongoDB local và gỡ hai module cũ. Backend và client đã dùng API mới. | Đã thử khôi phục, kiểm tra quyền, lượt xem và URL. DB đích chạy độc lập với kho cũ. |
 | M8 · Form Builder và Submission | Cấu hình form, xác thực và lưu phản hồi. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |
 | M9 · AI Website Builder | Tạo nhiều trang, schema, kết nối và giao diện từ yêu cầu. | Người dùng xem lại kết quả, xác nhận quyền và chọn khi nào xuất bản. |
 
@@ -40,7 +40,7 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 1. **Trước khi đổi tên**, kiểm kê tên collection vật lý thực tế. Giữ ánh xạ tường minh trong Mongoose và rà các chuỗi `ref`, `populate`, `$lookup.from`. Đổi tên lớp TypeScript có thể ảnh hưởng tên mà Mongoose suy ra.
 2. **Tại ranh giới API**, giữ route, DTO, response và mã lỗi cũ qua bộ chuyển đổi. Kiểm tra cả client, đường dẫn công khai, metadata, sitemap và Explore. Đổi URL hoặc ngừng hỗ trợ hợp đồng cũ là quyết định riêng.
 3. **Với nội dung cũ**, giữ liên kết Post → PostType. Liệt kê website đang đọc nội dung theo tác giả để chủ sở hữu xác nhận phạm vi chia sẻ. Không tự gán bài cho portfolio đầu tiên hoặc tự cấp quyền mới cho mọi Project. Giữ đường đọc cũ trong thời gian đối chiếu.
-4. **Trước migration riêng**, chạy thử trên bản sao, so số bản ghi, ID, giá trị, liên kết, URL và quyền hiển thị trước/sau. Báo riêng bản ghi mồ côi hoặc ánh xạ mơ hồ. Xác minh cách khôi phục trước khi chuyển luồng đọc. Roadmap này không thực hiện migration, merge hay deploy.
+4. **Trước migration riêng**, chạy thử trên bản sao, so số bản ghi, ID, giá trị, liên kết, URL và quyền hiển thị trước/sau. Báo riêng bản ghi mồ côi hoặc ánh xạ mơ hồ. Xác minh cách khôi phục trước khi chuyển luồng đọc. Xem kết quả M7.1 trong [task 57](../task/task-57.md).
 
 ## Các đợt refactor giữ hành vi
 

@@ -1,3 +1,4 @@
+import type { BlogCollection, BlogEntry } from '../collections/types';
 import type { ProjectTheme } from '@cms/layout-core/design';
 import type { PageLayout, PageMeta, PortfolioMeta } from '../../core/types/layout.types';
 export interface PublicPortfolioCard {
@@ -10,7 +11,7 @@ export interface PublicPortfolioCard {
   ownerAvatar: string;
   ownerEmail: string;
   pageCount: number;
-  postCount: number;
+  blogEntryCount: number;
   categories?: string[];
   meta: { theme?: string; primaryColor?: string; fontFamily?: string };
   createdAt: string;
@@ -45,14 +46,11 @@ export interface PublicPortfolioHub {
   description: string;
   meta: Record<string, unknown>;
   pages: PublicPageEntry[];
-  posts: {
-    _id: string;
-    title: string;
-    slug: string;
-    excerpt?: string;
-    coverImage?: string;
-    views: number;
+  blogEntries: {
+    id: string;
+    collectionId: string;
     createdAt: string;
+    blog: Pick<BlogEntry['blog'], 'title' | 'slug' | 'excerpt' | 'coverImage' | 'viewCount'>;
   }[];
 }
 
@@ -84,26 +82,12 @@ export interface PublicPageResponse {
   allPages: PublicPageNavEntry[];
 }
 
-export interface PublicPostResponse {
-  portfolio: {
-    title: string;
-    slug: string;
-    description?: string;
-    ownerName?: string;
-    ownerUsername?: string;
-    meta: Record<string, any>;
+export interface PublicBlogResponse {
+  portfolio: PublicPageResponse['portfolio'];
+  entry: Pick<BlogEntry, 'id' | 'collectionId' | 'data' | 'createdAt' | 'publishedAt' | 'blog'>;
+  collection: Pick<BlogCollection, 'id' | 'name' | 'kind' | 'description' | 'fields'> & {
+    blog: { slug: string };
   };
-  post: {
-    title: string;
-    slug: string;
-    customFieldsData: Record<string, any>;
-    coverImage?: string;
-    tags?: string[];
-    createdAt?: string;
-    readingTime?: number;
-    viewCount?: number;
-  };
-  postType: { customFieldsSchema: any[] };
   allPages: PublicPageNavEntry[];
 }
 

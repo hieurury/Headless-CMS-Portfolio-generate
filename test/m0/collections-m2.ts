@@ -1,5 +1,5 @@
 import type request from 'supertest';
-import { works, firstPost } from './legacy-fixture';
+import { works, firstEntry } from './cms-fixture';
 
 export function collectionSchemaTests(
   getHttp: () => ReturnType<typeof request>,
@@ -146,10 +146,10 @@ export function collectionSchemaTests(
       field('refs', rel(target, true)),
     ]).expect(201);
     const path = root + '/' + type.body.id + '/entries';
-    const input = { blog: String(firstPost), refs: [ownId] };
+    const input = { blog: String(firstEntry), refs: [ownId] };
     const result = await post(path, { data: input }).expect(201);
     expect(result.body.data).toEqual(input);
-    for (const wrong of [ownId, foreignId, String(firstPost), result.body.id]) {
+    for (const wrong of [ownId, foreignId, String(firstEntry), result.body.id]) {
       const response = await patch(path + '/' + result.body.id, {
         data: { refs: [ownId, wrong] },
       }).expect(400);

@@ -1,5 +1,5 @@
 import type request from 'supertest';
-import { an, cv, home, layout as original, portfolio } from './legacy-fixture';
+import { an, cv, home, layout as original, portfolio } from './cms-fixture';
 
 const api = '/api/v1';
 const collections = api + '/collections';

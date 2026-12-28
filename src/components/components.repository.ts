@@ -22,11 +22,13 @@ export class ComponentsRepository {
       .exec();
   }
   insertMissing(component: (typeof BUILT_IN_COMPONENTS)[number]) {
+    // Starting Nest must not mark existing definitions as edited.
+    const now = new Date();
     return this.componentModel
       .findOneAndUpdate(
         { type: component.type },
-        { $setOnInsert: component },
-        { upsert: true, returnDocument: 'before' },
+        { $setOnInsert: { ...component, createdAt: now, updatedAt: now } },
+        { upsert: true, returnDocument: 'before', timestamps: false },
       )
       .exec();
   }

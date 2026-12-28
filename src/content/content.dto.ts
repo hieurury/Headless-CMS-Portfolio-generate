@@ -1,18 +1,20 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { PartialType } from '@nestjs/mapped-types';
 import { Type } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
   IsDateString,
   IsEnum,
-  IsNotEmpty,
+  IsBoolean,
+  IsMongoId,
+  IsNumber,
+  MaxLength,
   IsObject,
   IsString,
   Matches,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { CreatePostDto } from '../posts/dto/create-post.dto';
 import { EntryStatus } from './content.types';
 
 class MetadataDto {
@@ -36,21 +38,45 @@ export class UpdateCollectionDto extends PartialType(MetadataDto, {
   skipNullProperties: false,
 }) {}
 
-class BlogInput extends PartialType(
-  OmitType(CreatePostDto, [
-    'postTypeId',
-    'customFieldsData',
-    'status',
-    'publishedAt',
-  ] as const),
-  { skipNullProperties: false },
-) {
-  @ValidateIf((_, value) => value !== undefined)
-  @IsNotEmpty()
-  declare title?: string;
+export class PublicFieldsDto {
+  @IsArray()
+  @ArrayUnique()
+  @IsMongoId({ each: true })
+  publicFieldIds: string[];
+}
 
+class BlogInput {
+  @ValidateIf((_, value) => value !== undefined)
   @Type(() => Object)
-  declare isFeatured?: boolean;
+  @IsString()
+  @Matches(/\S/)
+  title?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsArray()
+  @IsString({ each: true })
+  tags?: string[];
+
+  @ValidateIf((_, value) => value !== undefined)
+  @Type(() => Object)
+  @IsString()
+  coverImage?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @Type(() => Object)
+  @IsString()
+  @MaxLength(500)
+  excerpt?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @Type(() => Object)
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @Type(() => Object)
+  @IsNumber()
+  readingTime?: number;
 }
 
 export class EntryInput {

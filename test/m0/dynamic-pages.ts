@@ -6,9 +6,9 @@ import {
   home,
   works,
   fields,
-  firstPost,
+  firstEntry,
   layout as legacy,
-} from './legacy-fixture';
+} from './cms-fixture';
 
 const api = '/api/v1';
 const project = api + '/projects/' + portfolio;
@@ -95,7 +95,7 @@ export function dynamicPageTests(
     });
     expect(sources[0].entries).toHaveLength(4);
     expect(sources[0].entries).toContainEqual(
-      expect.objectContaining({ id: String(firstPost) }),
+      expect.objectContaining({ id: String(firstEntry) }),
     );
     expect(JSON.stringify(sources)).not.toMatch(
       /internalNote|fixture-only|Work [56]/,
@@ -214,7 +214,7 @@ export function dynamicPageTests(
       { filters: [[true]] },
     ])
       await browse(state).expect(400);
-    const privateId = String(fields[2]._id);
+    const privateId = fields[2].id;
     for (const invalid of [
       { search: [privateId] },
       { filters: [{ fieldId: privateId, kind: 'select' }] },
@@ -308,7 +308,7 @@ export function dynamicPageTests(
     await grantSources([grant], 1);
     for (const limit of [0, 51])
       await preview(list({ ...query, limit }, 'blog:title')).expect(400);
-    const forbidden = String(fields[2]._id);
+    const forbidden = fields[2].id;
     await preview(list(query, forbidden)).expect(400);
     await preview(
       list(
@@ -329,8 +329,94 @@ export function dynamicPageTests(
     }).expect(400);
   });
 
-  it('uses Entry IDs for a selected Blog detail route and drops the URL when the post becomes a draft', async () => {
-    const id = String(firstPost);
+  it('keeps a dynamic Page named blog separate from the built-in Blog detail API', async () => {
+    await grantSources([grant]);
+    await post(pages, {
+      title: 'Blog landing',
+      slug: '/blog',
+      isPublished: true,
+      layout: {
+        sections: [
+          {
+            ...heading('blog:title'),
+            query: {
+              collectionId: blog,
+              mode: 'detail',
+              slugFieldId: 'blog:slug',
+            },
+          },
+        ],
+      },
+    }).expect(201);
+    const page = (await live('pages/blog/work-1').expect(200)).body;
+    expect(page.page.layout.sections[0].props.text).toBe('Work 1');
+    expect(await urls()).toContain(site + '/blog/work-1</loc>');
+    await meta('blog/work-1').expect(200);
+    const detail = (await live('blog/work-1').expect(200)).body;
+    expect(detail.entry.blog).toMatchObject({ title: 'Work 1', viewCount: 3 });
+    expect(detail).not.toHaveProperty('page');
+  });
+
+  it('keeps a migrated Blog field with a literal dot separate from a private nested value', async () => {
+    const field = { ...fields[2], key: 'info.title' };
+    await db()
+      .collection('collection_definitions')
+      .updateOne(
+        { _id: works },
+        { $set: { fields: [field], 'blog.publicFieldIds': [field.id] } },
+      );
+    await db()
+      .collection('entries')
+      .updateOne(
+        { _id: firstEntry },
+        {
+          $set: {
+            data: {
+              'info.title': 'Public label',
+              info: { title: 'Private note' },
+            },
+          },
+        },
+      );
+    await grantSources([
+      {
+        ...grant,
+        scope: 'selected',
+        entryIds: [String(firstEntry)],
+        fieldIds: [field.id],
+      },
+    ]);
+    const detail = await live('blog/work-1').expect(200);
+    expect(detail.body.entry.data).toEqual({ 'info.title': 'Public label' });
+    const rows = list(
+      {
+        collectionId: blog,
+        limit: 1,
+        controls: { search: [field.id], pagination: 'pages' },
+      },
+      field.id,
+    );
+    await publishList(rows);
+    const result = await browse({ search: 'Public label' }).expect(200);
+    expect(result.body.page.layout.sections[0].children[0].props.text).toBe(
+      'Public label',
+    );
+    expect(result.text).not.toContain('Private note');
+    const path = collections + '/' + blog + '/entries/' + firstEntry;
+    await patch(path, { data: { 'unknown.key': 'invalid' } }).expect(400);
+    const edited = await patch(path, {
+      data: { 'info.title': 'Edited' },
+    }).expect(200);
+    expect(edited.body.data).toEqual({
+      'info.title': 'Edited',
+      info: { title: 'Private note' },
+    });
+    const none = await browse({ search: 'Private note' }).expect(200);
+    expect(none.body.page.layout.sections[0].props.total).toBe(0);
+  });
+
+  it('uses Entry IDs for a selected Blog detail route and drops the URL when the entry becomes a draft', async () => {
+    const id = String(firstEntry);
     await grantSources([{ ...grant, scope: 'selected', entryIds: [id] }]);
     const detail = {
       sections: [
@@ -350,7 +436,9 @@ export function dynamicPageTests(
     const row = (await live(url).expect(200)).body;
     expect(row.page.layout.sections[0].props.text).toBe('Work 1');
     expect(await urls()).toContain(site + '/' + url + '</loc>');
-    await patch(api + '/posts/' + id, { status: 'draft' }).expect(200);
+    await patch(collections + '/' + blog + '/entries/' + id, {
+      status: 'draft',
+    }).expect(200);
     await live(url).expect(404);
     await meta(url).expect(404);
     expect(await urls()).not.toContain(site + '/' + url + '</loc>');
@@ -519,6 +607,7 @@ export function dynamicPageTests(
       revision: 0,
     };
     const before = (await get(collections).expect(200)).body.length;
+    const entryCount = await db().collection('entries').countDocuments();
     await post(route, card, other).expect(404);
     await post(route, { ...card, confirmPublic: false }).expect(409);
     await post(route, { ...card, confirmLegacy: false }).expect(409);
@@ -547,6 +636,8 @@ export function dynamicPageTests(
     ).toBe('Dự án đầu tiên');
     await post(route, card).expect(409);
     expect((await get(collections).expect(200)).body).toHaveLength(before + 1);
-    expect(await db().collection('entries').countDocuments()).toBe(1);
+    expect(await db().collection('entries').countDocuments()).toBe(
+      entryCount + 1,
+    );
   });
 }

@@ -13,8 +13,6 @@ import {
   PortfolioSchema,
 } from '../portfolios/schemas/portfolio.schema';
 import { PagesModule } from '../pages/pages.module';
-import { PostsModule } from '../posts/posts.module';
-import { PosttypeModule } from '../posttype/posttype.module';
 import { AccountsModule } from '../accounts/accounts.module';
 
 @Module({
@@ -24,9 +22,6 @@ import { AccountsModule } from '../accounts/accounts.module';
     AccountsModule,
     PortfoliosModule,
     PagesModule,
-    PostsModule,
-    // Register the referenced model for populate('postTypeId') on public posts.
-    PosttypeModule,
     MongooseModule.forFeature([
       // The discovery aggregation still joins portfolios, profiles and pages.
       { name: Portfolio.name, schema: PortfolioSchema },

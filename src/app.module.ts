@@ -13,8 +13,6 @@ import { ComponentsModule } from './components/components.module';
 import { AiModule } from './ai/ai.module';
 import { PublicModule } from './public/public.module';
 import { UploadModule } from './upload/upload.module';
-import { PosttypeModule } from './posttype/posttype.module';
-import { PostsModule } from './posts/posts.module';
 
 @Module({
   imports: [
@@ -44,8 +42,6 @@ import { PostsModule } from './posts/posts.module';
     AiModule,
     PublicModule,
     UploadModule,
-    PosttypeModule,
-    PostsModule,
     ContentModule,
     ProjectsModule,
   ],

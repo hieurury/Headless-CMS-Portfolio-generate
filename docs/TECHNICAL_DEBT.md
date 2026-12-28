@@ -2,9 +2,9 @@
 
 Mức ưu tiên dưới đây là đề xuất từ việc đọc code. [Kiểm thử M0](M0_BASELINE.md) đã tái hiện TD-01 (đọc chi tiết), TD-02, TD-03, TD-08, TD-10 và TD-14 trên dữ liệu mẫu. Chưa có kết luận về dữ liệu thật. Khi xử lý một mục, ghi lại quyết định, cách xác minh và commit liên quan.
 
-## Lớp tương thích Blog
+## Đã xử lý trong M7.1
 
-Dashboard đã dùng chung API Collection/Entry. [BlogAdapter](../src/content/blog.adapter.ts) vẫn gọi hai service cũ để không đổi ID, slug, lịch xuất bản, trường công khai và lượt xem. [M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md) đã được xếp trước M8. Chưa chạy migration. Hai kho cũ còn hoạt động cho đến khi chuyển và nghiệm thu xong.
+[M7.1](M7_1_CONTENT_MIGRATION.md) đã gỡ Post, PostType và adapter cũ. TD-10 kết thúc cùng DTO cũ. API mới xác thực `description` trong [MetadataDto](../src/content/content.dto.ts). URL bài đã chia sẻ giữ `/post/:slug`. Các client ngoài repo phải chuyển sang API mới.
 
 ## Đã xử lý trong M4
 
@@ -19,21 +19,20 @@ Dashboard đã dùng chung API Collection/Entry. [BlogAdapter](../src/content/bl
 
 | ID | Ưu tiên | Quan sát | Việc cần xác minh hoặc quyết định |
 | --- | --- | --- | --- |
-| TD-01 | Đã sửa | [PostsController](../src/posts/posts.controller.ts) lấy authorId từ JWT cho mọi thao tác dashboard. Trước đây chỉ create truyền ID này. | Xem [task 15](../task/task-15.md) về giới hạn truy cập, loại bài và xóa dây chuyền. |
-| TD-14 | Đã sửa | [PublishedPosts](../src/posts/published-posts.ts) giới hạn trường theo ID được chủ loại bài cho phép. | [Task 16](../task/task-16.md) mô tả kiểm tra và cách mở quyền cho dữ liệu cũ. |
+| TD-01 | Đã sửa | [ContentController](../src/content/content.controller.ts) lấy ID chủ sở hữu từ JWT cho mọi thao tác dashboard. Trước đây chỉ create truyền ID này. | Xem [task 15](../task/task-15.md) về giới hạn truy cập, loại bài và xóa dây chuyền. |
+| TD-14 | Đã sửa | [BlogReads](../src/content/blog-reads.ts) giới hạn trường theo ID được chủ loại bài cho phép. | [Task 16](../task/task-16.md) mô tả kiểm tra và cách mở quyền cho dữ liệu cũ. |
 | TD-02 | Đã sửa | Sitemap dùng phạm vi của Project, không truy vấn theo trường portfolio bị thiếu trên Post. | [Kiểm tra M3](../test/m0/project-sources.ts) đối chiếu URL với hub và chi tiết của hai site. |
-| TD-03 | Đã sửa | Explore dùng cùng điều kiện của PublishedPosts với hub. Mongoose đối chiếu authorId theo kiểu ObjectId. | [Kiểm tra M3](../test/m0/project-sources.ts) đối chiếu số bài, giới hạn bài nổi bật và phân trang. |
+| TD-03 | Đã sửa | Explore dùng cùng điều kiện của BlogReads với hub. Mongoose đối chiếu createdBy theo kiểu ObjectId. | [Kiểm tra M3](../test/m0/project-sources.ts) đối chiếu số bài, giới hạn bài nổi bật và phân trang. |
 
 ## Tính tương thích, số liệu và hiệu năng
 
 | ID | Ưu tiên | Quan sát | Việc cần xác minh hoặc quyết định |
 | --- | --- | --- | --- |
-| TD-05 | Vừa | [PosttypeSchema](../src/posttype/schema/posttype.schema.ts) đặt slug unique toàn collection. | Xác định phạm vi duy nhất mong muốn. Đổi index cần kế hoạch riêng. |
+| TD-05 | Vừa | [Schema chung](../src/content/content.schema.ts) giữ unique `blog.slug` trên các giá trị chuỗi trong từng kho. | Xác định phạm vi duy nhất mong muốn. Đổi index cần kế hoạch riêng. |
 | TD-06 | Vừa | Post và PostType xử lý ký tự đặc biệt và hậu tố slug khác nhau. | Xác định yêu cầu với tiếng Việt và URL cũ trước khi thống nhất. |
-| TD-09 | Vừa | Hồ sơ đếm Page cho từng Portfolio. Sitemap truy vấn trang và bài trong vòng lặp. M3 đếm bài trên từng Project sau khi phân trang Explore, có thêm truy vấn kiểm tra chủ PostType. | Đo số query theo số portfolio và cân nhắc gom truy vấn, giữ thứ tự và quyền công khai. |
-| TD-10 | Vừa | [CreatePosttypeDto](../src/posttype/dto/create-posttype.dto.ts) có `description?` và `@IsString()` nhưng thiếu `@IsOptional()`. | Đối chiếu payload thiếu field, null, chuỗi rỗng và ValidationPipe trước khi đổi. |
+| TD-09 | Vừa | Hồ sơ đếm Page cho từng Portfolio. Sitemap truy vấn trang và bài trong vòng lặp. M3 đếm bài trên từng Project sau khi phân trang Explore, có thêm truy vấn kiểm tra chủ Collection Blog. | Đo số query theo số portfolio và cân nhắc gom truy vấn, giữ thứ tự và quyền công khai. |
 | TD-11 | Vừa | Đã khai báo kiểu của aggregation Explore, timestamp và metadata. Client còn dùng `any` cho layout và giá trị custom field. | Khai báo kiểu theo projection thực tế, rà field thiếu và dữ liệu cũ. |
-| TD-12 | Vừa | Kiểu Post, PostType, Portfolio ở client và DTO backend thay đổi độc lập. | So sánh hợp đồng request và response, tách kiểu lưu trữ khỏi kiểu JSON trước khi chia sẻ type. |
+| TD-12 | Vừa | Kiểu Entry, Collection, Portfolio ở client và DTO backend thay đổi độc lập. | So sánh hợp đồng request và response, tách kiểu lưu trữ khỏi kiểu JSON trước khi chia sẻ type. |
 
 ## Quyết định sau Phase 12
 

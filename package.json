@@ -25,6 +25,8 @@
     "test:cov": "npm run build:core && jest --coverage",
     "test:debug": "npm run build:core && node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest.js --runInBand",
     "test:e2e": "npm run build:core && jest --config ./test/jest-e2e.json",
+    "migrate:content": "node -r ts-node/register/transpile-only scripts/content-migration/cli.cjs",
+    "test:migration": "node -r ts-node/register/transpile-only --test test/content-migration/mongo.test.cjs",
     "test:manual": "npm run build:core && node -r ts-node/register/transpile-only test/m0/manual-cms.cjs",
     "test:m0": "npm run build:core && jest --config ./test/jest-e2e.json --runInBand --runTestsByPath test/m0/legacy.e2e-spec.ts"
   },

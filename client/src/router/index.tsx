@@ -20,7 +20,7 @@ import { PortfolioPreviewPage } from '../pages/renderer/PortfolioPreviewPage';
 import { PublicPortfolioPage } from '../pages/public/PublicPortfolioPage';
 import { PublicPortfolioHubPage } from '../pages/public/PublicPortfolioHubPage';
 
-import { PublicPostPage } from '../pages/public/PublicPostPage';
+import { PublicBlogEntryPage } from '../pages/public/PublicBlogEntryPage';
 import { ExplorePage } from '../pages/explore/ExplorePage';
 import { HomePage } from '../pages/home/HomePage';
 import { NotFoundPage } from '../pages/error/NotFoundPage';
@@ -166,16 +166,16 @@ const router = createBrowserRouter([
     element: <ProfilePage />,
   },
   // ── Public Portfolio routes ───────────────────────────────────────
-  // URL format: /:username/:portfolioSlug[/:pageSlug | /post/:postSlug]
-  // NOTE: /post/:postSlug MUST be declared before /:pageSlug to avoid
+  // URL format: /:username/:portfolioSlug[/:pageSlug | /post/:blogSlug]
+  // NOTE: /post/:blogSlug MUST be declared before /:pageSlug to avoid
   //       "post" being treated as a pageSlug.
   {
     path: '/:username/:portfolioSlug',
     element: <PublicPortfolioHubPage />,
   },
   {
-    path: '/:username/:portfolioSlug/post/:postSlug',
-    element: <PublicPostPage />,
+    path: '/:username/:portfolioSlug/post/:blogSlug',
+    element: <PublicBlogEntryPage />,
   },
   {
     path: '/:username/:portfolioSlug/:pageSlug/:entrySlug?',

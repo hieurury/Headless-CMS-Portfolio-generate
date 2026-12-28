@@ -17,7 +17,7 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 | Chỉnh sửa bố cục và phím tắt | [M6.1](M6_1_EDITOR.md) | [Page Editor](../client/src/pages/editor), [thao tác trên cây](../client/src/features/editor/treeActions.ts) |
 | Cấu hình danh sách và trang chi tiết động | [dynamic](../src/dynamic), [projects](../src/projects), [M6](M6_DYNAMIC_CONTENT.md) | [Dữ liệu động](../client/src/features/dynamic) |
 | Sửa Collection và Entry | [content](../src/content), [bảng ánh xạ M1](M1_COLLECTIONS.md) | [client](../client/src/features/collections), [kiểm tra HTTP](../test/m0/legacy.e2e-spec.ts) |
-| Sửa nội dung động | [ContentModule](../src/content), [BlogAdapter](../src/content/blog.adapter.ts) | [Collections](../client/src/features/collections), [BlogEntryPage](../client/src/features/collections/BlogEntryPage.tsx) |
+| Sửa nội dung động | [ContentModule](../src/content), [BlogReads](../src/content/blog-reads.ts) | [Collections](../client/src/features/collections), [BlogEntryPage](../client/src/features/collections/BlogEntryPage.tsx) |
 | Kiểm tra trang công khai hoặc SEO | [public.controller.ts](../src/public/public.controller.ts), [public.service.ts](../src/public/public.service.ts) | [Trang public](../client/src/pages/public), [renderer](../client/src/core/renderer) |
 | Thay đổi layout hoặc AI | [danh mục chung](../packages/layout-core/catalog.ts), [components](../src/components), [ai](../src/ai) | [M4](M4_BLOCKS_EDITOR.md), [registry](../client/src/core/registry), [kiểu layout](../client/src/core/types/layout.types.ts) |
 | Làm việc với media | [upload](../src/upload) | Các lệnh upload trong [client](../client/src/features/media) và nơi dùng URL, publicId |
@@ -29,7 +29,7 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 - Account là danh tính đăng nhập. JWT `sub` mang ID tài khoản. UserProfile nối qua `accountId` và cung cấp `username` cho URL public.
 - Portfolio thuộc một `owner`. Cặp `owner + slug` là duy nhất. Portfolio lưu cấu hình giao diện, SEO, danh mục và mảng ID `pages`.
 - Page có `portfolio`, `slug`, `order`, `isPublished` và `layout.sections`. Cặp `portfolio + slug` là duy nhất. Client cần giữ nguyên cấu trúc các section lồng nhau.
-- Dashboard dùng Collection và Entry. [BlogAdapter](../src/content/blog.adapter.ts) nối Blog với kho `posttypes` và `posts`. Nguồn custom lưu tại `collection_definitions` và `entries`. Cấu hình nguồn của Project giới hạn nội dung được xuất bản trên từng website. Xem [M1](M1_COLLECTIONS.md) và [M3](M3_PROJECT_SOURCES.md).
+- Dashboard dùng Collection và Entry. Từ [M7.1](M7_1_CONTENT_MIGRATION.md), Blog và custom cùng lưu tại `collection_definitions` và `entries`. Cấu hình nguồn của Project giới hạn nội dung được xuất bản trên từng website. Xem [M1](M1_COLLECTIONS.md) và [M3](M3_PROJECT_SOURCES.md).
 
 ## Tiếp tục trên máy mới hoặc Cloud
 
@@ -46,7 +46,7 @@ Frontend dùng [Radix UI và Tailwind](../client/src/components/ui). Import từ
 
 - Dùng [Compose](../docker-compose.yml) tại thư mục gốc. Chạy `docker compose --profile local up -d --wait mongo`, kiểm tra bằng `docker compose --profile local ps mongo` và dừng riêng DB bằng `docker compose --profile local stop mongo`.
 - MongoDB 8.0 lắng nghe tại 127.0.0.1 cổng 27018. Replica set một node `cmsLocal` phục vụ transaction khi phát triển, không cung cấp dự phòng. Volume mongo-rs-data lưu dữ liệu qua các lần tạo lại container. MONGO_INITDB_ROOT_USERNAME và MONGO_INITDB_ROOT_PASSWORD chỉ khởi tạo khi volume rỗng. Không đưa tài khoản root local lên production.
-- Backend chạy trên máy chủ dùng MONGODB_URI trỏ tới `127.0.0.1:27018`, tên DB headless-cms-portfolio và `?authSource=admin&replicaSet=cmsLocal&directConnection=true` với tài khoản local đã cấu hình. API bên trong Docker cần URI nhìn thấy từ mạng container. Đặt biến của API production trong .env.production khi dùng Compose cho cả hệ thống.
+- Backend chạy trên máy chủ dùng MONGODB_URI trỏ tới `127.0.0.1:27018`, tài khoản ứng dụng chỉ được đọc và ghi DB đích. Kiểm thử tích hợp dùng riêng biến `MONGO_INITDB_ROOT_USERNAME` và `MONGO_INITDB_ROOT_PASSWORD` của Docker để tạo rồi dọn DB tạm. Không đưa thông tin kết nối vào Git. API bên trong Docker cần URI nhìn thấy từ mạng container. Đặt biến của API production trong .env.production khi dùng Compose cho cả hệ thống.
 - Nếu thiếu biến, báo đúng tên biến cần cấp. Không tự chuyển DB, ghép khóa từ môi trường khác hoặc thay bằng dịch vụ giả.
 
 ## Phát hành

@@ -1,5 +1,5 @@
 import type request from 'supertest';
-import { an, cv, home, layout, portfolio } from './legacy-fixture';
+import { an, cv, home, layout, portfolio } from './cms-fixture';
 
 export function pageDraftTests(
   http: () => ReturnType<typeof request>,

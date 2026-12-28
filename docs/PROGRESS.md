@@ -1,6 +1,6 @@
 # Tiến độ refactor
 
-**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push [M6](M6_DYNAMIC_CONTENT.md) tại [d55dbe6](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/d55dbe6061b1e3a048b93204d7b6ff1a0228ff28). Dashboard dùng API Collection/Entry cho cả Blog và dữ liệu tùy chỉnh. Blog vẫn sử dụng hai collection MongoDB cũ. Chưa chạy migration, merge vào main hoặc deploy.
+**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push [M6](M6_DYNAMIC_CONTENT.md) tại [d55dbe6](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/d55dbe6061b1e3a048b93204d7b6ff1a0228ff28). Dashboard dùng API Collection/Entry cho cả Blog và dữ liệu tùy chỉnh. MongoDB local đã chuyển sang hai kho nội dung chung trong M7.1. Chưa merge vào main hoặc deploy.
 
 Đã push [M6.1 · Trình thiết kế](M6_1_EDITOR.md) tại [4ab235a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/4ab235a97eec50ada4683a21003439615144596d). [M6.2](M6_2_RESPONSIVE.md), [M6.2.1](M6_2_1_EDITOR_UI.md) và npm Workspaces ở commit [275aaac](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/275aaac81ad16599b9937009cc5eecbce632d0a1). Backend và frontend ở chế độ development đã build thành công. Chưa kiểm thử chức năng. Xem [task 37](../task/task-37.md).
 
@@ -23,13 +23,13 @@
 
 **[M6.6 · Thư viện mẫu](M6_6_TEMPLATES.md)** đã push tại [48dead1](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/48dead15d5262881074f56a2205592d61cb963dd). Lưu Page và nhóm khối, chèn vào editor, tạo trang hoặc Project độc lập. Backend và frontend development build thành công. Đạt 99 ca backend, 22 ca client, 58 ca HTTP trên MongoDB Docker. Đã kiểm tra luồng editor và Dashboard trên Chrome. Xem [task 51](../task/task-51.md) và [task 52](../task/task-52.md).
 
-**[M7 · Hành vi](M7_LOGIC.md)** đã triển khai cục bộ. Editor có biến, sự kiện, điều kiện, hành động, quiz và nhật ký. Chỉ chủ sở hữu có quyền tạo Entry nháp từ Xem trước. Xem [task 53](../task/task-53.md).
+**[M7 · Hành vi](M7_LOGIC.md)** đã push tại [1458edd](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/1458edde6b7cc55c90b309683115cc8ffb766648). Editor có biến, sự kiện, điều kiện, hành động, quiz và nhật ký. Chỉ chủ sở hữu có quyền tạo Entry nháp từ Xem trước. Xem [task 53](../task/task-53.md).
 
-**[Dọn Dashboard Blog](M1_COLLECTIONS.md)** đã triển khai cục bộ. Đã bỏ tab Posts trong Project và hai thư mục tính năng Post/PostType phía client. Backend vẫn lưu Blog qua BlogAdapter, không chuyển dữ liệu. Xem [task 54](../task/task-54.md).
+**[Dọn Dashboard Blog](M1_COLLECTIONS.md)** đã push cùng M7. Xem [task 56](../task/task-56.md). Đã bỏ tab Posts trong Project và hai thư mục tính năng Post/PostType phía client. Tại mốc M7, backend vẫn dùng BlogAdapter. M7.1 đã gỡ lớp này. Xem [task 54](../task/task-54.md).
 
-Build backend và frontend development thành công. Đạt 99 ca backend, 29 ca client, 66 ca HTTP với MongoDB Docker. Đã kiểm tra quiz và quản lý Blog trên Chrome. Còn nghiệm thu đầy đủ M6.3 và M6.4.
+Tại M7, build backend và frontend development thành công. Đạt 99 ca backend, 29 ca client, 66 ca HTTP với MongoDB Docker. Đã kiểm tra quiz và quản lý Blog trên Chrome. Còn nghiệm thu đầy đủ M6.3 và M6.4.
 
-**[M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md)** là mốc tiếp theo trước M8. Đã rà phụ thuộc backend và client, lập kế hoạch chuyển dữ liệu, bảo toàn quyền và khôi phục. Chưa viết script, kiểm kê database thật, chuyển dữ liệu hay gỡ module. Bắt đầu bằng việc chốt phiên bản M7 và Dashboard Blog rồi kiểm kê chỉ đọc. Xem [task 55](../task/task-55.md).
+**[M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md)** đã triển khai cục bộ và chuyển MongoDB sau khi thử khôi phục. Đã gỡ Post, PostType và adapter. Build đạt, kiểm tra 99 ca backend, 29 ca client, 69 ca HTTP, 1 ca migration, Chrome và Nest với DB đã chuyển. Xem [kế hoạch ban đầu](../task/task-55.md) và [báo cáo](../task/task-57.md). Mốc tiếp theo là M8.
 
 ## Tiếp tục ở đâu
 
@@ -113,7 +113,7 @@ Phase 1 và 2 mới được rà qua mã nguồn, đối chiếu diff, nơi gọ
 
 ### M0 · Hành vi cũ trên dữ liệu mẫu
 
-- [Kiểm kê](M0_BASELINE.md) bao gồm tám model, collection vật lý, index, field, tham chiếu, route và layout. [Fixture](../test/m0/legacy-fixture.ts) có hai tài khoản, một chủ có hai website.
+- [Kiểm kê](M0_BASELINE.md) bao gồm tám model, collection vật lý, index, field, tham chiếu, route và layout. [Fixture](../test/content-migration/legacy-fixture.ts) có hai tài khoản, một chủ có hai website.
 - [Kiểm thử hồi quy](../test/m0/legacy.e2e-spec.ts) dùng MongoDB tạm, JWT thử nghiệm và cùng cấu hình HTTP với ứng dụng. Khai báo tường minh kiểu chuỗi của Post.status để Nest đọc được enum khi Jest nạp schema. Giữ nguyên giá trị enum và mặc định.
 - `npm run test:m0` đạt 15/15, gồm 10 ca tương thích và 5 ca ghi nhận hành vi cần xử lý riêng. Kiểm tra TypeScript không phát sinh file cho bộ M0 cũng đạt. Mongoose cảnh báo tùy chọn `new` trong cập nhật Post.
 - Chưa chạy toàn bộ test, build, frontend hay AI. Chưa đọc dữ liệu thật, chuyển dữ liệu, gán Project, sửa quyền hoặc đổi hợp đồng. Trước migration cần đối chiếu collection và index trên bản sao được cấp quyền.

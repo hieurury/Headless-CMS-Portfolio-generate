@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { FileImage, Loader2, X } from 'lucide-react';
-import { Button, IconButton, Input, Select, Textarea } from '../../components/ui';
+import { Button, IconButton, Input, Select, Switch, Textarea } from '../../components/ui';
 import { useUIStore } from '../../store/uiStore';
 import MyEditor from '../../pages/editor/components/BlockNote';
 import { uploadService } from '../media/upload.service';
@@ -99,6 +99,19 @@ export function BlogFieldInput({
   const text = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
   const { type, options } = field.schema;
   switch (type) {
+    case 'checkbox':
+    case 'boolean':
+      return <Switch label={field.label} checked={value === true} onCheckedChange={onChange} />;
+    case 'number':
+      return (
+        <Input
+          id={fieldId}
+          type="number"
+          step="any"
+          value={text}
+          onChange={(event) => onChange(event.target.value === '' ? '' : event.target.valueAsNumber)}
+        />
+      );
     case 'markdown':
       if (typeof value === 'string' && !isBlockDocument(value))
         return (
@@ -139,7 +152,7 @@ export function BlogFieldInput({
       return (
         <Input
           id={fieldId}
-          type={['number', 'date', 'url'].includes(type) ? type : 'text'}
+          type={['date', 'url'].includes(type) ? type : 'text'}
           value={text}
           onChange={(event) => onChange(event.target.value)}
         />

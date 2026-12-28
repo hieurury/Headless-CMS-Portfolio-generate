@@ -1,36 +1,48 @@
 import { EntryStatus } from './content.types';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, type ClientSession } from 'mongoose';
+import { InjectModel, InjectConnection } from '@nestjs/mongoose';
+import { Model, type ClientSession, type Connection } from 'mongoose';
 import { CollectionRecord, EntryRecord } from './content.schema';
 import { queryPublished, type ListPlan } from './list-query';
 import type {
   CollectionDefinition,
   Entry,
+  BlogContent,
+  CollectionInput,
   FieldDefinition,
 } from './content.types';
 import type {
-  CreateCollectionDto,
   EntryInput,
   UpdateEntryInput,
   UpdateCollectionDto,
 } from './content.dto';
 
-function collection(
-  record: CollectionRecord,
-): Extract<CollectionDefinition, { kind: 'custom' }> {
-  const { _id, createdBy, name, description, fields, createdAt, updatedAt } =
-    record;
-  return {
-    id: String(_id),
-    kind: 'custom',
-    createdBy: String(createdBy),
+type NewEntry = Omit<EntryInput, 'blog'> & { blog?: BlogContent };
+
+function collection(record: CollectionRecord): CollectionDefinition {
+  const {
+    _id,
+    createdBy,
     name,
     description,
     fields,
+    kind,
+    blog,
+    createdAt,
+    updatedAt,
+  } = record;
+  const identity = {
+    id: String(_id),
+    createdBy: String(createdBy),
+    name,
+    description,
     createdAt,
     updatedAt,
   };
+  if (kind === 'blog' && blog) return { ...identity, kind, fields, blog };
+  if (kind === 'custom' && !blog)
+    return { ...identity, kind, fields: fields as FieldDefinition[] };
+  throw new Error('Invalid collection kind or Blog settings');
 }
 
 function entry(record: EntryRecord | null): Entry {
@@ -49,6 +61,7 @@ function entry(record: EntryRecord | null): Entry {
     id: String(_id),
     createdBy: String(createdBy),
     collectionId: String(collectionId),
+    ...(record.blog && { blog: record.blog }),
     data,
     status,
     publishedAt,
@@ -60,15 +73,16 @@ function entry(record: EntryRecord | null): Entry {
 @Injectable()
 export class ContentRepository {
   constructor(
+    @InjectConnection() private readonly db: Connection,
     @InjectModel(CollectionRecord.name)
     private readonly definitions: Model<CollectionRecord>,
     @InjectModel(EntryRecord.name) private readonly records: Model<EntryRecord>,
   ) {}
 
   async list(createdBy: string) {
-    return (await this.definitions.find({ createdBy }).lean().exec()).map(
-      collection,
-    );
+    return (
+      await this.definitions.find({ createdBy }).sort({ kind: 1 }).lean().exec()
+    ).map(collection);
   }
 
   async get(createdBy: string, id: string) {
@@ -81,12 +95,11 @@ export class ContentRepository {
 
   async create(
     createdBy: string,
-    input: CreateCollectionDto,
-    fields: FieldDefinition[],
+    input: CollectionInput,
     session?: ClientSession,
   ) {
     return collection(
-      await new this.definitions({ ...input, fields, createdBy }).save({
+      await new this.definitions({ ...input, createdBy }).save({
         session,
       }),
     );
@@ -102,6 +115,44 @@ export class ContentRepository {
       .exec();
     if (!record) throw new NotFoundException('Collection not found');
     return collection(record);
+  }
+
+  async setBlogPublicFields(
+    createdBy: string,
+    id: string,
+    publicFieldIds: string[],
+  ) {
+    const record = await this.definitions
+      .findOneAndUpdate(
+        {
+          _id: id,
+          createdBy,
+          kind: 'blog',
+          ...(publicFieldIds.length > 0 && {
+            'fields.id': { $all: publicFieldIds },
+          }),
+        },
+        { $set: { 'blog.publicFieldIds': publicFieldIds } },
+        { returnDocument: 'after', runValidators: true },
+      )
+      .lean()
+      .exec();
+    if (!record)
+      throw new NotFoundException('Blog collection or field not found');
+    return collection(record);
+  }
+
+  async removeBlog(createdBy: string, id: string) {
+    await this.db.transaction(async (session) => {
+      const removed = await this.definitions
+        .deleteOne({ _id: id, createdBy, kind: 'blog' }, { session })
+        .exec();
+      if (!removed.deletedCount)
+        throw new NotFoundException('Blog collection not found');
+      await this.records
+        .deleteMany({ createdBy, collectionId: id }, { session })
+        .exec();
+    });
   }
 
   private publishedScope(
@@ -161,6 +212,30 @@ export class ContentRepository {
     return new Set(rows.map((row) => String(row._id)));
   }
 
+  private async accountBlogScope(createdBy: string) {
+    const ids = await this.definitions
+      .distinct('_id', { createdBy, kind: 'blog' })
+      .exec();
+    return { createdBy, collectionId: { $in: ids } };
+  }
+
+  async blogEntries(createdBy: string) {
+    const scope = await this.accountBlogScope(createdBy);
+    return (
+      await this.records.find(scope).sort({ createdAt: -1 }).lean().exec()
+    ).map(entry);
+  }
+
+  async blogEntry(createdBy: string, id: string) {
+    const scope = await this.accountBlogScope(createdBy);
+    return entry(
+      await this.records
+        .findOne({ ...scope, _id: id })
+        .lean()
+        .exec(),
+    );
+  }
+
   async entries(createdBy: string, collectionId: string) {
     return (
       await this.records
@@ -183,18 +258,34 @@ export class ContentRepository {
   async createEntry(
     createdBy: string,
     collectionId: string,
-    input: EntryInput,
+    input: NewEntry,
     session?: ClientSession,
   ) {
-    return entry(
-      await new this.records({
-        createdBy,
-        collectionId,
-        status: input.status,
-        publishedAt: input.publishedAt,
-        data: input.data ?? {},
-      }).save({ session }),
-    );
+    const insert = async (tx?: ClientSession) =>
+      entry(
+        await new this.records({
+          createdBy,
+          collectionId,
+          status: input.status,
+          publishedAt: input.publishedAt,
+          data: input.data ?? {},
+          blog: input.blog,
+        }).save({ session: tx }),
+      );
+    if (!input.blog) return insert(session);
+    // Serialize first and subsequent Blog inserts with deleting their parent.
+    return this.db.transaction(async (tx) => {
+      const locked = await this.definitions
+        .updateOne(
+          { _id: collectionId, createdBy, kind: 'blog' },
+          { $inc: { __v: 1 } },
+          { session: tx, timestamps: false },
+        )
+        .exec();
+      if (!locked.matchedCount)
+        throw new NotFoundException('Blog collection not found');
+      return insert(tx);
+    });
   }
 
   async updateEntry(
@@ -203,31 +294,55 @@ export class ContentRepository {
     id: string,
     input: UpdateEntryInput,
   ) {
-    const changes = {
-      ...Object.fromEntries(
-        Object.entries(input.data ?? {}).map(([key, value]) => [
-          'data.' + key,
-          value,
-        ]),
-      ),
-      ...(input.status !== undefined && { status: input.status }),
-      ...(input.publishedAt !== undefined && {
-        publishedAt: input.publishedAt,
-      }),
+    const scope = { _id: id, createdBy, collectionId };
+    const save = async (
+      data: Record<string, unknown>,
+      session?: ClientSession,
+    ) => {
+      const changes = {
+        ...Object.fromEntries(
+          Object.entries(input.blog ?? {})
+            .filter(([, value]) => value !== undefined)
+            .map(([key, value]) => ['blog.' + key, value]),
+        ),
+        ...data,
+        ...(input.status !== undefined && { status: input.status }),
+        ...(input.publishedAt !== undefined && {
+          publishedAt: input.publishedAt,
+        }),
+      };
+      return entry(
+        await this.records
+          .findOneAndUpdate(
+            scope,
+            {
+              $set: changes,
+              $unset: Object.fromEntries(
+                (input.unset ?? []).map((key) => ['data.' + key, 1]),
+              ),
+            },
+            { returnDocument: 'after', runValidators: true, session },
+          )
+          .exec(),
+      );
     };
-    return entry(
-      await this.records
-        .findOneAndUpdate(
-          { _id: id, createdBy, collectionId },
-          {
-            $set: changes,
-            $unset: Object.fromEntries(
-              (input.unset ?? []).map((key) => ['data.' + key, 1]),
-            ),
-          },
-          { returnDocument: 'after', runValidators: true },
-        )
-        .exec(),
+    const pairs = Object.entries(input.data ?? {});
+    if (pairs.some(([key]) => key.includes('.'))) {
+      // Pre-M7 Blog fields can have literal dots. Never turn them into paths
+      // that could overwrite a nested field with a different public grant.
+      return this.db.transaction(async (session) => {
+        const current = await this.records
+          .findOne(scope)
+          .select('data')
+          .session(session)
+          .lean()
+          .exec();
+        if (!current) throw new NotFoundException('Entry not found');
+        return save({ data: { ...current.data, ...input.data } }, session);
+      });
+    }
+    return save(
+      Object.fromEntries(pairs.map(([key, value]) => ['data.' + key, value])),
     );
   }
 

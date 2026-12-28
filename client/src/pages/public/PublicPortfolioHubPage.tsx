@@ -27,7 +27,7 @@ export const PublicPortfolioHubPage: React.FC = () => {
   const [data, setData] = useState<PublicPortfolioHub | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'pages' | 'posts'>('pages');
+  const [activeTab, setActiveTab] = useState<'pages' | 'blog'>('pages');
   const navigate = useNavigate();
   const { theme, language, toggleTheme, toggleLanguage } = useUIStore();
   const { isAuthenticated } = useAuthStore();
@@ -222,10 +222,10 @@ export const PublicPortfolioHubPage: React.FC = () => {
             {t('publicHub.pagesTab')} ({data.pages.length})
           </button>
           <button
-            onClick={() => setActiveTab('posts')}
-            className={`pb-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'posts' ? 'border-[var(--color-text)] text-[var(--color-text)]' : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'}`}
+            onClick={() => setActiveTab('blog')}
+            className={`pb-3 text-sm font-bold border-b-2 transition-colors ${activeTab === 'blog' ? 'border-[var(--color-text)] text-[var(--color-text)]' : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'}`}
           >
-            {t('publicHub.postsTab')} ({data.posts?.length || 0})
+            {t('publicHub.postsTab')} ({data.blogEntries.length})
           </button>
         </div>
 
@@ -272,33 +272,33 @@ export const PublicPortfolioHubPage: React.FC = () => {
             )
           )}
 
-          {activeTab === 'posts' && (
-            (!data.posts || data.posts.length === 0) ? (
+          {activeTab === 'blog' && (
+            (data.blogEntries.length === 0) ? (
               <div className="text-center py-20 rounded-sm border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/50">
                 <FileText size={40} className="mx-auto mb-4 text-[var(--color-text-faint)]" />
                 <p className="text-[var(--color-text-muted)] font-medium">{t('publicHub.noPublishedPosts')}</p>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
-                {data.posts.map((post) => (
+                {data.blogEntries.map(({ id, blog, createdAt }) => (
                   <Link
-                    key={post.slug}
-                    to={`/${username}/${portfolioSlug}/post/${post.slug}`}
+                    key={id}
+                    to={`/${username}/${portfolioSlug}/post/${encodeURIComponent(blog.slug)}`}
                     className="group flex flex-col p-4 rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm hover:shadow-md transition-all duration-300 min-h-[160px]"
                   >
-                    {post.coverImage && (
+                    {blog.coverImage && (
                       <div className="w-full h-32 mb-4 rounded-sm overflow-hidden shrink-0 border border-[var(--color-border)]">
-                        <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <img src={blog.coverImage} alt={blog.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                       </div>
                     )}
                     <div className="flex flex-col flex-1">
-                      <h3 className="text-lg font-bold text-[var(--color-text)] mb-2 group-hover:text-[var(--color-text-muted)] transition-colors line-clamp-2">{post.title}</h3>
-                      {post.excerpt && (
-                        <p className="text-sm text-[var(--color-text-muted)] line-clamp-2 mb-4 flex-1">{post.excerpt}</p>
+                      <h3 className="text-lg font-bold text-[var(--color-text)] mb-2 group-hover:text-[var(--color-text-muted)] transition-colors line-clamp-2">{blog.title}</h3>
+                      {blog.excerpt && (
+                        <p className="text-sm text-[var(--color-text-muted)] line-clamp-2 mb-4 flex-1">{blog.excerpt}</p>
                       )}
                       <div className="flex items-center justify-between text-xs text-[var(--color-text-faint)] font-medium uppercase tracking-wider mt-auto pt-4 border-t border-[var(--color-border)]">
-                        <span>{new Date(post.createdAt).toLocaleDateString()}</span>
-                        <span>{post.views} {t('publicHub.views')}</span>
+                        <span>{new Date(createdAt).toLocaleDateString()}</span>
+                        <span>{blog.viewCount} {t('publicHub.views')}</span>
                       </div>
                     </div>
                   </Link>

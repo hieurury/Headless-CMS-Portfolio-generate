@@ -1,28 +1,28 @@
 # M1 · Collection và Entry
 
-Một tài khoản có thể lưu nhiều tập dữ liệu độc lập với website. Mỗi Entry thuộc đúng một Collection. [ContentService](../src/content/content.service.ts) chọn nơi ghi theo định nghĩa thuộc người đang đăng nhập. Lỗi kết nối hay lỗi ghi được trả về cho người gọi. Không sao chép dữ liệu giữa hai nơi lưu.
+Một tài khoản có thể lưu nhiều tập dữ liệu độc lập với website. Mỗi Entry thuộc đúng một Collection. [ContentService](../src/content/content.service.ts) chọn nơi ghi theo định nghĩa thuộc người đang đăng nhập. Lỗi kết nối hay lỗi ghi được trả về cho người gọi. Sau [M7.1](M7_1_CONTENT_MIGRATION.md), chỉ dùng `collection_definitions` và `entries`.
 
-## Ánh xạ hai chiều của Blog
+## Ánh xạ khi chuyển dữ liệu Blog cũ
 
 | MongoDB và API cũ | API Collection | Khi ghi lại |
 | --- | --- | --- |
 | `posttypes._id`, `posts._id` | `id` | ObjectId trên MongoDB, chuỗi hex trong JSON. Chỉ đọc, giữ nguyên khi PATCH. |
 | `authorId` | `createdBy` | Lấy chủ sở hữu từ `sub` trong JWT, kiểm tra khi đọc và ghi. |
-| `postTypeId` | `collectionId` | Lấy từ đường dẫn. API dashboard dùng ID. Chi tiết public vẫn populate đối tượng loại bài đã lọc. |
+| `postTypeId` | `collectionId` | Lấy từ đường dẫn. API dashboard dùng ID. Chi tiết public trả `collection` và `entry` đã lọc. |
 | `name`, `description` của Posttype | `name`, `description` | Có thể sửa riêng, giữ slug và ID trường. |
-| `customFieldsSchema[]._id, name, label, type, options` | `fields[].id, key, label, schema.type, schema.options` | Kiểu và tùy chọn cũ giữ nguyên. Định nghĩa Blog vẫn tạo qua `/posttype`. |
-| `Posttype.slug`, `publicFieldIds` | `blog.slug`, `blog.publicFieldIds` trên Collection | Giữ slug. Chỉ chủ sở hữu cấp và thu hồi quyền qua `PATCH /posttype/:id/public-fields`. |
-| `customFieldsData` | `data` | PATCH Entry chỉ ghi các khóa gửi lên. PATCH /posts cũ vẫn thay cả object nếu gửi customFieldsData. Giữ 0, false và chuỗi rỗng. |
+| `customFieldsSchema[]._id, name, label, type, options` | `fields[].id, key, label, schema.type, schema.options` | Kiểu và tùy chọn cũ giữ nguyên. Định nghĩa Blog vẫn tạo qua `POST /collections/blog`. |
+| `Posttype.slug`, `publicFieldIds` | `blog.slug`, `blog.publicFieldIds` trên Collection | Giữ slug. Chỉ chủ sở hữu cấp và thu hồi quyền qua `PATCH /collections/:id/public-fields`. |
+| `customFieldsData` | `data` | PATCH Entry chỉ ghi các khóa gửi lên. Giữ 0, false và chuỗi rỗng. |
 | `status`, `publishedAt` | `status`, `publishedAt` | EntryStatus gồm draft, scheduled, published, archived. Ngày lưu dưới dạng Date, truyền dạng ISO. Gửi lại published qua API mới giữ ngày xuất bản cũ nếu không chỉ định ngày mới. |
 | `title, excerpt, coverImage, tags, readingTime, isFeatured` | Các thuộc tính trong `entry.blog` | Chỉ Blog yêu cầu title khi tạo. Khi sửa, trường bỏ qua vẫn giữ giá trị. |
 | `slug, layout, seoMeta, viewCount` | Các thuộc tính trong `entry.blog` | Chỉ đọc ở API mới. Blog giữ cơ chế tạo slug, bố cục và bộ đếm cũ. |
 | `createdAt`, `updatedAt` | Cùng tên | Do Mongoose quản lý, ngày tạo giữ nguyên. |
 
-[BlogAdapter](../src/content/blog.adapter.ts) gọi PosttypeService và PostsService. Hai model Mongoose vẫn là Posttype và Post, dùng collection `posttypes` và `posts` với index unique `slug_1`. Giữ `ref: 'Posttype'` và populate ở PublishedPosts. Từ [M3](M3_PROJECT_SOURCES.md), Explore và sitemap đọc Blog theo phạm vi Project.
+[ContentRepository](../src/content/content.repository.ts) xử lý dữ liệu cùng chủ sở hữu. [BlogReads](../src/content/blog-reads.ts) đọc các bản ghi đã xuất bản theo quyền Project. Hai index unique có điều kiện bảo vệ `blog.slug` ở từng kho.
 
 Vào Dashboard → Collections để tạo Blog hoặc Collection tùy chỉnh. [BlogLibrary](../client/src/features/collections/BlogLibrary.tsx) và [BlogEntryPage](../client/src/features/collections/BlogEntryPage.tsx) nhận trực tiếp Collection và Entry. [blog.service.ts](../client/src/features/collections/blog.service.ts) dùng API Collections cho mọi thao tác quản lý. URL cũ có `postTypeId` và `/posts/:entryId/edit` vẫn mở được. Không còn store Post/PostType trên client.
 
-Ví dụ, “Works” là một Collection Blog, “Work 1” là một Entry của Works. MongoDB giữ nguyên document loại bài ở `posttypes`, bài ở `posts`. BlogAdapter giữ nguyên ID, chuyển `postTypeId` thành `collectionId` và đưa tiêu đề vào `entry.blog.title`. Không nhân đôi dữ liệu sang `entries`.
+Ví dụ “Works” là Collection Blog, “Work 1” là một Entry. `entry.collectionId` trỏ đến ID của Works và `entry.blog.title` chứa tiêu đề bài.
 
 ## API mới
 
@@ -63,4 +63,4 @@ Dữ liệu custom nằm ở `collection_definitions` và `entries`. Server ki�
 
 ## Đối chiếu
 
-Chạy `npm run test:m0` với MongoDB Docker đã cấu hình ở 127.0.0.1:27018. Bộ kiểm tra tạo database riêng theo từng lần chạy, dùng Nest, JWT và MongoDB thật với bộ dữ liệu kiểm soát được. Chỉ database đó bị xóa khi kết thúc. Xem [nhật ký](../task/task-17.md) về phạm vi xác minh. Chưa thực hiện migration hay kiểm kê dữ liệu cá nhân.
+Chạy `npm run test:m0` với MongoDB Docker đã cấu hình ở 127.0.0.1:27018. Bộ kiểm tra tạo database riêng theo từng lần chạy, dùng Nest, JWT và MongoDB thật với bộ dữ liệu kiểm soát được. Chỉ database đó bị xóa khi kết thúc. Xem [nhật ký](../task/task-17.md) về phạm vi xác minh. Xem [báo cáo chuyển đổi](../task/task-57.md).

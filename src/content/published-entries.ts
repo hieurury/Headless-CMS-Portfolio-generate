@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { isObjectIdOrHexString } from 'mongoose';
-import { PublishedPosts } from '../posts/published-posts';
+import { BlogReads } from './blog-reads';
 import {
   equalityFilter,
   projectFields,
@@ -17,7 +17,7 @@ export class PublishedEntries {
   constructor(
     private readonly content: ContentService,
     private readonly repository: ContentRepository,
-    private readonly posts: PublishedPosts,
+    readonly blog: BlogReads,
   ) {}
 
   async list(
@@ -57,8 +57,8 @@ export class PublishedEntries {
             filter,
             plan,
           )
-        : this.posts.sourcePage(owner, policy, collectionId, plan);
-    return { type, allowed, selected, filter, policy, page };
+        : this.blog.sourcePage(owner, source, plan);
+    return { type, allowed, selected, filter, source, page };
   }
 
   async read(
@@ -91,26 +91,7 @@ export class PublishedEntries {
       };
     }
     const fields = type.fields.filter((f) => allowed.has(f.id));
-    const keys = new Set(fields.map((f) => f.key));
-    const rows = await this.posts.sourceEntries(
-      owner,
-      grant.policy,
-      collectionId,
-      id,
-    );
-    return {
-      type,
-      allowed,
-      rows: rows.map(({ _id, customFieldsData, ...blog }) => ({
-        id: String(_id),
-        collectionId,
-        blog,
-        data: Object.fromEntries(
-          Object.entries(customFieldsData ?? {}).filter(([key]) =>
-            keys.has(key),
-          ),
-        ),
-      })),
-    };
+    const rows = await this.blog.sourceEntries(owner, grant.source, fields, id);
+    return { type, allowed, rows };
   }
 }

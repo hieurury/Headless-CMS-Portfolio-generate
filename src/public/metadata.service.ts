@@ -53,19 +53,19 @@ export class MetadataService {
 
     const portfolioSlug = parts[1];
 
-    // 2. Post Page: /:username/:portfolioSlug/post/:postSlug
+    // 2. Blog detail: /:username/:portfolioSlug/post/:entrySlug
     if (parts[2] === 'post' && parts.length === 4) {
-      const postSlug = parts[3];
-      const { post, portfolio } = await this.publicService.postMetadata(
+      const entrySlug = parts[3];
+      const { blog, portfolio } = await this.publicService.blogMetadata(
         username,
         portfolioSlug,
-        postSlug,
+        entrySlug,
       );
       return {
-        title: `${post.title} — ${portfolio.title}`,
+        title: `${blog.title} — ${portfolio.title}`,
         description:
-          post.excerpt || `Xem bài viết trên portfolio ${portfolio.title}`,
-        image: post.coverImage || portfolio.meta?.seo?.ogImage || siteImage,
+          blog.excerpt || `Xem bài viết trên portfolio ${portfolio.title}`,
+        image: blog.coverImage || portfolio.meta?.seo?.ogImage || siteImage,
         url: `${frontendUrl}${path}`,
         type: 'article',
       };

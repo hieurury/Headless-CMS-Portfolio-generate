@@ -6,7 +6,7 @@ import type {
   UserPublicProfile,
   PublicPortfolioHub,
   PublicPageResponse,
-  PublicPostResponse,
+  PublicBlogResponse,
 } from './types';
 export const publicService = {
   /**
@@ -51,18 +51,26 @@ export const publicService = {
     lists?: Record<string, ListState>,
     signal?: AbortSignal,
   ): Promise<PublicPageResponse> => {
+    // Disambiguate a dynamic detail template named /blog from the built-in Blog route.
+    const prefix = entrySlug !== undefined && pageUrlSlug.toLowerCase() === 'blog' ? 'pages/' : '';
     const res = await api.get<PublicPageResponse>(
-      `/public/user/${username}/${portfolioSlug}/${encodeURIComponent(pageUrlSlug)}` +
+      `/public/user/${username}/${portfolioSlug}/${prefix}${encodeURIComponent(pageUrlSlug)}` +
         (entrySlug === undefined ? '' : '/' + encodeURIComponent(entrySlug)),
       { signal, params: lists && { lists: JSON.stringify(lists) } },
     );
     return res.data;
   },
 
-  /** Get a public post */
-  getPost: async (username: string, portfolioSlug: string, postSlug: string): Promise<PublicPostResponse> => {
-    const res = await api.get<PublicPostResponse>(
-      `/public/user/${username}/${portfolioSlug}/post/${postSlug}`,
+  /** Get a published Blog entry */
+  getBlogEntry: async (
+    username: string,
+    portfolioSlug: string,
+    entrySlug: string,
+    signal: AbortSignal,
+  ): Promise<PublicBlogResponse> => {
+    const res = await api.get<PublicBlogResponse>(
+      `/public/user/${username}/${portfolioSlug}/blog/${encodeURIComponent(entrySlug)}`,
+      { signal },
     );
     return res.data;
   },

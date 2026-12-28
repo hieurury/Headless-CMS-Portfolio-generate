@@ -6,7 +6,7 @@ const { pathToFileURL } = require('node:url');
 const { NestFactory } = require('@nestjs/core');
 const { getConnectionToken } = require('@nestjs/mongoose');
 const { hash } = require('bcryptjs');
-const { legacyFixture, an } = require('./legacy-fixture');
+const { cmsFixture, an } = require('./cms-fixture');
 
 const host = '127.0.0.1';
 const port = 5187;
@@ -15,7 +15,7 @@ const name = 'cms_manual_' + randomBytes(16).toString('hex');
 function configureSession() {
   if (!URL.canParse(process.env.MONGODB_URI))
     throw new Error('Invalid MONGODB_URI');
-  const uri = new URL(process.env.MONGODB_URI);
+  const uri = new URL(require('../docker-uri.cjs')());
   if (uri.protocol !== 'mongodb:' || uri.host !== host + ':27018')
     throw new Error('Expected local MongoDB at 127.0.0.1:27018');
   uri.pathname = '/' + name;
@@ -28,7 +28,7 @@ function configureSession() {
 }
 
 async function seed(app, db, password) {
-  const rows = legacyFixture();
+  const rows = cmsFixture();
   const digest = await hash(password, 12);
   for (const account of rows.accounts) account.password = digest;
   for (const [collection, docs] of Object.entries(rows))
