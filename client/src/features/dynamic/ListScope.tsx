@@ -42,7 +42,7 @@ export function ListScope({
       for (const req of pending.values()) req.abort();
     };
   }, []);
-  function update(id: string, state: ListState, append = false) {
+  async function update(id: string, state: ListState, append = false) {
     const request = new AbortController();
     requests.current.get(id)?.abort();
     requests.current.set(id, request);
@@ -54,9 +54,9 @@ export function ListScope({
       });
     const current = lists.get(id)!;
     patch({ busy: true, failed: false, state });
-    load({ [id]: state }, request.signal)
+    return load({ [id]: state }, request.signal)
       .then((layout) => {
-        if (request.signal.aborted) return;
+        if (request.signal.aborted) return false;
         const next = readLists(layout).get(id);
         if (!next) {
           setLists((prev) => {
@@ -64,15 +64,17 @@ export function ListScope({
             copy.delete(id);
             return copy;
           });
-          return;
+          return false;
         }
         const rows = append
           ? [...new Map([...current.rows, ...next.rows].map((row) => [row.id, row])).values()]
           : next.rows;
         patch({ rows, result: next.result, busy: false });
+        return true;
       })
       .catch(() => {
         if (!request.signal.aborted) patch({ busy: false, failed: true, rows: [] });
+        return false;
       });
   }
   return <Scope.Provider value={{ lists, update }}>{children}</Scope.Provider>;

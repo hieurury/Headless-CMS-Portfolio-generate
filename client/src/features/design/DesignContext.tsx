@@ -1,3 +1,4 @@
+import { logicIssues } from '@cms/layout-core/logic';
 import { useEditorContext } from '../../core/context/EditorContext';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import {
@@ -67,6 +68,8 @@ export function DesignPreview({ projectId, layout }: { projectId: string; layout
       return null;
     }
   }, [layout, design]);
+  const [issue] = logicIssues(layout);
+  if (issue) return <p role="alert">{vi ? 'Kiểm tra Hành vi' : 'Check Logic'} · {issue}</p>;
   if (!expanded)
     return (
       <p role="alert">

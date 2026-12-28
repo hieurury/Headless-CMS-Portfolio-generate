@@ -2,6 +2,10 @@
 
 Mức ưu tiên dưới đây là đề xuất từ việc đọc code. [Kiểm thử M0](M0_BASELINE.md) đã tái hiện TD-01 (đọc chi tiết), TD-02, TD-03, TD-08, TD-10 và TD-14 trên dữ liệu mẫu. Chưa có kết luận về dữ liệu thật. Khi xử lý một mục, ghi lại quyết định, cách xác minh và commit liên quan.
 
+## Lớp tương thích Blog
+
+Dashboard đã dùng chung API Collection/Entry. [BlogAdapter](../src/content/blog.adapter.ts) vẫn gọi hai service cũ để không đổi ID, slug, lịch xuất bản, trường công khai và lượt xem. [M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md) đã được xếp trước M8. Chưa chạy migration. Hai kho cũ còn hoạt động cho đến khi chuyển và nghiệm thu xong.
+
 ## Đã xử lý trong M4
 
 - TD-15 đã hợp nhất danh mục cho 13 loại block, AI được tạo 12 loại. [Ma trận khả năng](M4_BLOCKS_EDITOR.md) và [task 25](../task/task-25.md) ghi quy tắc giữ layout cũ và mức xác minh.

@@ -1,4 +1,3 @@
-import { PostTypeModal } from '../../features/posttypes/PostTypeModal';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
@@ -7,12 +6,10 @@ import { getEditablePage } from '../../features/pages/page.service';
 import type { Page } from '../../core/types/layout.types';
 import { usePageStore } from '../../features/pages/pageStore';
 import { useUIStore } from '../../store/uiStore';
-import { usePostStore } from '../../features/posts/postStore';
-import { PublicFields } from '../../features/posttypes/PublicFields';
 import { CATEGORY_LABELS } from '../../core/types/layout.types';
 import { UserNavMenu } from '../../components/common/UserNavMenu';
 import { CategoryPicker } from '../../components/common/CategoryPicker';
-import { Button, Dialog, Input, ScrollArea } from '../../components/ui';
+import { Button, Dialog, Input, ScrollArea, TooltipProvider } from '../../components/ui';
 import { TemplatePicker } from '../../features/templates/TemplatePicker';
 import { createTemplatePage } from '../../features/templates/service';
 import { formError } from '../../features/collections/collection.service';
@@ -21,7 +18,7 @@ import {
   ArrowLeft, Plus, FileText, Eye, Trash2,
   Loader2, Code2, ChevronRight, Pencil, Globe, Lock, Check,
   Folder, Briefcase, Code, Palette, Laptop, Camera, Book, Video, Image as ImageIcon, Sun, Moon,
-  Layers, Tag, AlignLeft, X,
+  Layers, X,
 } from 'lucide-react';
 import { useAuthStore } from '../../features/auth/authStore';
 import { useAlertStore } from '../../store/alertStore';
@@ -46,12 +43,6 @@ export const PortfolioDetailPage: React.FC = () => {
   const { pages, fetchAll, create, remove, update, publish, isLoading } = usePageStore();
   const { theme, language, toggleTheme, toggleLanguage } = useUIStore();
   const { user } = useAuthStore();
-  const postTypes = usePostStore((state) => state.postTypes);
-  const posts = usePostStore((state) => state.posts);
-  const fetchPostTypes = usePostStore((state) => state.fetchPostTypes);
-  const fetchPosts = usePostStore((state) => state.fetchPosts);
-  const removePost = usePostStore((state) => state.removePost);
-  const removePostType = usePostStore((state) => state.removePostType);
   const { showConfirm, showAlert } = useAlertStore();
   const draft = t(language).editor.draft;
   const [publishing, setPublishing] = useState<string | null>(null);
@@ -72,15 +63,12 @@ export const PortfolioDetailPage: React.FC = () => {
       setPublishing(null);
     }
   };
-  const [activeTab, setActiveTab] = useState<'pages' | 'posts'>('pages');
   const [showCreate, setShowCreate] = useState(false);
   const [templateId, setTemplateId] = useState('');
   const [createError, setCreateError] = useState<string | null>(null);
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [form, setForm] = useState({ title: '', slug: '', icon: 'FileText' });
   const [creating, setCreating] = useState(false);
-  const [selectedPostTypeId, setSelectedPostTypeId] = useState<string>('');
-  const selectedType = postTypes.find(type => type._id === selectedPostTypeId);
 
   // Edit Portfolio modal state
   const [showEditModal, setShowEditModal] = useState(false);
@@ -95,25 +83,13 @@ export const PortfolioDetailPage: React.FC = () => {
   const [updatingPortfolio, setUpdatingPortfolio] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
-  // PostType creation modal state
-  const [showPostTypeModal, setShowPostTypeModal] = useState(false);
-
   const lang = t(language).dashboard;
-  const userId = user?._id;
   useEffect(() => {
     if (portfolioId) {
       fetchOne(portfolioId);
       fetchAll(portfolioId);
     }
   }, [portfolioId, fetchOne, fetchAll]);
-
-  useEffect(() => {
-    if (activeTab === 'posts') {
-      void fetchPostTypes();
-      void fetchPosts(selectedPostTypeId || undefined);
-
-    }
-  }, [activeTab, fetchPostTypes, fetchPosts, selectedPostTypeId]);
 
   const slugify = (s: string) =>
     s
@@ -152,9 +128,8 @@ export const PortfolioDetailPage: React.FC = () => {
         },
       });
       setShowEditModal(false);
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Failed to update portfolio';
-      setEditError(Array.isArray(msg) ? msg[0] : msg);
+    } catch (err) {
+      setEditError(formError(err).message);
     } finally {
       setUpdatingPortfolio(false);
     }
@@ -240,7 +215,7 @@ export const PortfolioDetailPage: React.FC = () => {
 
       <main className="container-max mx-auto px-6 py-12">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-text)] mb-1">{portfolio?.title ?? '...'}</h1>
             <p className="text-[var(--color-text-muted)] text-xs sm:text-sm font-mono">/{portfolio?.slug}</p>
@@ -292,378 +267,160 @@ export const PortfolioDetailPage: React.FC = () => {
             <Link className="rounded border border-[var(--color-border)] px-3 py-2 text-xs font-semibold" to={`/${user?.username}/dashboard/collections/projects/${portfolioId}`}>
               {language === 'vi' ? 'Nguồn dữ liệu' : 'Data sources'}
             </Link>
-            {activeTab === 'pages' && (
-              <button
-                id="create-page-btn"
-                onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs hover:opacity-85 transition-all shadow-sm active:scale-[0.98]"
-              >
-                <Plus size={16} /> {lang.newPage}
-              </button>
-            )}
-            {activeTab === 'posts' && selectedPostTypeId && (
-              <button
-                id="create-post-btn"
-                onClick={() => navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}/posts/new?postTypeId=${selectedPostTypeId}`)}
-                className="flex items-center gap-2 px-4 py-2 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs hover:opacity-85 transition-all shadow-sm active:scale-[0.98]"
-              >
-                <Plus size={16} /> New Post
-              </button>
-            )}
+            <Button
+              id="create-page-btn"
+              onClick={() => setShowCreate(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs hover:opacity-85 transition-all shadow-sm active:scale-[0.98]"
+            >
+              <Plus size={16} /> {lang.newPage}
+            </Button>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex items-center gap-1 mb-8 border-b border-[var(--color-border)]">
-          <button
-            onClick={() => setActiveTab('pages')}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all border-b-2 -mb-px ${activeTab === 'pages'
-              ? 'border-[var(--color-text)] text-[var(--color-text)]'
-              : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-              }`}
-          >
-            <FileText size={15} />
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
+          <h2 className="flex items-center gap-2 text-sm font-medium text-[var(--color-text)]">
+            <FileText size={15} aria-hidden />
             {lang.pages}
-            <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-[var(--color-surface-2)] text-[var(--color-text-muted)]">
-              {pages.length}
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('posts')}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all border-b-2 -mb-px ${activeTab === 'posts'
-              ? 'border-[var(--color-text)] text-[var(--color-text)]'
-              : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
-              }`}
+            <span className="text-xs text-[var(--color-text-muted)]">{pages.length}</span>
+          </h2>
+          <Link
+            to={`/${user?.username}/dashboard/collections`}
+            className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]"
           >
-            <Layers size={15} />
-            Posts
-            <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-[var(--color-surface-2)] text-[var(--color-text-muted)]">
-              {posts.length}
-            </span>
-          </button>
+            <Layers size={15} aria-hidden />
+            {language === 'vi' ? 'Quản lý Collections' : 'Manage collections'}
+            <ChevronRight size={14} aria-hidden />
+          </Link>
         </div>
 
-        {/* ── Pages Tab ─────────────────────────────────────────────────── */}
-        {activeTab === 'pages' && (
-          <>
-            {isLoading && pages.length === 0 && (
-              <div className="flex items-center justify-center py-24">
-                <Loader2 size={32} className="animate-spin text-[var(--color-text-muted)]" />
-              </div>
-            )}
-
-            {!isLoading && pages.length === 0 && (
-              <div className="relative border border-[var(--color-border)] bg-[var(--color-surface)]/60 rounded p-8 sm:p-12 overflow-hidden text-center grid-pattern mb-6 light-sweep">
-                <div className="relative z-10">
-                  <div className="w-14 h-14 mx-auto mb-4 rounded border border-[var(--color-border-strong)] bg-[var(--color-surface-2)] flex items-center justify-center text-[var(--color-text)] shadow-sm">
-                    <FileText size={24} />
-                  </div>
-                  <h3 className="text-lg font-bold text-[var(--color-text)] tracking-tight mb-1">
-                    {lang.noPages}
-                  </h3>
-                  <p className="text-xs text-[var(--color-text-muted)] max-w-sm mx-auto mb-6 leading-relaxed">
-                    Add your first page to start structuring your layout with visual drag & drop sections.
-                  </p>
-                  <button
-                    onClick={() => setShowCreate(true)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] text-xs font-semibold hover:opacity-90 transition-all shadow-sm active:scale-[0.98]"
-                  >
-                    <Plus size={15} />
-                    {lang.createPage}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              {pages.map((storedPage) => {
-                const page = getEditablePage(storedPage);
-                const IconComp = ICONS.find(ic => ic.name === page.meta?.icon)?.component || FileText;
-                return (
-                  <div key={page._id} className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-[4px] border-l-[var(--color-text)] shadow-sm hover:shadow-md rounded p-4 sm:p-5 flex items-center gap-4 transition-all duration-200 group">
-                    <div className="w-10 h-10 rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] flex items-center justify-center shrink-0">
-                      <IconComp size={18} className="text-[var(--color-text)]" />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-sm text-[var(--color-text)] group-hover:opacity-80 transition-opacity">{page.title}</h3>
-                      <div className="flex items-center gap-2.5 mt-1 flex-wrap">
-                        <code className="text-xs text-[var(--color-text-muted)] font-mono">{page.slug}</code>
-                        <span className="text-[var(--color-text-faint)]">·</span>
-                        <span className="text-xs text-[var(--color-text-muted)]">
-                          {page.layout?.sections?.length ?? 0} {(page.layout?.sections?.length ?? 0) !== 1 ? lang.sectionsPlural : lang.sections}
-                        </span>
-                        {page.draft && <span className="text-xs font-medium text-amber-500">{draft.draft}</span>}
-                        {page.isPublished && page.slug !== storedPage.slug && (
-                          <span className="text-xs text-[var(--color-text-muted)]">{draft.liveSlug} <code>{storedPage.slug}</code></span>
-                        )}
-                        {/* Published status badge */}
-                        <span className={`inline-flex items-center gap-1 text-[11px] font-mono font-medium px-1.5 py-0.5 rounded-sm ${page.isPublished
-                          ? 'text-emerald-500 bg-emerald-500/10 border border-emerald-500/20'
-                          : 'text-[var(--color-text-faint)] border border-[var(--color-border)] bg-[var(--color-surface-2)]'
-                          }`}>
-                          {page.isPublished ? <Globe size={10} className="text-emerald-500" /> : <Lock size={10} />}
-                          {page.isPublished ? lang.public : lang.private}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {/* Publish/Unpublish toggle */}
-                      <button
-                        onClick={() => void changeVisibility(page)}
-                        disabled={!!publishing}
-                        className={`p-2 rounded border border-[var(--color-border)] transition-colors ${page.isPublished
-                          ? 'text-emerald-500 hover:bg-emerald-500/10 border-emerald-500/30'
-                          : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
-                          }`}
-                        title={page.isPublished ? draft.unpublish : draft.publish}
-                      >
-                        <Globe size={14} />
-                      </button>
-
-                      {/* Edit */}
-                      <Link
-                        to={`/${user?.username}/dashboard/portfolios/${portfolioId}/pages/${page._id}/edit`}
-                        className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-                        title="Open editor"
-                      >
-                        <Pencil size={14} />
-                      </Link>
-
-                      {/* JSON Inspector */}
-                      <button
-                        onClick={() => {
-                          const json = JSON.stringify(page.layout, null, 2);
-                          const w = window.open('', '_blank');
-                          if (w) {
-                            const pre = w.document.createElement('pre');
-                            pre.style.whiteSpace = 'pre-wrap';
-                            pre.textContent = json;
-                            w.document.body.appendChild(pre);
-                          }
-                        }}
-                        className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-                        title="Inspect JSON layout"
-                      >
-                        <Code2 size={14} />
-                      </button>
-
-                      {/* Preview */}
-                      <Link
-                        to={`/preview/${portfolioId}/${encodeURIComponent(page._id)}`}
-                        className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-                        title="Preview page"
-                      >
-                        <Eye size={14} />
-                      </Link>
-
-                      {/* Delete */}
-                      <button
-                        onClick={async () => {
-                          if (portfolioId && await showConfirm(lang.deletePageConfirm.replace('{name}', page.title)))
-                            remove(portfolioId, page._id);
-                        }}
-                        className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                        title="Delete page"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {/* ── Posts Tab ─────────────────────────────────────────────────── */}
-        {activeTab === 'posts' && (
-          <div className="space-y-6">
-            <p className="text-sm text-[var(--color-text-muted)]">
-              {language === 'vi' ? 'Danh sách bài của tài khoản. Mở Nguồn dữ liệu để chọn bài hiển thị trên website này.' : 'Account posts. Open Data sources to choose which posts appear on this site.'}
-            </p>
-            {/* PostType filter row */}
-            <div>
-              {/* PostType header row */}
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">Post Types</p>
-                <button
-                  onClick={() => { setShowPostTypeModal(true); }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)] transition-all"
-                >
-                  <Plus size={12} /> New Collection Type
-                </button>
-              </div>
-
-              {postTypes.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-8 border border-dashed border-[var(--color-border)] rounded-md gap-3 bg-[var(--color-surface)]/50">
-                  <Layers size={22} className="text-[var(--color-text-muted)]" />
-                  <p className="text-xs text-[var(--color-text-muted)] font-mono">No post types configured yet.</p>
-                  <button
-                    onClick={() => { setShowPostTypeModal(true); }}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] text-xs font-semibold hover:opacity-90 transition-all shadow-sm"
-                  >
-                    <Plus size={13} /> Create First Post Type
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => setSelectedPostTypeId('')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-mono font-medium border transition-all ${selectedPostTypeId === ''
-                      ? 'border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)]'
-                      : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)]'
-                      }`}
-                  >
-                    All
-                  </button>
-                  {postTypes.map((pt) => (
-                    <div key={pt._id} className="relative group/pt flex items-center">
-                      <button
-                        onClick={() => setSelectedPostTypeId(pt._id)}
-                        className={`pl-3 pr-7 py-1.5 rounded-md text-xs font-medium border transition-all ${selectedPostTypeId === pt._id
-                          ? 'border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)]'
-                          : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)]'
-                          }`}
-                      >
-                        {pt.name}
-                        {pt.customFieldsSchema?.length > 0 && (
-                          <span className="ml-1.5 opacity-60 font-mono text-[10px]">{pt.customFieldsSchema.length} fields</span>
-                        )}
-                      </button>
-                      <button
-                        onClick={async () => {
-                          if (await showConfirm(lang.deletePostTypeConfirm.replace('{name}', pt.name))) {
-                            void removePostType(pt._id);
-                            if (selectedPostTypeId === pt._id) setSelectedPostTypeId('');
-                          }
-                        }}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded opacity-0 group-hover/pt:opacity-100 text-[var(--color-text-faint)] hover:text-red-500 transition-all"
-                        title="Delete post type"
-                      >
-                        <X size={11} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {selectedType && (
-              <PublicFields key={selectedType._id} type={selectedType} vi={language === 'vi'} />
-            )}
-            {/* Posts list */}
-            {posts.length === 0 ? (
-              <div className="relative text-center py-14 border border-dashed border-[var(--color-border)] rounded bg-[var(--color-surface)]/50 light-sweep">
-                <div className="relative z-10">
-                  <AlignLeft size={24} className="mx-auto mb-2 text-[var(--color-text-muted)]" />
-                  <p className="text-xs text-[var(--color-text-muted)] mb-4">No posts published in this portfolio yet.</p>
-                  {selectedPostTypeId ? (
-                    <button
-                      onClick={() => navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}/posts/new?postTypeId=${selectedPostTypeId}`)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs hover:opacity-90 transition-all shadow-sm"
-                    >
-                      <Plus size={13} /> Create First Post
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        const firstPt = postTypes[0];
-                        if (firstPt) {
-                          navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}/posts/new?postTypeId=${firstPt._id}`);
-                        } else {
-                          setShowPostTypeModal(true);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs hover:opacity-90 transition-all shadow-sm"
-                    >
-                      <Plus size={13} /> {postTypes.length > 0 ? 'Create First Post' : 'Configure Post Type First'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {posts.map((post) => {
-                  const pt = postTypes.find((p) => p._id === post.postTypeId);
-                  return (
-                    <div
-                      key={post._id}
-                      className="bg-[var(--color-surface)] border border-transparent border-l-[5px] border-l-[var(--color-text)] shadow-sm hover:shadow-md rounded-lg p-5 flex items-center gap-4 transition-all duration-300 group"
-                    >
-                      <div className="w-10 h-10 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] flex items-center justify-center shrink-0">
-                        <AlignLeft size={18} className="text-[var(--color-text)]" />
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-[var(--color-text)] group-hover:opacity-80 transition-opacity truncate">
-                          {post.title}
-                        </h3>
-                        <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                          <code className="text-xs text-[var(--color-text-muted)] font-mono truncate max-w-[160px]">{post.slug}</code>
-                          {pt && (
-                            <span className="text-xs px-1.5 py-0.5 rounded-md bg-[var(--color-surface-2)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
-                              {pt.name}
-                            </span>
-                          )}
-                          <span className={`inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded-md ${post.status === 'published'
-                            ? 'text-emerald-500 bg-emerald-500/10'
-                            : 'text-[var(--color-text-faint)] border border-[var(--color-border)]'
-                            }`}>
-                            {post.status === 'published' ? <Globe size={10} /> : <Lock size={10} />}
-                            {post.status}
-                          </span>
-                          {post.tags && post.tags.length > 0 && (
-                            <span className="flex items-center gap-1 text-xs text-[var(--color-text-faint)]">
-                              <Tag size={10} /> {post.tags.slice(0, 2).join(', ')}{post.tags.length > 2 ? ` +${post.tags.length - 2}` : ''}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {/* Preview / View Public */}
-                        <a
-                          href={`/${user?.username ?? ''}/${portfolio?.slug}/post/${post.slug}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="p-2 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-                          title="View public post"
-                        >
-                          <Eye size={16} />
-                        </a>
-                        {
-                          userId == post.authorId && (
-                            <>
-                              <button
-                                onClick={() => navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}/posts/${post._id}/edit`)}
-                                className="p-2 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-                                title="Edit post"
-                              >
-                                <Pencil size={16} />
-                              </button>
-                              <button
-                                onClick={async () => {
-                                  if (await showConfirm(lang.deletePostConfirm.replace('{name}', post.title))) void removePost(post._id);
-                                }}
-                                className="p-2 rounded-lg text-[var(--color-text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                                title="Delete post"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </>
-                          )
-                        }
-
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+        {isLoading && pages.length === 0 && (
+          <div className="flex items-center justify-center py-24">
+            <Loader2 size={32} className="animate-spin text-[var(--color-text-muted)]" />
           </div>
         )}
+
+        {!isLoading && pages.length === 0 && (
+          <div className="relative border border-[var(--color-border)] bg-[var(--color-surface)]/60 rounded p-8 sm:p-12 overflow-hidden text-center grid-pattern mb-6 light-sweep">
+            <div className="relative z-10">
+              <div className="w-14 h-14 mx-auto mb-4 rounded border border-[var(--color-border-strong)] bg-[var(--color-surface-2)] flex items-center justify-center text-[var(--color-text)] shadow-sm">
+                <FileText size={24} />
+              </div>
+              <h3 className="text-lg font-bold text-[var(--color-text)] tracking-tight mb-1">
+                {lang.noPages}
+              </h3>
+              <p className="text-xs text-[var(--color-text-muted)] max-w-sm mx-auto mb-6 leading-relaxed">
+                Add your first page to start structuring your layout with visual drag & drop sections.
+              </p>
+              <button
+                onClick={() => setShowCreate(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] text-xs font-semibold hover:opacity-90 transition-all shadow-sm active:scale-[0.98]"
+              >
+                <Plus size={15} />
+                {lang.createPage}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          {pages.map((storedPage) => {
+            const page = getEditablePage(storedPage);
+            const IconComp = ICONS.find(ic => ic.name === page.meta?.icon)?.component || FileText;
+            return (
+              <div key={page._id} className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-[4px] border-l-[var(--color-text)] shadow-sm hover:shadow-md rounded p-4 sm:p-5 flex items-center gap-4 transition-all duration-200 group">
+                <div className="w-10 h-10 rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] flex items-center justify-center shrink-0">
+                  <IconComp size={18} className="text-[var(--color-text)]" />
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-sm text-[var(--color-text)] group-hover:opacity-80 transition-opacity">{page.title}</h3>
+                  <div className="flex items-center gap-2.5 mt-1 flex-wrap">
+                    <code className="text-xs text-[var(--color-text-muted)] font-mono">{page.slug}</code>
+                    <span className="text-[var(--color-text-faint)]">·</span>
+                    <span className="text-xs text-[var(--color-text-muted)]">
+                      {page.layout?.sections?.length ?? 0} {(page.layout?.sections?.length ?? 0) !== 1 ? lang.sectionsPlural : lang.sections}
+                    </span>
+                    {page.draft && <span className="text-xs font-medium text-amber-500">{draft.draft}</span>}
+                    {page.isPublished && page.slug !== storedPage.slug && (
+                      <span className="text-xs text-[var(--color-text-muted)]">{draft.liveSlug} <code>{storedPage.slug}</code></span>
+                    )}
+                    {/* Published status badge */}
+                    <span className={`inline-flex items-center gap-1 text-[11px] font-mono font-medium px-1.5 py-0.5 rounded-sm ${page.isPublished
+                      ? 'text-emerald-500 bg-emerald-500/10 border border-emerald-500/20'
+                      : 'text-[var(--color-text-faint)] border border-[var(--color-border)] bg-[var(--color-surface-2)]'
+                      }`}>
+                      {page.isPublished ? <Globe size={10} className="text-emerald-500" /> : <Lock size={10} />}
+                      {page.isPublished ? lang.public : lang.private}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {/* Publish/Unpublish toggle */}
+                  <button
+                    onClick={() => void changeVisibility(page)}
+                    disabled={!!publishing}
+                    className={`p-2 rounded border border-[var(--color-border)] transition-colors ${page.isPublished
+                      ? 'text-emerald-500 hover:bg-emerald-500/10 border-emerald-500/30'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
+                      }`}
+                    title={page.isPublished ? draft.unpublish : draft.publish}
+                  >
+                    <Globe size={14} />
+                  </button>
+
+                  {/* Edit */}
+                  <Link
+                    to={`/${user?.username}/dashboard/portfolios/${portfolioId}/pages/${page._id}/edit`}
+                    className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
+                    title="Open editor"
+                  >
+                    <Pencil size={14} />
+                  </Link>
+
+                  {/* JSON Inspector */}
+                  <button
+                    onClick={() => {
+                      const json = JSON.stringify(page.layout, null, 2);
+                      const w = window.open('', '_blank');
+                      if (w) {
+                        const pre = w.document.createElement('pre');
+                        pre.style.whiteSpace = 'pre-wrap';
+                        pre.textContent = json;
+                        w.document.body.appendChild(pre);
+                      }
+                    }}
+                    className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
+                    title="Inspect JSON layout"
+                  >
+                    <Code2 size={14} />
+                  </button>
+
+                  {/* Preview */}
+                  <Link
+                    to={`/preview/${portfolioId}/${encodeURIComponent(page._id)}`}
+                    className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
+                    title="Preview page"
+                  >
+                    <Eye size={14} />
+                  </Link>
+
+                  {/* Delete */}
+                  <button
+                    onClick={async () => {
+                      if (portfolioId && await showConfirm(lang.deletePageConfirm.replace('{name}', page.title)))
+                        remove(portfolioId, page._id);
+                    }}
+                    className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                    title="Delete page"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </main>
 
       {/* Create Modal */}
@@ -702,16 +459,18 @@ export const PortfolioDetailPage: React.FC = () => {
                     </Button>
                     {showIconPicker && (
                       <div className="absolute top-[100%] mt-2 left-0 w-[220px] p-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded shadow-xl grid grid-cols-5 gap-1 z-20">
-                        {ICONS.map(ic => (
-                          <Button
-                            key={ic.name}
-                            onClick={() => { setForm({ ...form, icon: ic.name }); setShowIconPicker(false); }}
-                            className={`p-2 rounded flex items-center justify-center transition-colors ${form.icon === ic.name ? 'bg-[var(--color-surface-2)] border border-[var(--color-border)]' : 'hover:bg-[var(--color-surface-2)]'}`}
-                            title={ic.name}
-                          >
-                            <ic.component size={16} className="text-[var(--color-text)]" />
-                          </Button>
-                        ))}
+                        <TooltipProvider>
+                          {ICONS.map(ic => (
+                            <Button
+                              key={ic.name}
+                              onClick={() => { setForm({ ...form, icon: ic.name }); setShowIconPicker(false); }}
+                              className={`p-2 rounded flex items-center justify-center transition-colors ${form.icon === ic.name ? 'bg-[var(--color-surface-2)] border border-[var(--color-border)]' : 'hover:bg-[var(--color-surface-2)]'}`}
+                              title={ic.name}
+                            >
+                              <ic.component size={16} className="text-[var(--color-text)]" />
+                            </Button>
+                          ))}
+                        </TooltipProvider>
                       </div>
                     )}
                   </div>
@@ -764,8 +523,6 @@ export const PortfolioDetailPage: React.FC = () => {
           </ScrollArea>
         </Dialog>
       )}
-
-      {showPostTypeModal && <PostTypeModal close={() => setShowPostTypeModal(false)} onCreated={setSelectedPostTypeId} />}
 
       {/* ── Edit Portfolio Modal ──────────────────────────────────────────── */}
       {showEditModal && (

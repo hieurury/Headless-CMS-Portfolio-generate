@@ -1,6 +1,6 @@
 # Kiến trúc Headless CMS
 
-Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M6. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
+Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp vụ. Các mục từ đây đến hết phần “Khác biệt giữa các luồng đọc” mô tả code sau Phase 12 và M7. Xem [ERD MongoDB hiện tại](#erd-hien-tai) để đối chiếu nơi lưu dữ liệu. Khi refactor, giữ hành vi mà controller và client đang dựa vào. [Mô hình đích](#mo-hinh-dich) ghi các quyết định thiết kế cho những đợt phát triển tiếp theo. Xem [tiến độ](PROGRESS.md) để biết phần nào đã triển khai.
 
 ## Trách nhiệm trong một module
 
@@ -42,7 +42,8 @@ flowchart LR
 ```
 
 - **Project và nguồn dữ liệu.** [ProjectsModule](../src/projects/projects.module.ts) ánh xạ thông tin Portfolio và Page qua service đang sở hữu dữ liệu. ProjectsService xác minh Collection, trường và bản ghi theo JWT trước khi PortfoliosRepository cập nhật một phiên bản quyền. [Đặc tả M3](M3_PROJECT_SOURCES.md) mô tả chuyển quyền website cũ và API.
-- **Collection và Entry.** [ContentModule](../src/content/content.module.ts) dùng BlogAdapter để gọi PosttypeService và PostsService cho dữ liệu Blog. ContentRepository quản lý riêng `collection_definitions` và `entries`. Các query Entry đều giới hạn theo tài khoản và Collection, kể cả khi sửa hoặc xóa. PublicModule dùng PublishedEntries cho nguồn custom và Blog. Xem [bảng ánh xạ và API M1](M1_COLLECTIONS.md).
+- **[Hành vi Page](M7_LOGIC.md).** `PageLayout.logic` nằm cùng bản nháp hoặc bản xuất bản. Layout-core kiểm tra cấu trúc tham chiếu. Runtime React chạy trong PageRenderer. ProjectLogicService gọi PagesService, ProjectsService và ContentService để tạo Entry nháp sau khi kiểm tra chủ sở hữu. PublicService loại bỏ đích ghi và ánh xạ trường.
+- **Collection và Entry.** Dashboard dùng API Collections cho cả Blog và custom. [ContentModule](../src/content/content.module.ts) dùng BlogAdapter để gọi PosttypeService và PostsService cho dữ liệu Blog. ContentRepository quản lý riêng `collection_definitions` và `entries`. Mọi truy vấn quản lý được giới hạn theo chủ sở hữu. Sửa và xóa Entry qua API Collections kiểm tra cả Collection. Màn hồ sơ và liên kết cũ có thể đọc Blog theo tài khoản khi thiếu Collection ID. PublicModule dùng PublishedEntries cho nguồn custom và Blog. Xem [bảng ánh xạ và API M1](M1_COLLECTIONS.md).
 - **PostType và Post.** PosttypeDataModule cung cấp repository để xác minh loại bài của cùng tài khoản khi ghi. Mọi thao tác dashboard lọc theo `sub` của JWT, kể cả xóa dây chuyền. Người dùng quản lý nội dung của mình, không có vai trò admin toàn hệ thống. Chỉ khi xóa được loại bài của tác giả mới gọi `PostsService.removeByPostType`. Public cần model Posttype trên cùng kết nối để `populate('postTypeId')`. Xem [ghi chú Phase 1](refactor-posttype-post.md).
 - **Portfolios và Pages.** Portfolios export `PortfoliosService` và `PublishedPortfolios`. Repository là nội bộ. Pages giữ đăng ký model Page. Portfolios tham chiếu tên model `Page` để populate, nên không cần import ngược PagesModule.
 - **Public.** Profile, hub, page và post qua PublicService. PagesModule cung cấp [PublishedPages](../src/pages/published-pages.ts). Chỉ [PortfolioDiscovery](../src/public/portfolio-discovery.ts) truy vấn PortfolioModel ở Public để lọc, đếm và phân trang Explore.
@@ -91,7 +92,7 @@ SitemapService trả danh sách đường dẫn, lastmod và cờ isPage. Contro
 
 ## Công khai trường Blog
 
-Tài khoản sở hữu PostType chọn danh sách ID qua `PATCH /posttype/:id/public-fields`. Thiếu danh sách hoặc danh sách rỗng thì không công khai trường tùy chỉnh. Chỉ ghép schema cùng tác giả với bài, giới hạn cả postType và post.postTypeId. Khóa trùng hoặc không thuộc schema bị ẩn. Danh sách bài công khai không chứa dữ liệu tùy chỉnh. Người viết xem đủ dữ liệu trong dashboard. Website legacy dùng danh sách này. Website đã chọn nguồn chỉ hiển thị phần giao với fieldIds của Project.
+Chủ sở hữu Collection Blog chọn danh sách ID qua `PATCH /collections/:id/public-fields`. Route `PATCH /posttype/:id/public-fields` vẫn phục vụ client cũ. Thiếu danh sách hoặc danh sách rỗng thì không công khai trường tùy chỉnh. Chỉ ghép schema cùng tác giả với bài, giới hạn cả postType và post.postTypeId. Khóa trùng hoặc không thuộc schema bị ẩn. Danh sách bài công khai không chứa dữ liệu tùy chỉnh. Người viết xem đủ dữ liệu trong dashboard. Website legacy dùng danh sách này. Website đã chọn nguồn chỉ hiển thị phần giao với fieldIds của Project.
 
 ## Khác biệt giữa các luồng đọc
 
@@ -99,7 +100,9 @@ Truy vấn quản trị có thể trả về Mongoose document với dữ liệu
 
 <a id="erd-hien-tai"></a>
 
-## ERD hiện tại · MongoDB sau M6.6
+## ERD hiện tại · MongoDB sau M7
+
+Sơ đồ này phản ánh code đang chạy. Mô hình đích chỉ dùng `collection_definitions` và `entries` cho nội dung được mô tả trong [M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md). Chưa chuyển dữ liệu.
 
 Tên khối là tên collection vật lý. Mỗi khối chỉ liệt kê các trường cần để đọc quan hệ. `PK` là định danh, `UK` là khóa duy nhất và `FK` chỉ tham chiếu logic do ứng dụng quản lý. Ký hiệu `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều.
 

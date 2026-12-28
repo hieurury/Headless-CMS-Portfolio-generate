@@ -40,6 +40,34 @@ export class ContentService {
     return this.blog.get(owner, id);
   }
 
+  createBlog(owner: string, input: CreateCollectionDto) {
+    return this.blog.create(owner, input);
+  }
+
+  blogEntries(owner: string) {
+    return this.blog.entries(owner);
+  }
+
+  blogEntry(owner: string, id: string) {
+    this.checkEntryId(id);
+    return this.blog.accountEntry(owner, id);
+  }
+
+  private async requireBlog(owner: string, id: string) {
+    if ((await this.get(owner, id)).kind !== 'blog')
+      throw new NotFoundException('Blog collection not found');
+  }
+
+  async setBlogPublicFields(owner: string, id: string, fieldIds: string[]) {
+    await this.requireBlog(owner, id);
+    return this.blog.setPublicFields(owner, id, fieldIds);
+  }
+
+  async removeBlog(owner: string, id: string) {
+    await this.requireBlog(owner, id);
+    return this.blog.remove(owner, id);
+  }
+
   async create(
     owner: string,
     input: CreateCollectionDto,

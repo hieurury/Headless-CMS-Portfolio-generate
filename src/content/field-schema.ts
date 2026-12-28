@@ -27,7 +27,11 @@ export function validKey(key: string) {
   );
 }
 
-function only(obj: Record<string, unknown>, keys: string[], path: string) {
+export function only(
+  obj: Record<string, unknown>,
+  keys: string[],
+  path: string,
+) {
   for (const key of Object.keys(obj)) {
     if (!keys.includes(key)) invalid(path + '.' + key, 'Unknown property');
   }

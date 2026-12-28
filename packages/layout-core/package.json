@@ -8,6 +8,11 @@
     "build": "tsc -b"
   },
   "exports": {
+    "./logic": {
+      "types": "./logic.ts",
+      "browser": "./logic.ts",
+      "default": "./dist/logic.js"
+    },
     "./template": {
       "types": "./template.ts",
       "browser": "./template.ts",

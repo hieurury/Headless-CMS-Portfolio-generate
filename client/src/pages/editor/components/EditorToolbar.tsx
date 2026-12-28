@@ -26,7 +26,7 @@ import { useUIStore } from '../../../store/uiStore';
 import { t } from '../../../i18n';
 import clsx from 'clsx';
 import { HEADER_H } from './editorDimensions';
-import { Component, Database, Library } from 'lucide-react';
+import { Component, Database, Library, Workflow } from 'lucide-react';
 
 import type { CanvasWidth } from './useCanvasView';
 
@@ -49,6 +49,7 @@ interface ToolbarProps {
   onAdd: () => void;
   onDesign: () => void;
   designDirty: boolean;
+  onLogic: () => void;
   onData: () => void;
   onTemplates: () => void;
   onSettings: () => void;
@@ -79,6 +80,7 @@ export function EditorToolbar({
   showAiPanel,
   onToggleAi,
   onAdd,
+  onLogic,
   onData,
   onTemplates,
   onDesign,
@@ -249,6 +251,16 @@ export function EditorToolbar({
         <span className="workbench-caption">{vi ? 'Dữ liệu' : 'Data'}</span>
       </Button>
 
+      <Button
+        title={vi ? 'Hành vi' : 'Logic'}
+        aria-label={vi ? 'Hành vi' : 'Logic'}
+        onClick={onLogic}
+        disabled={busy}
+        className="flex items-center gap-1 px-3 py-1.5 rounded-sm bg-[var(--color-surface-2)] text-xs font-medium hover:bg-[var(--color-text)]/15"
+      >
+        <Workflow size={14} />
+        <span className="workbench-caption">{vi ? 'Hành vi' : 'Logic'}</span>
+      </Button>
       <Button
         title={vi ? 'Mẫu của tôi' : 'My templates'}
         onClick={onTemplates}

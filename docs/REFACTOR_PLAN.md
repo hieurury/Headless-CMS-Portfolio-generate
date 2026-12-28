@@ -10,12 +10,12 @@
 
 ## Lộ trình chuyển đổi mô hình
 
-M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog cho API và client. [M2](M2_SCHEMA_FORMS.md) đã hỗ trợ schema đệ quy và form. [M3](M3_PROJECT_SOURCES.md) đã thêm Project, Page và nguồn dữ liệu theo website. [M4](M4_BLOCKS_EDITOR.md) đã hợp nhất định nghĩa block và tách editor khỏi runtime. Xem [ERD thực tế](ARCHITECTURE.md#erd-hien-tai).
+M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban đầu để review. Xem [nhật ký](PROGRESS.md) và [kế hoạch phát triển sau refactor](DEVELOPMENT_PLAN.md) để chọn phần tiếp theo. [M1](M1_COLLECTIONS.md) đã thêm bộ chuyển đổi Blog ở backend. Dashboard hiện dùng trực tiếp Collection/Entry, chưa chuyển dữ liệu Blog sang kho custom. [M2](M2_SCHEMA_FORMS.md) đã hỗ trợ schema đệ quy và form. [M3](M3_PROJECT_SOURCES.md) đã thêm Project, Page và nguồn dữ liệu theo website. [M4](M4_BLOCKS_EDITOR.md) đã hợp nhất định nghĩa block và tách editor khỏi runtime. Xem [ERD thực tế](ARCHITECTURE.md#erd-hien-tai).
 
 | Mốc | Công việc | Điều kiện nghiệm thu |
 | --- | --- | --- |
 | M0 | Ghi nhận hành vi hiện tại bằng kiểm thử hồi quy. Kiểm kê tên model, collection MongoDB, trường, index, tham chiếu, route và layout. Tách việc sửa quyền và xóa dữ liệu theo [TD-01, TD-04 và TD-13](TECHNICAL_DEBT.md). | Có bộ dữ liệu mẫu gồm hai tài khoản, một tài khoản có hai website. Phân biệt rõ hành vi cần giữ, lỗi đã biết và kết quả mong muốn sau khi sửa. |
-| M1 | Chuyển `Posttype` thành `CollectionDefinition`, `Post` thành `Entry`. Tách ánh xạ Blog cũ khỏi kiểu dữ liệu chung. Giữ lại phần repository, quy tắc ghi và truy vấn đã tách ở Phase 1. | Đọc và ghi lại được bài cũ, giữ ID, slug, trường riêng và trạng thái. Một Entry thuộc Collection khác không bắt buộc có trường Blog. |
+| M1 | Ánh xạ `Posttype` thành `CollectionDefinition`, `Post` thành `Entry` ở API. Kho Blog vẫn dùng model cũ. Giữ lại phần repository, quy tắc ghi và truy vấn đã tách ở Phase 1. | Đọc và ghi lại được bài cũ, giữ ID, slug, trường riêng và trạng thái. Một Entry thuộc Collection khác không bắt buộc có trường Blog. |
 | M2 | Hỗ trợ `FieldDefinition` đệ quy, kiểm tra dữ liệu phía server và sinh form theo schema. | Tạo được object chứa mảng object, báo lỗi đúng đường dẫn phần tử sai, giữ số 0 và boolean false. Đọc được schema phẳng cũ. |
 | M3 | Chuyển `Portfolio` thành `Project`. Tách quản lý Collection khỏi màn hình Portfolio. Thêm kết nối `ProjectDataSource` cho Collection nội bộ và quy tắc cấp quyền. | Hai Project dùng chung một Collection với hai phạm vi hiển thị khác nhau. Gỡ một kết nối vẫn giữ Entry và website còn lại. Project mới chưa kết nối không tự nhận bài của chủ tài khoản. |
 | M4 | Hợp nhất định nghĩa block dùng chung cho editor, backend và AI. Tách editor khỏi runtime, tách thao tác chỉnh sửa, trạng thái và lịch sử. Phối hợp Phase 8 và 10. | Mở lại layout cũ, giữ ID và cây con. Preview và trang công khai dựng cùng nội dung. Undo/redo và kéo thả vẫn hoạt động. |
@@ -27,8 +27,9 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | [M6.3 · Thư viện component](M6_3_COMPONENT_LIBRARY.md) | Đã triển khai 45 loại block cùng thư viện chèn, chờ nghiệm thu thủ công. | Chèn và cấu hình được các block mới trong cả editor và runtime. |
 | [M6.4 · Global Component và Theme](M6_4_GLOBAL_COMPONENTS.md) | Đã triển khai thư viện, vị trí chung và theme theo Project. Chờ nghiệm thu thủ công. | Cập nhật một thành phần dùng chung trên các Page sử dụng nó. |
 | [M6.5 · Tìm kiếm, lọc và phân trang](M6_5_VISITOR_LISTS.md) | Đã triển khai cục bộ và kiểm tra trên MongoDB Docker, Chrome. | Tìm và chuyển trang trong đúng phạm vi nguồn đã cấp. |
-| [M6.6 · Template](M6_6_TEMPLATES.md) | Đã triển khai thư viện riêng, tạo Page và Project từ mẫu. | Bản sao độc lập, chưa xuất bản và không tự cấp quyền đọc dữ liệu gốc. |
-| M7 | Thêm biến, sự kiện, điều kiện, thao tác giao diện và dữ liệu. Sau đó thêm trình gỡ lỗi trực quan. | Chạy thử được luồng quiz, theo dõi từng bước và giá trị biến. Phát hiện tham chiếu hỏng, giới hạn số bước và kiểm tra quyền khi ghi. |
+| [M6.6 · Template](M6_6_TEMPLATES.md) | Đã push thư viện riêng, tạo Page và Project từ mẫu. | Bản sao độc lập, chưa xuất bản và không tự cấp quyền đọc dữ liệu gốc. |
+| [M7 · Hành vi](M7_LOGIC.md) | Đã triển khai biến, luồng sự kiện, điều kiện, hành động UI, tải danh sách và tạo Entry nháp với quyền chủ sở hữu. | Quiz chạy trên Preview và trang công khai. Có nhật ký biến, kiểm tra tham chiếu, phát hiện vòng gọi và giới hạn bước. |
+| [M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md) | Đã lập kế hoạch. Chuyển Blog sang Collection và Entry, gỡ Post, PostType và BlogAdapter khỏi backend. | Đối chiếu dữ liệu, quyền, URL và lượt xem. Khôi phục thử thành công, chuyển chính thức và chạy độc lập với kho cũ trước M8. |
 | M8 · Form Builder và Submission | Cấu hình form, xác thực và lưu phản hồi. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |
 | M9 · AI Website Builder | Tạo nhiều trang, schema, kết nối và giao diện từ yêu cầu. | Người dùng xem lại kết quả, xác nhận quyền và chọn khi nào xuất bản. |
 
@@ -90,9 +91,9 @@ Xem [PagesRepository](../src/pages/pages.repository.ts) cho quản trị và [Pu
 
 ## Phase 5 · Client PostType và Post
 
-1. Từ [post.service.ts](../client/src/features/posts/post.service.ts), tách API PostType và upload. Chuyển các type dùng chung ra khỏi module gọi HTTP.
+1. Từ `post.service.ts` cũ, tách API PostType và upload. Chuyển các type dùng chung ra khỏi module gọi HTTP.
 2. Chuyển tính thời gian đọc và trích xuất văn bản thành hàm thuần. Giữ cả hai dạng dữ liệu BlockNote và `sections`.
-3. Tách state PostType khỏi [postStore.ts](../client/src/features/posts/postStore.ts). Rà loading, error, reset và thứ tự fetch ở từng nơi dùng trước khi đổi selector.
+3. Tách state PostType khỏi `postStore.ts` cũ. Rà loading, error, reset và thứ tự fetch ở từng nơi dùng trước khi đổi selector.
 4. Đối chiếu CreatePostPage, EditPostPage, PortfolioDetailPage, ProfilePage và PostPreviewPage. Tái sử dụng các phần form, custom field và xử lý ảnh thực sự giống nhau.
 
 **Điều kiện hoàn thành** — Không còn import cũ bị bỏ sót. Route, payload, trải nghiệm nhập liệu, hiển thị và xử lý lỗi giữ nguyên.

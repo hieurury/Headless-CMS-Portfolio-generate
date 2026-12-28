@@ -180,6 +180,29 @@ export class PublicService {
     const { layout, title } = await this.dynamic
       .forProject(String(accountId), portfolio.sourcePolicy)
       .render(template, { pages: allPages, entrySlug, lists });
+    // A visitor never needs the owner's collection or field mappings.
+    const publicLayout = !layout.logic
+      ? layout
+      : {
+          ...layout,
+          logic: {
+            variables: layout.logic.variables,
+            flows: layout.logic.flows.map((flow) => ({
+              ...flow,
+              steps: flow.steps.map((step) =>
+                step.kind === 'createDraft'
+                  ? {
+                      id: step.id,
+                      kind: step.kind,
+                      when: step.when,
+                      collectionId: '',
+                      fields: [],
+                    }
+                  : step,
+              ),
+            })),
+          },
+        };
     return {
       portfolio: {
         title: portfolio.title,
@@ -193,7 +216,7 @@ export class PublicService {
         _id: fullPage._id,
         title: title ?? fullPage.title,
         slug: fullPage.slug,
-        layout,
+        layout: publicLayout,
         ...(template === fullPage.layout
           ? publishedStyles(fullPage)
           : compilePageStyles(template)),

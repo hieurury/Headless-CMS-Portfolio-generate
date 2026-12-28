@@ -11,7 +11,7 @@ type Props = { projectId: string; layout: PageLayout };
 
 export function DynamicPreview({ projectId, layout }: Props) {
   const queries = nodesOf(layout.sections).flatMap(({ node }) => (node.query ? [node.query] : []));
-  if (!queries.length) return <PageRenderer layout={layout} />;
+  if (!queries.length) return <PageRenderer debugLogic layout={layout} />;
   const detail = queries.find((q) => q.mode === 'detail');
   const collectionIds = [...new Set(queries.map((q) => q.collectionId))];
   const selectId = detail?.collectionId ?? (collectionIds.length === 1 ? collectionIds[0] : undefined);
@@ -141,6 +141,7 @@ function ResolvedPreview({ projectId, layout, entryId }: Props & { entryId?: str
     return <p className="p-3">{vi ? 'Không có kết quả.' : 'No matching entries.'}</p>;
   return (
     <PageRenderer
+      debugLogic
       layout={result.output}
       loadList={(lists, signal) => preview(projectId, layout, signal, entryId, lists)}
     />

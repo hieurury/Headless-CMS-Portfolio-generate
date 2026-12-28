@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { usePostStore } from '../posts/postStore';
-import type { PostType } from './types';
+import { Button, Checkbox } from '../../components/ui';
+import { savePublicFields } from './blog.service';
+import type { BlogCollection } from './types';
 
-export function PublicFields({ type, vi }: { type: PostType; vi: boolean }) {
-  const save = usePostStore((state) => state.setPublicFields);
+export function PublicFields({ collection, vi }: { collection: BlogCollection; vi: boolean }) {
   const [ids, setIds] = useState(() =>
-    type.customFieldsSchema.filter((f) => type.publicFieldIds?.includes(f._id)).map((f) => f._id),
+    collection.fields.filter((f) => collection.blog.publicFieldIds.includes(f.id)).map((f) => f.id),
   );
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  if (!type.customFieldsSchema.length) return null;
+  if (!collection.fields.length) return null;
   const busy = status === 'saving';
   const submit = async () => {
     setStatus('saving');
     try {
-      await save(type._id, ids);
+      await savePublicFields(collection.id, ids);
       setStatus('saved');
     } catch {
       setStatus('error');
@@ -22,7 +22,7 @@ export function PublicFields({ type, vi }: { type: PostType; vi: boolean }) {
   return (
     <details className="my-4 rounded-lg border border-[var(--color-border)] px-4 py-3 text-sm">
       <summary className="cursor-pointer font-medium">
-        {vi ? 'Trường công khai' : 'Public fields'} · {type.name}
+        {vi ? 'Trường công khai' : 'Public fields'} · {collection.name}
       </summary>
       <p className="my-3 text-[var(--color-text-muted)]">
         {vi
@@ -30,39 +30,38 @@ export function PublicFields({ type, vi }: { type: PostType; vi: boolean }) {
           : 'Legacy sites use these fields. Configured projects need a grant here and in their source. Clear a field to revoke access everywhere.'}
       </p>
       <fieldset disabled={busy} className="flex flex-wrap gap-4">
-        {type.customFieldsSchema.map((field) => {
-          const duplicate = type.customFieldsSchema.some(
-            (other) => other.name === field.name && other._id !== field._id,
+        {collection.fields.map((field) => {
+          const duplicate = collection.fields.some(
+            (other) => other.key === field.key && other.id !== field.id,
           );
           return (
-            <label key={field._id} className="inline-flex items-center gap-2">
-              <input
-                type="checkbox"
+            <label key={field.id} className="cf-check inline-flex items-center gap-2">
+              <Checkbox
+                label={field.label}
                 disabled={duplicate}
-                checked={ids.includes(field._id)}
-                onChange={(event) => {
-                  const checked = event.target.checked;
+                checked={ids.includes(field.id)}
+                onCheckedChange={(checked) => {
                   setIds((previous) =>
-                    checked ? [...previous, field._id] : previous.filter((id) => id !== field._id),
+                    checked ? [...previous, field.id] : previous.filter((id) => id !== field.id),
                   );
                   setStatus('idle');
                 }}
               />
-              {field.label} <code className="text-xs">{field.name}</code>
+              {field.label} <code className="text-xs">{field.key}</code>
               {duplicate && (vi ? 'Trùng tên, đã ẩn' : 'Duplicate key, hidden')}
             </label>
           );
         })}
       </fieldset>
       <div className="mt-4 flex items-center gap-3">
-        <button
+        <Button
           type="button"
           disabled={busy}
           onClick={submit}
           className="rounded-md bg-[var(--color-text)] px-3 py-1.5 text-[var(--color-bg)] disabled:opacity-50"
         >
           {vi ? 'Lưu quyền hiển thị' : 'Save visibility'}
-        </button>
+        </Button>
         <span role="status">
           {status === 'saved' && (vi ? 'Đã lưu' : 'Saved')}
           {status === 'error' &&

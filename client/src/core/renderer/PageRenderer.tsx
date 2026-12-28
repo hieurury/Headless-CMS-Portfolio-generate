@@ -1,3 +1,6 @@
+import { LogicRuntime } from '../../features/logic/LogicRuntime';
+import { LogicContext } from '../../features/logic/runtime';
+import type { Scalar } from '@cms/layout-core/logic';
 import { ListScope, type LoadList } from '../../features/dynamic/ListScope';
 import { PlacedControl, VisitorList } from '../../features/dynamic/VisitorList';
 import type { LayoutSection, PageLayout } from '../types/layout.types';
@@ -12,6 +15,8 @@ function childrenOf(section: LayoutSection) {
 }
 
 export function RuntimeSection({ section, inFlex }: { section: LayoutSection; inFlex?: boolean }) {
+  const runtime = useContext(LogicContext);
+  if (runtime?.state.hidden.has(section.id)) return null;
   const box = inFlex ? flexChildBox({}) : {};
   const { type, children } = section;
   const id = section.name || section.id;
@@ -94,16 +99,41 @@ function RegistrySection({
 }) {
   const props = useComponentProps(section);
   const type = section.type;
+  const runtime = useContext(LogicContext);
+  const event = runtime?.events.get(section.id);
+  const value = runtime?.state.text.get(section.id);
+  const override =
+    value === undefined ? {} : { [type === 'button' || type === 'link' ? 'label' : 'text']: value };
   const Component = componentRegistry.resolve(type);
   if (!Component) return import.meta.env.DEV ? <div>Unknown block type {type}</div> : null;
   return (
     <div
       id={id}
+      onClickCapture={
+        event === 'click'
+          ? (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              runtime?.dispatch({ trigger: 'click', blockId: section.id });
+            }
+          : undefined
+      }
       data-cms-style={section.styleId ?? section.id}
       style={{ width: '100%', height: '100%', minWidth: 0, ...box }}
     >
       {/* Persisted props must never enable editor controls. */}
-      <Component {...props} sectionId={id} isEditing={false} onTableChange={undefined}>
+      <Component
+        {...props}
+        {...override}
+        onLogicChange={
+          event === 'change'
+            ? (value: Scalar) => runtime?.dispatch({ trigger: 'change', blockId: section.id, value })
+            : undefined
+        }
+        sectionId={id}
+        isEditing={false}
+        onTableChange={undefined}
+      >
         {childrenOf(section)}
       </Component>
     </div>
@@ -114,12 +144,14 @@ export function PageRenderer({
   layout,
   compiledCss,
   loadList,
+  debugLogic = false,
   detached = false,
   className = '',
 }: {
   layout: PageLayout;
   compiledCss?: string;
   loadList?: LoadList;
+  debugLogic?: boolean;
   detached?: boolean;
   className?: string;
 }) {
@@ -138,11 +170,18 @@ export function PageRenderer({
       ))}
     </div>
   );
-  return loadList ? (
-    <ListScope layout={layout} load={loadList}>
+  const page = layout.logic ? (
+    <LogicRuntime key={JSON.stringify(layout.logic)} logic={layout.logic} debug={debugLogic}>
       {content}
-    </ListScope>
+    </LogicRuntime>
   ) : (
     content
+  );
+  return loadList ? (
+    <ListScope layout={layout} load={loadList}>
+      {page}
+    </ListScope>
+  ) : (
+    page
   );
 }

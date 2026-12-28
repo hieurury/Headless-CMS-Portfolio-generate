@@ -3,8 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuthStore } from '../../features/auth/authStore';
 import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
 import { useUIStore } from '../../store/uiStore';
-import { postService } from '../../features/posts/post.service';
-import type { Post } from '../../features/posts/types';
+import { listEntries } from '../../features/collections/blog.service';
+import { formError } from '../../features/collections/collection.service';
+import type { BlogEntry } from '../../features/collections/types';
 import { mediaService } from '../../features/media/media.service';
 import { authService } from '../../features/auth/auth.service';
 import { publicService } from '../../features/public/public.service';
@@ -87,7 +88,8 @@ export const ProfilePage: React.FC = () => {
   });
 
   const [activeTab, setActiveTab] = useState<'websites' | 'posts'>('websites');
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [entries, setEntries] = useState<BlogEntry[]>([]);
+  const [entriesError, setEntriesError] = useState('');
   const [loadingPosts, setLoadingPosts] = useState(false);
 
   // File upload refs & states
@@ -144,19 +146,23 @@ export const ProfilePage: React.FC = () => {
 
   useEffect(() => {
     if (!isOwner) return;
-    const fetchUserPosts = async () => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function loadEntries() {
       setLoadingPosts(true);
+      setEntriesError('');
       try {
-        const data = await postService.getAll();
-        setPosts(data);
-      } catch (err) {
-        console.error('Failed to load posts', err);
+        const data = await listEntries(undefined, signal);
+        if (!signal.aborted) setEntries(data);
+      } catch (error) {
+        if (!signal.aborted) setEntriesError(formError(error).message);
       } finally {
-        setLoadingPosts(false);
+        if (!signal.aborted) setLoadingPosts(false);
       }
-    };
-    fetchUserPosts();
-  }, [isOwner]);
+    }
+    void loadEntries();
+    return () => controller.abort();
+  }, [isOwner, username]);
 
   // Click outside category popover
   useEffect(() => {
@@ -182,9 +188,9 @@ export const ProfilePage: React.FC = () => {
   }, [portfolios, isOwner, publicUser]);
 
   const publishedPosts = useMemo(() => {
-    if (!isOwner) return []; // In the original public view, posts weren't shown directly on profile. Let's just return empty for now.
-    return posts.filter((p) => p.status === 'published');
-  }, [posts, isOwner]);
+    if (!isOwner) return [];
+    return entries.filter((entry) => entry.createdBy === authUser?._id && entry.status === 'published');
+  }, [entries, isOwner, authUser?._id]);
 
   // Top 3 default suggested categories
   const sampleSuggestedCategories = useMemo(() => {
@@ -1244,6 +1250,8 @@ export const ProfilePage: React.FC = () => {
                 <Loader2 size={24} className="animate-spin mx-auto mb-2" />
                 Đang tải danh sách bài viết...
               </div>
+            ) : isOwner && entriesError ? (
+              <p role="alert">{entriesError}</p>
             ) : publishedPosts.length === 0 ? (
               <div
                 className="py-16 px-6 text-center rounded"
@@ -1257,10 +1265,10 @@ export const ProfilePage: React.FC = () => {
                   Chưa có bài viết nào được xuất bản
                 </h3>
                 <p style={{ fontSize: 13, color: 'var(--color-text-muted)', maxWidth: 420, margin: '0 auto 16px' }}>
-                  Xuất bản bài viết trong các Portfolio để bài viết hiển thị trên trang hồ sơ cá nhân của bạn.
+                  {isOwner && (language === 'vi' ? 'Quản lý các bài viết của bạn trong bộ sưu tập Blog.' : 'Manage your Blog entries in Collections.')}
                 </p>
                 <Link
-                  to={isAuthenticated ? `/${authUser?.username}/dashboard` : '/login'}
+                  to={isOwner ? `/${authUser?.username}/dashboard/collections` : '/explore'}
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded"
                   style={{
                     background: 'var(--color-text)',
@@ -1268,14 +1276,14 @@ export const ProfilePage: React.FC = () => {
                     boxShadow: 'var(--shadow-sm)',
                   }}
                 >
-                  <Folder size={14} /> Về Dashboard
+                  <Folder size={14} /> {isOwner ? (language === 'vi' ? 'Mở Collections' : 'Open Collections') : (language === 'vi' ? 'Khám phá' : 'Explore')}
                 </Link>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {publishedPosts.map((post) => (
+                {publishedPosts.map(({ id, createdAt, blog: post }) => (
                   <div
-                    key={post._id}
+                    key={id}
                     className="p-5 rounded transition-all duration-200 group"
                     style={{
                       background: 'var(--color-surface)',
@@ -1321,7 +1329,7 @@ export const ProfilePage: React.FC = () => {
 
                     <div className="flex items-center justify-between pt-3 text-xs" style={{ color: 'var(--color-text-muted)' }}>
                       <div className="flex items-center gap-3">
-                        {post.readingTime && (
+                        {Boolean(post.readingTime) && (
                           <span className="flex items-center gap-1">
                             <Clock size={12} /> {post.readingTime} min
                           </span>
@@ -1331,9 +1339,9 @@ export const ProfilePage: React.FC = () => {
                         </span>
                       </div>
 
-                      {post.createdAt && (
+                      {createdAt && (
                         <span>
-                          {new Date(post.createdAt).toLocaleDateString('vi-VN')}
+                          {new Date(createdAt).toLocaleDateString('vi-VN')}
                         </span>
                       )}
                     </div>

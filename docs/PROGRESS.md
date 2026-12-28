@@ -1,6 +1,6 @@
 # Tiến độ refactor
 
-**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push [M6](M6_DYNAMIC_CONTENT.md) tại [d55dbe6](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/d55dbe6061b1e3a048b93204d7b6ff1a0228ff28). Blog giữ dữ liệu cũ. Các Collection khác dùng API riêng. Chưa chạy migration, merge vào main hoặc deploy.
+**Đã hoàn thành Phase 1–12, TD-01, TD-14, [M1](M1_COLLECTIONS.md), [M2](M2_SCHEMA_FORMS.md), [M3](M3_PROJECT_SOURCES.md) và [M4](M4_BLOCKS_EDITOR.md) cùng [M5 rút gọn](M5_PAGE_DRAFTS.md)** trên nhánh `codex/refactor-posttype-post`. Đã push [M6](M6_DYNAMIC_CONTENT.md) tại [d55dbe6](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/d55dbe6061b1e3a048b93204d7b6ff1a0228ff28). Dashboard dùng API Collection/Entry cho cả Blog và dữ liệu tùy chỉnh. Blog vẫn sử dụng hai collection MongoDB cũ. Chưa chạy migration, merge vào main hoặc deploy.
 
 Đã push [M6.1 · Trình thiết kế](M6_1_EDITOR.md) tại [4ab235a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/4ab235a97eec50ada4683a21003439615144596d). [M6.2](M6_2_RESPONSIVE.md), [M6.2.1](M6_2_1_EDITOR_UI.md) và npm Workspaces ở commit [275aaac](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/275aaac81ad16599b9937009cc5eecbce632d0a1). Backend và frontend ở chế độ development đã build thành công. Chưa kiểm thử chức năng. Xem [task 37](../task/task-37.md).
 
@@ -21,17 +21,23 @@
 
 **[M6.5 · Tìm kiếm, lọc và phân trang](M6_5_VISITOR_LISTS.md)** đã push tại [7f545b9](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/7f545b990e4ba73fd9bbce509653656b03ececc6). Đạt 99 ca backend, 20 ca client, 53 ca HTTP trên MongoDB Docker. Đã kiểm tra Chrome ở desktop, 375 px và đo truy vấn với 10.000 Entry. Xem [task 49](../task/task-49.md) và [task 50](../task/task-50.md).
 
-**[M6.6 · Thư viện mẫu](M6_6_TEMPLATES.md)** đã triển khai cục bộ, chưa commit hoặc push. Lưu Page và nhóm khối, chèn vào editor, tạo trang hoặc Project độc lập. Backend và frontend development build thành công. Đạt 99 ca backend, 22 ca client, 58 ca HTTP trên MongoDB Docker. Đã kiểm tra luồng editor và Dashboard trên Chrome. Xem [task 51](../task/task-51.md).
+**[M6.6 · Thư viện mẫu](M6_6_TEMPLATES.md)** đã push tại [48dead1](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/48dead15d5262881074f56a2205592d61cb963dd). Lưu Page và nhóm khối, chèn vào editor, tạo trang hoặc Project độc lập. Backend và frontend development build thành công. Đạt 99 ca backend, 22 ca client, 58 ca HTTP trên MongoDB Docker. Đã kiểm tra luồng editor và Dashboard trên Chrome. Xem [task 51](../task/task-51.md) và [task 52](../task/task-52.md).
 
-Còn nghiệm thu đầy đủ M6.3 và M6.4. Mốc tiếp theo là M7 về biến, sự kiện và điều kiện.
+**[M7 · Hành vi](M7_LOGIC.md)** đã triển khai cục bộ. Editor có biến, sự kiện, điều kiện, hành động, quiz và nhật ký. Chỉ chủ sở hữu có quyền tạo Entry nháp từ Xem trước. Xem [task 53](../task/task-53.md).
+
+**[Dọn Dashboard Blog](M1_COLLECTIONS.md)** đã triển khai cục bộ. Đã bỏ tab Posts trong Project và hai thư mục tính năng Post/PostType phía client. Backend vẫn lưu Blog qua BlogAdapter, không chuyển dữ liệu. Xem [task 54](../task/task-54.md).
+
+Build backend và frontend development thành công. Đạt 99 ca backend, 29 ca client, 66 ca HTTP với MongoDB Docker. Đã kiểm tra quiz và quản lý Blog trên Chrome. Còn nghiệm thu đầy đủ M6.3 và M6.4.
+
+**[M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md)** là mốc tiếp theo trước M8. Đã rà phụ thuộc backend và client, lập kế hoạch chuyển dữ liệu, bảo toàn quyền và khôi phục. Chưa viết script, kiểm kê database thật, chuyển dữ liệu hay gỡ module. Bắt đầu bằng việc chốt phiên bản M7 và Dashboard Blog rồi kiểm kê chỉ đọc. Xem [task 55](../task/task-55.md).
 
 ## Tiếp tục ở đâu
 
 Để tự kiểm tra bằng tài khoản và database riêng, chạy `npm.cmd run test:manual` rồi làm theo [checklist M2 và M3](TEST_M2_M3.md) hoặc [các bước thử M4](M4_BLOCKS_EDITOR.md#tự-thử-trên-chrome). [Task 28](../task/task-28.md) ghi kết quả sau M6 với 50 ca HTTP trên MongoDB Docker, 19 ca client, 63 ca backend và thao tác trên Chrome.
 
-1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. TD-14 đã giới hạn trường tùy chỉnh công khai. Người dùng chọn loại bài trong dashboard rồi mở **Trường công khai** để xác nhận các trường được hiển thị.
+1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. TD-14 đã giới hạn trường tùy chỉnh công khai. Người dùng chọn Blog trong Dashboard → Collections rồi mở **Trường công khai** để xác nhận các trường được hiển thị.
 2. Vào **Dashboard → Collections → Nguồn dữ liệu Project** để duyệt website cũ. Xem [M3](M3_PROJECT_SOURCES.md) và [ERD](ARCHITECTURE.md#erd-hien-tai). TD-02 và TD-03 đã sửa. Đã xử lý TD-04, TD-13, TD-07 và TD-08. Giữ React + Vite, chưa chuyển SSR.
-3. M4 đã dùng chung định nghĩa 13 block, trong đó AI tạo được 12 loại. Preview và trang công khai dùng cùng bộ render. [M5](M5_PAGE_DRAFTS.md) tách Lưu nháp, Xuất bản và Hủy nháp cho từng Page. M6 thêm **Dữ liệu** trong editor để tạo danh sách và trang chi tiết theo Entry. Xem [roadmap](DEVELOPMENT_PLAN.md) với các mốc M6.1–M6.6 trước M7, M8 và M9. Undo/Redo chỉ tồn tại trong phiên.
+3. M4 đã dùng chung định nghĩa 13 block, trong đó AI tạo được 12 loại. Preview và trang công khai dùng cùng bộ render. [M5](M5_PAGE_DRAFTS.md) tách Lưu nháp, Xuất bản và Hủy nháp cho từng Page. M6 thêm **Dữ liệu** trong editor để tạo danh sách và trang chi tiết theo Entry. Xem [roadmap](DEVELOPMENT_PLAN.md) với các mốc M6.1–M6.6 trước M7, M7.1, M8 và M9. Undo/Redo chỉ tồn tại trong phiên.
 4. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
 
 ## Nhật ký công việc

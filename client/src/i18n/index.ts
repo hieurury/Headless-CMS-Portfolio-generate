@@ -36,7 +36,7 @@ export const translations = {
       title: 'Build Your Portfolio,',
       titleAccent: 'Your Way.',
       description:
-        'A next-generation Headless CMS tailored for creators, developers, and designers. Build stunning visual portfolios, manage dynamic post types, and generate complete sites with AI.',
+        'A next-generation Headless CMS tailored for creators, developers, and designers. Build stunning visual portfolios, manage collections, and generate complete sites with AI.',
       btnSource: 'View GitHub',
       btnStart: 'Get Started Free',
       stats: {
@@ -64,7 +64,7 @@ export const translations = {
           badges: ['Gemini AI', 'LangChain', 'Smart Auto-Fill'],
         },
         {
-          name: 'Dynamic Post Types & REST API',
+          name: 'Collections & REST API',
           description:
             'Create custom content schemas for blog articles, project case studies, client reviews, or artwork galleries with flexible field types (Markdown, Images, Select, Dates).',
           badges: ['Custom Schemas', 'REST API', 'JSON Feeds'],
@@ -114,8 +114,6 @@ export const translations = {
       delete: 'Delete portfolio',
       deletePortfolioConfirm: 'Delete portfolio "{name}"?',
       deletePageConfirm: 'Delete page "{name}"?',
-      deletePostTypeConfirm: 'Delete post type "{name}"?',
-      deletePostConfirm: 'Delete post "{name}"?',
       pages: 'Pages',
       noPages: 'No pages yet',
       createPage: 'Create Page',
@@ -657,7 +655,7 @@ export const translations = {
       title: 'Xây dựng Portfolio,',
       titleAccent: 'Theo cách của bạn.',
       description:
-        'Nền tảng Headless CMS thế hệ mới dành cho lập trình viên, nhà thiết kế và người sáng tạo. Dựng trang trực quan, quản lý post types động và tạo portfolio thần tốc với AI.',
+        'Nền tảng Headless CMS thế hệ mới dành cho lập trình viên, nhà thiết kế và người sáng tạo. Dựng trang trực quan, quản lý Collection và tạo portfolio thần tốc với AI.',
       btnSource: 'Mã nguồn GitHub',
       btnStart: 'Bắt đầu miễn phí',
       stats: {
@@ -685,7 +683,7 @@ export const translations = {
           badges: ['Gemini AI', 'LangChain', 'Sinh nội dung tự động'],
         },
         {
-          name: 'Post Types Động & Headless REST API',
+          name: 'Collection và REST API',
           description:
             'Tùy biến cấu trúc schema cho bài viết blog, case study dự án, đánh giá của khách hàng với nhiều kiểu trường (Markdown, Ảnh Cloudinary, Select, Ngày tháng).',
           badges: ['Schema tùy biến', 'REST API', 'JSON Feeds'],
@@ -739,8 +737,6 @@ export const translations = {
       delete: 'Xóa portfolio',
       deletePortfolioConfirm: 'Xóa portfolio "{name}"?',
       deletePageConfirm: 'Xóa trang "{name}"?',
-      deletePostTypeConfirm: 'Xóa loại bài viết "{name}"?',
-      deletePostConfirm: 'Xóa bài viết "{name}"?',
       pages: 'Trang',
       noPages: 'Chưa có trang nào',
       createPage: 'Tạo Trang',

@@ -1,3 +1,4 @@
+import { logicIssues } from '@cms/layout-core/logic';
 import { validateControls } from './list-contract';
 import { validResponsive } from '@cms/layout-core/responsive';
 import { BadRequestException } from '@nestjs/common';
@@ -166,5 +167,7 @@ export function inspectLayout(layout: PageLayout, slug?: string) {
     }
   }
   for (const section of layout.sections) visit(section, 0);
+  const issues = logicIssues(layout);
+  if (issues.length) throw new BadRequestException(issues[0]);
   return { detail, count, controls };
 }

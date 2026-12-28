@@ -24,7 +24,7 @@ const FEATURE_SLIDES: FeatureSlideConfig[] = [
   },
   {
     imageSrc: '/landing/post.png',
-    alt: 'Dynamic Post Types & REST API',
+    alt: 'Collections & REST API',
   },
   {
     imageSrc: '/landing/category.png',

@@ -52,7 +52,7 @@
   text-align: center;
   padding: 52px 8px;
 }
-.cf-page :is(button, .cf-link) {
+.cf-page :is(button:where(:not(.ui-check)), .cf-link) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -79,6 +79,16 @@
 }
 .cf-page .cf-icon:hover {
   color: var(--color-error);
+}
+.cf-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+.cf-page .cf-entry .cf-list {
+  margin-top: 0;
 }
 .cf-page .cf-list {
   width: 100%;

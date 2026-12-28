@@ -42,3 +42,20 @@ export interface Entry extends OwnedRecord {
   publishedAt?: string;
   data: Record<string, unknown>;
 }
+
+export type BlogCollection = Extract<CollectionDefinition, { kind: 'blog' }>;
+
+export interface BlogEntry extends Entry {
+  blog: {
+    title: string;
+    slug: string;
+    excerpt?: string;
+    coverImage?: string;
+    tags?: string[];
+    isFeatured?: boolean;
+    readingTime?: number;
+    viewCount?: number;
+    layout?: unknown;
+    seoMeta?: { metaTitle: string; metaDescription: string };
+  };
+}

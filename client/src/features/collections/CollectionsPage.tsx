@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronRight, Database, Plus } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Button, TooltipProvider } from '../../components/ui';
+import { BlogCollectionModal } from './BlogCollectionModal';
 import { useUIStore } from '../../store/uiStore';
 import { collections, formError, type CustomCollection } from './collection.service';
 import { entryCaption, type Translate } from './formValues';
@@ -48,16 +50,16 @@ function Entries({ type, t, back }: { type: CustomCollection; t: Translate; back
     );
   return (
     <>
-      <button type="button" onClick={back} className="cf-link">
+      <Button type="button" onClick={back} className="cf-link">
         <ArrowLeft size={15} />
         Collections
-      </button>
+      </Button>
       <div className="cf-heading">
         <div>
           <h2>{type.name}</h2>
           <p>{type.fields.map((f) => f.label).join(' · ')}</p>
         </div>
-        <button
+        <Button
           className="cf-primary"
           disabled={!rows}
           onClick={() => {
@@ -67,7 +69,7 @@ function Entries({ type, t, back }: { type: CustomCollection; t: Translate; back
         >
           <Plus size={16} />
           {t('Thêm bản ghi', 'New entry')}
-        </button>
+        </Button>
       </div>
       {saved && <p role="status">{t('Đã lưu bản ghi.', 'Entry saved.')}</p>}
       {error && <p role="alert">{error}</p>}
@@ -81,7 +83,7 @@ function Entries({ type, t, back }: { type: CustomCollection; t: Translate; back
         </p>
       )}
       {rows?.map((row) => (
-        <button
+        <Button
           className="cf-list"
           key={row.id}
           onClick={() => {
@@ -95,13 +97,15 @@ function Entries({ type, t, back }: { type: CustomCollection; t: Translate; back
           </span>
           <small>{row.status}</small>
           <ChevronRight size={16} />
-        </button>
+        </Button>
       ))}
     </>
   );
 }
 
 export default function CollectionsPage() {
+  const navigate = useNavigate();
+  const [creatingBlog, setCreatingBlog] = useState(false);
   const language = useUIStore((s) => s.language);
   const t: Translate = (vi, en) => (language === 'vi' ? vi : en);
   const [all, setAll] = useState<CollectionDefinition[]>();
@@ -121,7 +125,7 @@ export default function CollectionsPage() {
       active = false;
     };
   }, []);
-  const types = all?.filter((c) => c.kind === 'custom');
+  const blogUrl = (id: string) => 'blog?collectionId=' + encodeURIComponent(id);
   return (
     <main className="cf-page">
       <div className="cf-wrap">
@@ -135,19 +139,22 @@ export default function CollectionsPage() {
             Collections
           </h1>
           {!selected && (
-            <button className="cf-primary" disabled={!all} onClick={() => setSelected('create')}>
-              <Plus size={16} />
-              {t('Tạo Collection', 'New collection')}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={!all} onClick={() => setCreatingBlog(true)}>
+                <Plus size={16} aria-hidden />
+                {t('Tạo Blog', 'New blog')}
+              </Button>
+              <Button className="cf-primary" disabled={!all} onClick={() => setSelected('create')}>
+                <Plus size={16} aria-hidden />
+                {t('Tạo Collection', 'New collection')}
+              </Button>
+            </div>
           )}
         </div>
         {!selected && (
           <nav className="cf-links">
             <Link to="projects">
               {t('Nguồn dữ liệu Project', 'Project sources')} <ChevronRight size={15} />
-            </Link>
-            <Link to="blog">
-              {t('Quản lý Blog', 'Manage Blog')} <ChevronRight size={15} />
             </Link>
           </nav>
         )}
@@ -168,7 +175,7 @@ export default function CollectionsPage() {
           {selected && selected !== 'create' && (
             <Entries type={selected} t={t} back={() => setSelected(undefined)} />
           )}
-          {!selected && types && (
+          {!selected && all && (
             <>
               <p>
                 {t(
@@ -176,7 +183,7 @@ export default function CollectionsPage() {
                   'Each collection can be connected to multiple projects.',
                 )}
               </p>
-              {types.length === 0 && (
+              {all.length === 0 && (
                 <div className="cf-empty">
                   <h2>{t('Tạo Collection đầu tiên', 'Create your first collection')}</h2>
                   <p>
@@ -187,22 +194,41 @@ export default function CollectionsPage() {
                   </p>
                 </div>
               )}
-              {types.map((type) => (
-                <button key={type.id} className="cf-list" onClick={() => setSelected(type)}>
-                  <span>
-                    <strong>{type.name}</strong>
-                    <code>{type.fields.map((f) => f.key).join(' · ')}</code>
-                  </span>
-                  <small>
-                    {type.fields.length} {t('trường', 'fields')}
-                  </small>
-                  <ChevronRight size={16} />
-                </button>
-              ))}
+              {all.map((type) =>
+                type.kind === 'blog' ? (
+                  <Link key={type.id} to={blogUrl(type.id)} className="cf-list">
+                    <span>
+                      <strong>{type.name}</strong>
+                      <code>{type.blog.slug}</code>
+                    </span>
+                    <small>Blog</small>
+                    <ChevronRight size={16} aria-hidden />
+                  </Link>
+                ) : (
+                  <Button key={type.id} className="cf-list" onClick={() => setSelected(type)}>
+                    <span>
+                      <strong>{type.name}</strong>
+                      <code>{type.fields.map((f) => f.key).join(' · ')}</code>
+                    </span>
+                    <small>
+                      {type.fields.length} {t('trường', 'fields')}
+                    </small>
+                    <ChevronRight size={16} />
+                  </Button>
+                ),
+              )}
             </>
           )}
         </section>
       </div>
+      {creatingBlog && (
+        <TooltipProvider>
+          <BlogCollectionModal
+            close={() => setCreatingBlog(false)}
+            onCreated={(id) => navigate(blogUrl(id))}
+          />
+        </TooltipProvider>
+      )}
     </main>
   );
 }

@@ -1,3 +1,7 @@
+import { LogicDialog } from '../../features/logic/LogicDialog';
+import { appendQuiz } from '../../features/logic/quiz';
+import { logicIssues } from '@cms/layout-core/logic';
+import { useAlertStore } from '../../store/alertStore';
 import { instanceType, type Master } from '@cms/layout-core/design';
 import { useProjectDesign } from '../../features/design/useProjectDesign';
 import { DesignPanel, InstanceFields } from '../../features/design/DesignPanel';
@@ -105,6 +109,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   // ── Page Settings Modal state ───────────────────────────────────────
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showData, setShowData] = useState(false);
+  const [showLogic, setShowLogic] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
 
   const rightScrollRef = useRef<HTMLDivElement>(null);
@@ -342,6 +347,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     project.busy ||
     showSettingsModal ||
     showData ||
+    showLogic ||
     showTemplates ||
     !!operation ||
     !!insertionTarget ||
@@ -591,6 +597,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
                     onAdd={() => openAddPanel()}
                     onSettings={() => setShowSettingsModal(true)}
                     onData={() => setShowData(true)}
+                    onLogic={() => setShowLogic(true)}
                     onTemplates={() => setShowTemplates(true)}
                     onSave={handleSave}
                     isDirty={isDirty || project.dirty}
@@ -677,6 +684,27 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
             </EditorProvider>
           </EditorSplitView>
 
+          {showLogic && (
+            <LogicDialog
+              layout={draftLayout}
+              projectId={portfolioId}
+              selectedId={selectedId}
+              onClose={() => setShowLogic(false)}
+              onApply={logic => updateLayout(current => ({...current, logic}))}
+              onQuiz={() => {
+                const next = appendQuiz(draftLayout, vi);
+                const [issue] = logicIssues(next);
+                if (issue) {
+                  useAlertStore.getState().showAlert(issue, 'error');
+                  return;
+                }
+                updateLayout(() => next);
+                setSelectedId(next.sections.at(-1)!.id);
+                setShowLogic(false);
+                setPreviewMode(false);
+              }}
+            />
+          )}
           {showTemplates && (
             <TemplateDialog
               projectId={portfolioId}

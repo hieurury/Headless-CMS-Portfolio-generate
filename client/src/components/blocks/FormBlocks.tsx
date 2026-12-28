@@ -21,6 +21,7 @@ import { useUIStore } from '../../store/uiStore';
 interface FieldProps {
   sectionId: string;
   isEditing?: boolean;
+  onLogicChange?: (value: string | number | boolean) => void;
   name?: string;
   label: string;
   required?: boolean;
@@ -40,6 +41,10 @@ const controlId = (layer: string) => `cms-control-${layer}`;
 
 function fieldAttributes({ name, disabled, required }: FieldProps) {
   return { name: name || undefined, disabled, required };
+}
+
+function emitChange({ isEditing, disabled, onLogicChange }: FieldProps, value: string | number | boolean) {
+  if (!isEditing && !disabled && typeof onLogicChange === 'function') onLogicChange(value);
 }
 
 function caption({ label, required }: FieldProps) {
@@ -94,6 +99,9 @@ function TextInputBlock(props: TextProps & { inputType: string }) {
         id={controlId(props.sectionId)}
         {...fieldAttributes(props)}
         type={props.inputType}
+        onChange={({ currentTarget }) => {
+          if (currentTarget.type !== 'password') emitChange(props, currentTarget.value);
+        }}
         className={inputStyle}
         placeholder={props.placeholder}
         key={props.defaultValue}
@@ -111,6 +119,7 @@ function TextareaBlock(props: TextProps & { rows: number }) {
         id={controlId(props.sectionId)}
         {...fieldAttributes(props)}
         rows={props.rows}
+        onChange={({ currentTarget }) => emitChange(props, currentTarget.value)}
         className={`${inputStyle} resize-y`}
         placeholder={props.placeholder}
         key={props.defaultValue}
@@ -156,6 +165,7 @@ function DatePickerBlock(props: TextProps & { min: string; max: string }) {
         id={controlId(props.sectionId)}
         {...fieldAttributes(props)}
         type="date"
+        onChange={({ currentTarget }) => emitChange(props, currentTarget.value)}
         className={inputStyle}
         min={min || undefined}
         max={max || undefined}
@@ -202,7 +212,12 @@ function SelectBlock(props: ChoiceProps) {
   if (!hasChoices(props)) return props.isEditing && <ChoiceSetup />;
   return (
     <Field field={props}>
-      <Select.Root {...fieldAttributes(props)} key={props.defaultValue} defaultValue={props.defaultValue}>
+      <Select.Root
+        {...fieldAttributes(props)}
+        key={props.defaultValue}
+        defaultValue={props.defaultValue}
+        onValueChange={(value) => emitChange(props, value)}
+      >
         <Select.Trigger
           id={controlId(props.sectionId)}
           className={`${inputStyle} flex items-center justify-between gap-2`}
@@ -250,6 +265,7 @@ function RadioGroupBlock(props: ChoiceProps) {
         {...fieldAttributes(props)}
         key={props.defaultValue}
         defaultValue={props.defaultValue}
+        onValueChange={(value) => emitChange(props, value)}
         aria-labelledby={id + '-caption'}
         className={`flex gap-2 ${props.direction === 'row' ? 'flex-wrap' : 'flex-col'}`}
       >
@@ -282,6 +298,7 @@ function CheckboxBlock(props: ToggleProps) {
         {...fieldAttributes(props)}
         key={String(props.checked)}
         defaultChecked={props.checked}
+        onCheckedChange={(checked) => emitChange(props, checked === true)}
         id={controlId(props.sectionId)}
         className={`grid size-[1.125em] shrink-0 place-items-center rounded-sm border border-current ${focus}`}
       >
@@ -300,6 +317,7 @@ function SwitchBlock(props: ToggleProps) {
         {...fieldAttributes(props)}
         key={String(props.checked)}
         defaultChecked={props.checked}
+        onCheckedChange={(checked) => emitChange(props, checked)}
         id={controlId(props.sectionId)}
         className={`w-[2.25em] shrink-0 rounded-full bg-[var(--color-text-muted)] p-[0.125em] data-[state=checked]:bg-[var(--color-text)] ${focus}`}
       >
@@ -316,7 +334,8 @@ interface SliderProps extends FieldProps {
   defaultValue: number;
 }
 
-function RangeControl({ sectionId, min, max, step, defaultValue, disabled, name }: SliderProps) {
+function RangeControl(props: SliderProps) {
+  const { sectionId, min, max, step, defaultValue, disabled, name } = props;
   const [value, setValue] = useState(defaultValue);
   const id = controlId(sectionId);
   return (
@@ -328,7 +347,10 @@ function RangeControl({ sectionId, min, max, step, defaultValue, disabled, name 
         max={max}
         step={step}
         value={[value]}
-        onValueChange={([next]) => setValue(next)}
+        onValueChange={([next]) => {
+          setValue(next);
+          emitChange(props, next);
+        }}
         className="relative flex h-6 min-w-8 flex-1 touch-none items-center select-none"
       >
         <Slider.Track className="relative h-1 w-full rounded-full bg-[var(--color-border-strong)]">

@@ -14,11 +14,9 @@ import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
 import { DashboardPage } from '../pages/dashboard/DashboardPage';
 import { ProfilePage } from '../pages/dashboard/ProfilePage';
 import { PortfolioDetailPage } from '../pages/dashboard/PortfolioDetailPage';
-import { CreatePostPage } from '../pages/dashboard/CreatePostPage';
-import { EditPostPage } from '../pages/dashboard/EditPostPage';
+import { BlogEntryPage } from '../features/collections/BlogEntryPage';
 import { MediaGalleryPage } from '../pages/dashboard/MediaGalleryPage';
 import { PortfolioPreviewPage } from '../pages/renderer/PortfolioPreviewPage';
-import { PostPreviewPage } from '../pages/renderer/PostPreviewPage';
 import { PublicPortfolioPage } from '../pages/public/PublicPortfolioPage';
 import { PublicPortfolioHubPage } from '../pages/public/PublicPortfolioHubPage';
 
@@ -47,6 +45,19 @@ const PublicRoute: React.FC = () => {
   }
   return <Outlet />;
 };
+
+function LegacyBlogPreview() {
+  const { entryId } = useParams();
+  const username = useAuthStore((s) => s.user?.username);
+  const { search } = useLocation();
+  if (!username || !entryId) return <Navigate to="/login" replace />;
+  return (
+    <Navigate
+      to={`/${username}/dashboard/collections/blog/${encodeURIComponent(entryId)}/preview${search}`}
+      replace
+    />
+  );
+}
 
 const StrictDashboardGuard: React.FC = () => {
   const { isAuthenticated, user, logout } = useAuthStore();
@@ -91,6 +102,9 @@ const router = createBrowserRouter([
     ],
   },
 
+  // Bookmarked previews had no username segment. Resolve to a protected Blog URL.
+  { path: '/preview-post/:portfolioId/:entryId', element: <LegacyBlogPreview /> },
+
   // ── Explore (no auth required) ───────────────────────────────────
   {
     path: '/explore',
@@ -112,11 +126,11 @@ const router = createBrowserRouter([
       },
       {
         path: '/:username/dashboard/portfolios/:portfolioId/posts/new',
-        element: <CreatePostPage />,
+        element: <BlogEntryPage />,
       },
       {
-        path: '/:username/dashboard/portfolios/:portfolioId/posts/:postId/edit',
-        element: <EditPostPage />,
+        path: '/:username/dashboard/portfolios/:portfolioId/posts/:entryId/edit',
+        element: <BlogEntryPage />,
       },
       {
         path: '/:username/dashboard/collections',
@@ -134,11 +148,11 @@ const router = createBrowserRouter([
         path: '/:username/dashboard/collections/blog',
         lazy: async () => ({ Component: (await import('../features/collections/BlogLibrary')).default }),
       },
-      { path: '/:username/dashboard/collections/blog/new', element: <CreatePostPage /> },
-      { path: '/:username/dashboard/collections/blog/:postId/edit', element: <EditPostPage /> },
+      { path: '/:username/dashboard/collections/blog/new', element: <BlogEntryPage /> },
+      { path: '/:username/dashboard/collections/blog/:entryId/edit', element: <BlogEntryPage /> },
       { path: '/:username/dashboard/media', element: <MediaGalleryPage /> },
       { path: '/preview/:portfolioId/:pageId', element: <PortfolioPreviewPage /> },
-      { path: '/preview-post/:portfolioId/:postId', element: <PostPreviewPage /> },
+      { path: '/:username/dashboard/collections/blog/:entryId/preview', element: <BlogEntryPage preview /> },
     ],
   },
 

@@ -4,6 +4,7 @@ import { projectSourceTests } from './project-sources';
 import { pageDraftTests } from './page-drafts';
 import { dynamicPageTests } from './dynamic-pages';
 import { templateTests } from './templates';
+import { logicTests } from './logic';
 import { TemplatesModule } from '../../src/templates/templates.module';
 import { ProjectsModule } from '../../src/projects/projects.module';
 import { collectionSchemaTests } from './collections-m2';
@@ -732,6 +733,135 @@ describe('M0 legacy contracts', () => {
       ],
     };
 
+    it('manages Blog collections, field grants and cascades through the owner API', async () => {
+      const path = collections + '/blog';
+      const input = {
+        name: 'Reading list',
+        fields: [
+          {
+            key: 'stage',
+            label: 'Stage',
+            schema: { type: 'select', options: ['New', 'Done'] },
+          },
+        ],
+      };
+      await http.post(path).send(input).expect(401);
+      const created = await http
+        .post(path)
+        .set('Authorization', owner)
+        .send(input)
+        .expect(201);
+      expect(created.body).toMatchObject({
+        ...input,
+        createdBy: String(an._id),
+        kind: 'blog',
+        blog: { slug: 'reading-list', publicFieldIds: [] },
+      });
+      await http.post(path).set('Authorization', owner).send(input).expect(409);
+      const collection = collections + '/' + created.body.id;
+      const grants = collection + '/public-fields';
+      const publicFieldIds = [created.body.fields[0].id];
+      await http
+        .patch(grants)
+        .set('Authorization', other)
+        .send({ publicFieldIds })
+        .expect(404);
+      await http
+        .patch(grants)
+        .set('Authorization', owner)
+        .send({ publicFieldIds: [String(fields[0]._id)] })
+        .expect(404);
+      const allowed = await http
+        .patch(grants)
+        .set('Authorization', owner)
+        .send({ publicFieldIds })
+        .expect(200);
+      expect(allowed.body.blog.publicFieldIds).toEqual(publicFieldIds);
+      const revoked = await http
+        .patch(grants)
+        .set('Authorization', owner)
+        .send({ publicFieldIds: [] })
+        .expect(200);
+      expect(revoked.body.blog.publicFieldIds).toEqual([]);
+      const entry = await http
+        .post(collection + '/entries')
+        .set('Authorization', owner)
+        .send({ blog: { title: 'Read next' }, data: { stage: 'New' } })
+        .expect(201);
+      const link = path + '/entries/' + entry.body.id;
+      await http.delete(collection).set('Authorization', other).expect(404);
+      await http.get(link).set('Authorization', owner).expect(200);
+      await http.delete(collection).set('Authorization', owner).expect(200);
+      await http.get(link).set('Authorization', owner).expect(404);
+      await http.get(collection).set('Authorization', owner).expect(404);
+      await http.get(first).set('Authorization', owner).expect(200);
+    });
+
+    it('limits account-wide Blog reads to the owner and scopes all writes to a collection', async () => {
+      const list = collections + '/blog/entries';
+      const link = list + '/' + firstPost;
+      await http.get(list).expect(401);
+      const result = await http
+        .get(list)
+        .set('Authorization', owner)
+        .expect(200);
+      expect(result.body).toHaveLength(5);
+      for (const entry of result.body)
+        expect(entry.createdBy).toEqual(String(an._id));
+      const entry = await http
+        .get(link)
+        .set('Authorization', owner)
+        .expect(200);
+      expect(entry.body).toEqual(
+        (await http.get(first).set('Authorization', owner).expect(200)).body,
+      );
+      await http.get(link).set('Authorization', other).expect(404);
+      await http
+        .get(list + '/invalid')
+        .set('Authorization', owner)
+        .expect(404);
+      await http
+        .patch(link)
+        .set('Authorization', owner)
+        .send({ blog: { title: 'Invalid' } })
+        .expect(404);
+      await http.delete(link).set('Authorization', owner).expect(404);
+    });
+
+    it('rejects malformed Blog fields and never applies Blog-only mutations to custom collections', async () => {
+      const field = {
+        key: 'subject',
+        label: 'Subject',
+        schema: { type: 'text' },
+      };
+      for (const fields of [
+        [field, field],
+        [{ ...field, key: '$owner' }],
+        [{ ...field, id: String(works) }],
+        [{ ...field, schema: { type: 'select', options: [] } }],
+        [{ ...field, schema: { type: 'unknown' } }],
+      ]) {
+        await http
+          .post(collections + '/blog')
+          .set('Authorization', owner)
+          .send({ name: 'Notes', fields })
+          .expect(400);
+      }
+      const custom = await http
+        .post(collections)
+        .set('Authorization', owner)
+        .send(questions)
+        .expect(201);
+      const path = collections + '/' + custom.body.id;
+      await http
+        .patch(path + '/public-fields')
+        .set('Authorization', owner)
+        .send({ publicFieldIds: [] })
+        .expect(404);
+      await http.delete(path).set('Authorization', owner).expect(404);
+      await http.get(path).set('Authorization', owner).expect(200);
+    });
+
     it('maps Blog fields and writes back without changing legacy metadata or grants', async () => {
       await http.get(collections).expect(401);
       await http.get(blog).set('Authorization', other).expect(404);
@@ -1036,6 +1166,8 @@ describe('M0 legacy contracts', () => {
 
   describe('M6.6 private templates', () =>
     templateTests(() => http, owner, other));
+
+  describe('M7 page logic', () => logicTests(() => http, owner, other));
 
   it('TD-02/03: sitemap and Explore agree with legacy hubs for ObjectId authors', async () => {
     const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);

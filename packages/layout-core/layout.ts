@@ -1,4 +1,5 @@
 import type { BlockQuery } from './query';
+import type { PageLogic } from './logic';
 import type { ResponsiveStyles } from './responsive';
 
 export interface LayoutSection {
@@ -15,6 +16,7 @@ export interface LayoutSection {
 }
 
 export interface PageLayout {
+  logic?: PageLogic;
   hideHeader?: boolean;
   hideFooter?: boolean;
   sections: LayoutSection[];

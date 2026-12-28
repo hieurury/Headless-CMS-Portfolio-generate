@@ -17,7 +17,7 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 | Chỉnh sửa bố cục và phím tắt | [M6.1](M6_1_EDITOR.md) | [Page Editor](../client/src/pages/editor), [thao tác trên cây](../client/src/features/editor/treeActions.ts) |
 | Cấu hình danh sách và trang chi tiết động | [dynamic](../src/dynamic), [projects](../src/projects), [M6](M6_DYNAMIC_CONTENT.md) | [Dữ liệu động](../client/src/features/dynamic) |
 | Sửa Collection và Entry | [content](../src/content), [bảng ánh xạ M1](M1_COLLECTIONS.md) | [client](../client/src/features/collections), [kiểm tra HTTP](../test/m0/legacy.e2e-spec.ts) |
-| Sửa nội dung động | [posttype](../src/posttype), [posts](../src/posts) | [postStore.ts](../client/src/features/posts/postStore.ts), [post.service.ts](../client/src/features/posts/post.service.ts) |
+| Sửa nội dung động | [ContentModule](../src/content), [BlogAdapter](../src/content/blog.adapter.ts) | [Collections](../client/src/features/collections), [BlogEntryPage](../client/src/features/collections/BlogEntryPage.tsx) |
 | Kiểm tra trang công khai hoặc SEO | [public.controller.ts](../src/public/public.controller.ts), [public.service.ts](../src/public/public.service.ts) | [Trang public](../client/src/pages/public), [renderer](../client/src/core/renderer) |
 | Thay đổi layout hoặc AI | [danh mục chung](../packages/layout-core/catalog.ts), [components](../src/components), [ai](../src/ai) | [M4](M4_BLOCKS_EDITOR.md), [registry](../client/src/core/registry), [kiểu layout](../client/src/core/types/layout.types.ts) |
 | Làm việc với media | [upload](../src/upload) | Các lệnh upload trong [client](../client/src/features/media) và nơi dùng URL, publicId |
@@ -29,7 +29,7 @@ Xem [ERD MongoDB hiện tại](ARCHITECTURE.md#erd-hien-tai) và [hướng dẫn
 - Account là danh tính đăng nhập. JWT `sub` mang ID tài khoản. UserProfile nối qua `accountId` và cung cấp `username` cho URL public.
 - Portfolio thuộc một `owner`. Cặp `owner + slug` là duy nhất. Portfolio lưu cấu hình giao diện, SEO, danh mục và mảng ID `pages`.
 - Page có `portfolio`, `slug`, `order`, `isPublished` và `layout.sections`. Cặp `portfolio + slug` là duy nhất. Client cần giữ nguyên cấu trúc các section lồng nhau.
-- PostType lưu `customFieldsSchema`. Post tham chiếu `postTypeId`, lưu `customFieldsData`, `authorId`, trạng thái xuất bản và lượt xem. Luồng public hiện truy vấn bài theo tác giả. Đọc [TD-02 và TD-03](TECHNICAL_DEBT.md) trước khi suy diễn quan hệ giữa Post và Portfolio.
+- Dashboard dùng Collection và Entry. [BlogAdapter](../src/content/blog.adapter.ts) nối Blog với kho `posttypes` và `posts`. Nguồn custom lưu tại `collection_definitions` và `entries`. Cấu hình nguồn của Project giới hạn nội dung được xuất bản trên từng website. Xem [M1](M1_COLLECTIONS.md) và [M3](M3_PROJECT_SOURCES.md).
 
 ## Tiếp tục trên máy mới hoặc Cloud
 
