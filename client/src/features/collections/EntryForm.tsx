@@ -8,7 +8,7 @@ import {
   Textarea,
   ScrollArea,
 } from '../../components/ui';
-import { action, iconStyle, primary, titleStyle } from './CollectionWorkspace';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { toggle } from './projectSources';
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -179,7 +179,8 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
                   </code>
                   <Button
                     type="button"
-                    className={iconStyle}
+                    variant="ghost"
+                    size="icon"
                     aria-label={t('Xóa phần tử', 'Remove item') + ' ' + (index + 1)}
                     onClick={() => change(items.filter((_, i) => i !== index))}
                   >
@@ -199,7 +200,8 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
           })}
           <Button
             type="button"
-            className={action + ' w-fit'}
+            variant="outline"
+            className="w-fit"
             disabled={items.length >= 200}
             onClick={() => change([...items, initial(schema.items)])}
           >
@@ -211,7 +213,7 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
     }
     case 'relation': {
       const entries = options[schema.targetCollectionId];
-      if (!entries) return <p>{t('Đang tải…', 'Loading…')}</p>;
+      if (!entries) return <p role="status">{t('Đang tải…', 'Loading…')}</p>;
       const selected = (schema.multiple ? value : [value]) as string[];
       const missing = selected.filter((id) => id && !entries.some((row) => row.id === id));
       return (
@@ -323,7 +325,7 @@ export function EntryForm({
         }
       }}
     >
-      <h1 className={titleStyle}>{row ? t('Sửa bản ghi', 'Edit entry') : t('Thêm bản ghi', 'New entry')}</h1>
+      <PageHeader title={row ? t('Sửa bản ghi', 'Edit entry') : t('Thêm bản ghi', 'New entry')} />
       <p>
         {type.name} · {t('Dấu * chỉ trường bắt buộc.', '* indicates a required field.')}
       </p>
@@ -370,10 +372,10 @@ export function EntryForm({
       )}
       {error && <p role="alert">{error.message}</p>}
       <div className="mt-5 flex justify-end gap-2 border-t border-[var(--color-border)] pt-5">
-        <Button type="button" className={action} disabled={busy} onClick={cancel}>
+        <Button type="button" variant="outline" disabled={busy} onClick={cancel}>
           {t('Hủy', 'Cancel')}
         </Button>
-        <Button type="submit" disabled={busy || !options} className={primary}>
+        <Button type="submit" disabled={busy || !options} variant="default">
           {busy ? t('Đang lưu…', 'Saving…') : t('Lưu bản ghi', 'Save entry')}
         </Button>
       </div>

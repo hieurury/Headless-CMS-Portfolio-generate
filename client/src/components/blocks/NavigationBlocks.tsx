@@ -1,6 +1,15 @@
-import { useId, useRef, useState, type CSSProperties } from 'react';
-import { ChevronDown, ChevronRight, GalleryHorizontal, ListTree, Menu, PanelTop, X } from 'lucide-react';
-import { DropdownMenu, Tabs } from '../ui';
+import { Fragment, useId, useRef, useState, type CSSProperties } from 'react';
+import { ChevronDown, GalleryHorizontal, ListTree, Menu, PanelTop, X } from 'lucide-react';
+import {
+  DropdownMenu,
+  Tabs,
+  Breadcrumb as BreadcrumbNav,
+  BreadcrumbList,
+  BreadcrumbLink,
+  BreadcrumbItem,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '../ui';
 import { useUIStore } from '../../store/uiStore';
 import { useBlockLink } from './useBlockLink';
 
@@ -143,21 +152,25 @@ function Breadcrumb(props: NavigationProps) {
   const links = useLinks(props);
   const vi = useUIStore((state) => state.language === 'vi');
   return (
-    <nav aria-label={vi ? 'Đường dẫn' : 'Breadcrumb'} style={appearance(props)}>
-      <ol className="flex flex-wrap items-center text-sm">
+    <BreadcrumbNav aria-label={vi ? 'Đường dẫn' : 'Breadcrumb'} style={appearance(props)}>
+      <BreadcrumbList className="gap-0 text-inherit sm:gap-0">
         {links.map(({ label, attrs }, index) => (
-          <li className="inline-flex items-center" key={index}>
-            <a {...attrs} className={linkStyle}>
-              {label}
-            </a>
-            <ChevronRight size={14} className="opacity-60" aria-hidden />
-          </li>
+          <Fragment key={index}>
+            <BreadcrumbItem>
+              <BreadcrumbLink {...attrs} className={linkStyle + ' hover:text-inherit'}>
+                {label}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="opacity-60" />
+          </Fragment>
         ))}
-        <li className="px-2 font-medium" aria-current="page" data-cms-field="label">
-          {props.label}
-        </li>
-      </ol>
-    </nav>
+        <BreadcrumbItem>
+          <BreadcrumbPage className="px-2 font-medium text-inherit" data-cms-field="label">
+            {props.label}
+          </BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </BreadcrumbNav>
   );
 }
 

@@ -1,4 +1,6 @@
 import React from 'react';
+import { LoadingState } from '../components/shared/Feedback';
+import { useUIStore } from '../store/uiStore';
 import {
   createBrowserRouter,
   RouterProvider,
@@ -85,6 +87,11 @@ const StrictDashboardGuard: React.FC = () => {
 
 // ─── Router ────────────────────────────────────────────────────────────────
 
+function DashboardLoading() {
+  const vi = useUIStore((state) => state.language === 'vi');
+  return <LoadingState label={vi ? 'Đang tải…' : 'Loading…'} />;
+}
+
 const router = createBrowserRouter([
   // ── Home ─────────────────────────────────────────────────────────
   {
@@ -114,6 +121,7 @@ const router = createBrowserRouter([
   // ── Protected Dashboard + Editor ─────────────────────────────────
   {
     element: <StrictDashboardGuard />,
+    HydrateFallback: DashboardLoading,
     children: [
       { path: '/:username/dashboard', element: <DashboardPage /> },
       {

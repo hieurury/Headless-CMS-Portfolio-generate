@@ -8,7 +8,10 @@ import { formError } from './collection.service';
 import type { Translate } from './formValues';
 import type { CollectionDefinition } from './types';
 import { filterFields, newSource, sourcePayload, type Project, type Source } from './projectSources';
-import { Workspace, titleStyle, headerStyle, muted, rowStyle, action, primary } from './CollectionWorkspace';
+import { Workspace } from './CollectionWorkspace';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { DataTable } from '../../components/shared/DataTable';
+import { ConfirmDialog, LoadingState, EmptyState, ErrorState } from '../../components/shared/Feedback';
 import { SourcePermissions } from './SourcePermissions';
 
 function ProjectEditor({
@@ -112,10 +115,10 @@ function ProjectEditor({
   }
   return (
     <>
-      <div className={headerStyle}>
-        <div className="min-w-0">
-          <h1 className={titleStyle}>{project.title}</h1>
-          <div className={'mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] ' + muted}>
+      <PageHeader
+        title={project.title}
+        description={
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-[var(--color-text-muted)]">
             <Link
               className="inline-flex items-center gap-1 wrap-anywhere hover:underline"
               to={'/' + username + '/dashboard/portfolios/' + project.id}
@@ -125,14 +128,15 @@ function ProjectEditor({
             </Link>
             <span>{project.isPublished ? t('Đã xuất bản', 'Published') : t('Bản nháp', 'Draft')}</span>
           </div>
-        </div>
+        }
+      >
         {remaining.length > 0 && (
-          <Button className={action} disabled={busy} onClick={() => setConnect(true)}>
+          <Button variant="outline" disabled={busy} onClick={() => setConnect(true)}>
             <Plus size={16} />
             {t('Kết nối Collection', 'Connect collection')}
           </Button>
         )}
-      </div>
+      </PageHeader>
       {legacy && (
         <div className="mb-6 space-y-2 rounded-lg border border-[var(--color-border-hover)] p-4">
           <strong>
@@ -162,7 +166,7 @@ function ProjectEditor({
         }}
       >
         <fieldset disabled={busy} className="min-w-0">
-          <legend className={'mb-3 text-xs font-medium ' + muted}>
+          <legend className="mb-3 text-xs font-medium text-[var(--color-text-muted)]">
             {t('Collection đã kết nối', 'Connected collections')} · {sources.length}
           </legend>
           {active ? (
@@ -174,10 +178,7 @@ function ProjectEditor({
                 {sources.map((s) => (
                   <Tabs.Trigger
                     type="button"
-                    className={
-                      'inline-flex min-h-11 max-w-full items-center gap-2 border-b-2 border-transparent text-[13px] font-medium hover:text-[var(--color-text)] data-[state=active]:border-current data-[state=active]:text-[var(--color-text)] ' +
-                      muted
-                    }
+                    className="inline-flex min-h-11 max-w-full items-center gap-2 border-b-2 border-transparent text-[13px] font-medium hover:text-[var(--color-text)] data-[state=active]:border-current data-[state=active]:text-[var(--color-text)] text-[var(--color-text-muted)]"
                     key={s.collectionId}
                     value={s.collectionId}
                   >
@@ -225,25 +226,27 @@ function ProjectEditor({
               </Tabs.Content>
             </Tabs.Root>
           ) : (
-            <p className="border-t border-[var(--color-border)] py-8">
-              {types.length
-                ? t(
-                    'Chọn Kết nối Collection để thêm nguồn dữ liệu cho dự án này.',
-                    'Choose Connect collection to add a data source.',
-                  )
-                : t(
-                    'Tạo Collection trước khi kết nối nguồn dữ liệu.',
-                    'Create a collection before connecting a source.',
-                  )}
-            </p>
+            <EmptyState
+              title={
+                types.length
+                  ? t(
+                      'Chọn Kết nối Collection để thêm nguồn dữ liệu cho dự án này.',
+                      'Choose Connect collection to add a data source.',
+                    )
+                  : t(
+                      'Tạo Collection trước khi kết nối nguồn dữ liệu.',
+                      'Create a collection before connecting a source.',
+                    )
+              }
+            />
           )}
         </fieldset>
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-[var(--color-border-hover)] bg-[var(--color-bg)] py-4">
           <div className="min-w-0 flex-auto text-[13px]">
             {error ? (
-              <p role="alert">{error}</p>
+              <ErrorState message={error} />
             ) : (
-              <p role="status" className={dirty ? '' : muted}>
+              <p role="status" className={dirty ? '' : 'text-[var(--color-text-muted)]'}>
                 {dirty
                   ? t('Có thay đổi chưa lưu', 'Unsaved changes')
                   : saved
@@ -254,7 +257,7 @@ function ProjectEditor({
           </div>
           {dirty && (
             <Button
-              className={action}
+              variant="outline"
               disabled={busy}
               onClick={() => {
                 edit(project.sources);
@@ -265,7 +268,7 @@ function ProjectEditor({
               {t('Hủy thay đổi', 'Discard changes')}
             </Button>
           )}
-          <Button className={primary} type="submit" disabled={!dirty || busy || (legacy && !confirm)}>
+          <Button variant="default" type="submit" disabled={!dirty || busy || (legacy && !confirm)}>
             {busy ? t('Đang lưu…', 'Saving…') : t('Lưu quyền dự án', 'Save project access')}
           </Button>
         </div>
@@ -274,7 +277,7 @@ function ProjectEditor({
         <Dialog title={t('Kết nối Collection', 'Connect collection')} onClose={() => setConnect(false)}>
           <div className="grid gap-4 p-5">
             <h2 className="font-semibold">{t('Kết nối Collection', 'Connect collection')}</h2>
-            <p className={'text-sm ' + muted}>
+            <p className="text-sm text-[var(--color-text-muted)]">
               {t(
                 'Nguồn mới mặc định là riêng tư. Hãy chọn quyền truy cập và lưu để kết nối.',
                 'New sources start private. Set access and save to connect.',
@@ -295,28 +298,25 @@ function ProjectEditor({
                 setConnect(false);
               }}
             />
-            <Button className={action + ' justify-self-end'} onClick={() => setConnect(false)}>
+            <Button variant="outline" className="justify-self-end" onClick={() => setConnect(false)}>
               {t('Hủy', 'Cancel')}
             </Button>
           </div>
         </Dialog>
       )}
       {blocker.state === 'blocked' && dirty && !busy && (
-        <Dialog title={t('Thay đổi chưa lưu', 'Unsaved changes')} onClose={() => blocker.reset()}>
-          <div className="grid gap-5 p-5">
-            <p>
-              {t('Rời dự án và bỏ các thay đổi chưa lưu?', 'Leave this project and discard unsaved changes?')}
-            </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button className={action} onClick={() => blocker.reset()}>
-                {t('Ở lại', 'Stay')}
-              </Button>
-              <Button className={primary} onClick={() => blocker.proceed()}>
-                {t('Bỏ thay đổi', 'Discard changes')}
-              </Button>
-            </div>
-          </div>
-        </Dialog>
+        <ConfirmDialog
+          title={t('Thay đổi chưa lưu', 'Unsaved changes')}
+          description={t(
+            'Rời dự án và bỏ các thay đổi chưa lưu?',
+            'Leave this project and discard unsaved changes?',
+          )}
+          cancelLabel={t('Ở lại', 'Stay')}
+          confirmLabel={t('Bỏ thay đổi', 'Discard changes')}
+          destructive
+          onCancel={() => blocker.reset()}
+          onConfirm={() => blocker.proceed()}
+        />
       )}
     </>
   );
@@ -331,9 +331,9 @@ export default function ProjectSourcesPage() {
   return (
     <Workspace library={library} current={current?.title}>
       {error ? (
-        <p role="alert">{error}</p>
+        <ErrorState message={error} />
       ) : !projects || !types ? (
-        <p role="status">{t('Đang tải…', 'Loading…')}</p>
+        <LoadingState label={t('Đang tải…', 'Loading…')} />
       ) : projectId ? (
         current ? (
           <ProjectEditor
@@ -344,39 +344,65 @@ export default function ProjectSourcesPage() {
             onDone={(next) => setProjects(projects.map((p) => (p.id === next.id ? next : p)))}
           />
         ) : (
-          <p role="alert">{t('Không tìm thấy dự án.', 'Project not found.')}</p>
+          <ErrorState message={t('Không tìm thấy dự án.', 'Project not found.')} />
         )
       ) : (
         <>
-          <h1 className={titleStyle}>{t('Nguồn dự án', 'Project sources')}</h1>
-          <p className={'mt-2 mb-7 ' + muted}>
-            {t(
+          <PageHeader
+            title={t('Nguồn dự án', 'Project sources')}
+            description={t(
               'Chọn dự án để quản lý các Collection mà website được phép đọc.',
               'Choose a project to manage which collections its website can read.',
             )}
-          </p>
+          />
           {!projects.length && (
-            <p>
-              {t('Hãy tạo dự án trong Bảng điều khiển trước.', 'Create a project on the dashboard first.')}
-            </p>
+            <EmptyState
+              title={t(
+                'Hãy tạo dự án trong Bảng điều khiển trước.',
+                'Create a project on the dashboard first.',
+              )}
+            />
           )}
-          {projects.map((p) => (
-            <Link className={rowStyle} key={p.id} to={root + '/projects/' + p.id}>
-              <Globe size={17} className={muted} />
-              <span className="min-w-0 flex-1">
-                <strong className="block truncate font-medium">{p.title}</strong>
-                <span className={'block truncate text-xs ' + muted}>
-                  /{p.slug} · {p.isPublished ? t('Đã xuất bản', 'Published') : t('Bản nháp', 'Draft')}
-                </span>
-              </span>
-              <span className={'text-xs ' + muted}>
-                {p.mode === 'legacy'
-                  ? t('Cần duyệt quyền cũ', 'Review legacy access')
-                  : p.sources.length + t(' nguồn', ' sources')}
-              </span>
-              <ChevronRight size={16} />
-            </Link>
-          ))}
+          {!!projects.length && (
+            <DataTable
+              label={t('Nguồn dự án', 'Project sources')}
+              rows={projects}
+              rowKey={(p) => p.id}
+              columns={[
+                {
+                  key: 'project',
+                  header: t('Dự án', 'Project'),
+                  cell: (p) => (
+                    <Link
+                      className="flex items-center gap-3 after:absolute after:inset-0"
+                      to={root + '/projects/' + p.id}
+                    >
+                      <Globe size={17} className="text-[var(--color-text-muted)]" />
+                      <span className="min-w-0 flex-1">
+                        <strong className="block truncate font-medium">{p.title}</strong>
+                        <span className="block truncate text-xs text-[var(--color-text-muted)]">
+                          /{p.slug} · {p.isPublished ? t('Đã xuất bản', 'Published') : t('Bản nháp', 'Draft')}
+                        </span>
+                      </span>
+                    </Link>
+                  ),
+                },
+                {
+                  key: 'access',
+                  header: t('Quyền đọc', 'Read access'),
+                  className: 'w-36 text-right text-xs whitespace-normal sm:w-52',
+                  cell: (p) => (
+                    <span className="inline-flex items-center gap-2">
+                      {p.mode === 'legacy'
+                        ? t('Cần duyệt quyền cũ', 'Review legacy access')
+                        : p.sources.length + t(' nguồn', ' sources')}
+                      <ChevronRight size={16} />
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          )}
         </>
       )}
     </Workspace>

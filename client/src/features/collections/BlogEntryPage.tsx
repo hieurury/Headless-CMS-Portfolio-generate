@@ -117,33 +117,36 @@ function BlogEditor({
     }
   }
 
-  const action =
-    'inline-flex items-center justify-center gap-2 rounded-md text-sm px-3 py-2 hover:bg-[var(--color-surface-2)]';
   return (
     <main className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]">
         <div className="mx-auto flex max-w-5xl items-center justify-between flex-wrap gap-2 p-3">
-          <Link to={returnPath} className={action + ' min-w-0'}>
-            <ArrowLeft size={16} className="shrink-0" />
-            <span className="truncate">{collection.name}</span>
-          </Link>
+          <Button variant="ghost" asChild className="min-w-0 shrink">
+            <Link to={returnPath}>
+              <ArrowLeft size={16} className="shrink-0" />
+              <span className="truncate">{collection.name}</span>
+            </Link>
+          </Button>
           <div className="flex flex-wrap items-center gap-2">
             {entry && (
-              <Link to={previewPath} target="_blank" rel="noopener noreferrer" className={action}>
-                <Eye size={15} />
-                {vi ? 'Xem trước bản đã lưu' : 'Preview saved entry'}
-              </Link>
+              <Button variant="ghost" asChild>
+                <Link to={previewPath} target="_blank" rel="noopener noreferrer">
+                  <Eye size={15} />
+                  {vi ? 'Xem trước bản đã lưu' : 'Preview saved entry'}
+                </Link>
+              </Button>
             )}
             {portfolioId && portfolio?._id === portfolioId && entry?.status === 'published' && (
-              <a
-                href={'/' + username + '/' + portfolio.slug + '/post/' + entry.blog.slug}
-                target="_blank"
-                rel="noreferrer"
-                className={action}
-              >
-                <Globe size={15} />
-                {vi ? 'Xem trang công khai' : 'View public'}
-              </a>
+              <Button variant="ghost" asChild>
+                <a
+                  href={'/' + username + '/' + portfolio.slug + '/post/' + entry.blog.slug}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Globe size={15} />
+                  {vi ? 'Xem trang công khai' : 'View public'}
+                </a>
+              </Button>
             )}
             <div className="w-32">
               <Select
@@ -158,7 +161,7 @@ function BlogEditor({
               type="submit"
               form="blog-entry"
               disabled={saving || uploads > 0 || !form.title.trim()}
-              className="inline-flex items-center gap-2 rounded-md bg-[var(--color-text)] text-[var(--color-bg)] px-4 py-2 text-sm font-semibold disabled:opacity-50"
+              variant="default"
             >
               {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
               {vi ? 'Lưu' : 'Save'}

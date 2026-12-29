@@ -1,37 +1,10 @@
-import { Dialog as PortalDialog, DropdownMenu, Tooltip as Hint, Separator as Line } from 'radix-ui';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { Dialog as PortalDialog, DropdownMenu, Separator as Line } from 'radix-ui';
+import type { ComponentProps, ReactNode } from 'react';
 import clsx from 'clsx';
 import './ui.css';
 
-export const TooltipProvider = Hint.Provider;
-
-export function Tooltip({ label, children }: { label: string; children: ReactElement }) {
-  return (
-    <Hint.Root>
-      <Hint.Trigger asChild>{children}</Hint.Trigger>
-      <Hint.Portal>
-        <Hint.Content data-editor-chrome className="ui-tip" sideOffset={6} collisionPadding={8}>
-          {label}
-        </Hint.Content>
-      </Hint.Portal>
-    </Hint.Root>
-  );
-}
-
-export function Button({ className, type = 'button', title, ...props }: ComponentProps<'button'>) {
-  const button = (
-    <button
-      {...props}
-      type={type}
-      aria-label={props['aria-label'] ?? title}
-      className={clsx(
-        'cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current',
-        className,
-      )}
-    />
-  );
-  return title ? <Tooltip label={title}>{button}</Tooltip> : button;
-}
+import { Button } from './button';
+export { Button, Tooltip, TooltipProvider } from './button';
 
 export function IconButton({ className, ...props }: ComponentProps<'button'> & { title: string }) {
   return (

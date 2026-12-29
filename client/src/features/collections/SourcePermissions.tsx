@@ -6,7 +6,7 @@ import { collections, formError } from './collection.service';
 import { entryCaption, type Translate } from './formValues';
 import type { CollectionDefinition, Entry } from './types';
 import { filterFields, sourceFields, toggle, type Source } from './projectSources';
-import { muted } from './CollectionWorkspace';
+import { LoadingState, ErrorState } from '../../components/shared/Feedback';
 
 type Option = { id: string; label: string; detail: string };
 function Checklist({
@@ -33,12 +33,16 @@ function Checklist({
   return (
     <div className="min-w-0">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className={'text-xs ' + muted}>
+        <span className="text-xs text-[var(--color-text-muted)]">
           {t('Đã chọn', 'Selected')} {selected.length - missing.length} / {options.length}
         </span>
         {options.length > 6 && (
           <div className="relative min-w-0">
-            <Search aria-hidden className={'absolute top-2.5 left-2.5 ' + muted} size={14} />
+            <Search
+              aria-hidden
+              className="absolute top-2.5 left-2.5 text-[var(--color-text-muted)]"
+              size={14}
+            />
             <Input
               className="h-9 pl-8"
               aria-label={t('Tìm trong ', 'Search ') + title}
@@ -65,11 +69,13 @@ function Checklist({
               onCheckedChange={() => change(toggle(selected, o.id))}
             />
             <span className="min-w-0 flex-1 wrap-anywhere">{o.label}</span>
-            <span className={'max-w-[46%] text-right text-xs wrap-anywhere ' + muted}>{o.detail}</span>
+            <span className="max-w-[46%] text-right text-xs wrap-anywhere text-[var(--color-text-muted)]">
+              {o.detail}
+            </span>
           </label>
         ))}
         {!shown.length && (
-          <p className={'p-4 ' + muted}>
+          <p className="p-4 text-[var(--color-text-muted)]">
             {options.length ? t('Không tìm thấy kết quả.', 'No matches.') : empty}
           </p>
         )}
@@ -104,8 +110,8 @@ function Entries({ source, update, t }: Props) {
       active = false;
     };
   }, [source.collectionId]);
-  if (error) return <p role="alert">{error}</p>;
-  if (!rows) return <p role="status">{t('Đang tải bản ghi…', 'Loading entries…')}</p>;
+  if (error) return <ErrorState message={error} />;
+  if (!rows) return <LoadingState label={t('Đang tải bản ghi…', 'Loading entries…')} />;
   const status = {
     draft: t('Nháp', 'Draft'),
     published: t('Đã xuất bản', 'Published'),
@@ -157,7 +163,7 @@ export function SourcePermissions({
           <section className={section}>
             <div>
               <h2 className="font-semibold">{accessLabel}</h2>
-              <p className={'mt-1.5 text-[13px] leading-relaxed ' + muted}>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--color-text-muted)]">
                 {privateSource
                   ? t('Khách truy cập không thể đọc nguồn này.', 'Visitors cannot read this source.')
                   : published
@@ -203,7 +209,7 @@ export function SourcePermissions({
           <section className={section}>
             <div>
               <h2 className="font-semibold">{scopeLabel}</h2>
-              <p className={'mt-1.5 text-[13px] leading-relaxed ' + muted}>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--color-text-muted)]">
                 {t('Bản nháp và bản lưu trữ luôn được ẩn.', 'Drafts and archived entries stay hidden.')}
               </p>
             </div>
@@ -299,7 +305,7 @@ export function SourcePermissions({
           <section className={section}>
             <div>
               <h2 className="font-semibold">{fieldLabel}</h2>
-              <p className={'mt-1.5 text-[13px] leading-relaxed ' + muted}>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--color-text-muted)]">
                 {type.kind === 'blog'
                   ? t(
                       'Bài công khai luôn gồm tiêu đề, nội dung và thông tin Blog. Duyệt trường tùy chỉnh trong Trường công khai trước.',
@@ -327,9 +333,8 @@ export function SourcePermissions({
         </p>
       )}
       <Button
-        className={
-          'my-4 inline-flex min-h-10 items-center gap-2 text-[13px] hover:text-[var(--color-error)] ' + muted
-        }
+        variant="ghost"
+        className="my-4 text-[var(--color-text-muted)] hover:text-[var(--color-error)]"
         onClick={async () => {
           if (
             await confirm(

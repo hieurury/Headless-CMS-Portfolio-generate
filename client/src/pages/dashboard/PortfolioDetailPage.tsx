@@ -9,13 +9,14 @@ import { useUIStore } from '../../store/uiStore';
 import { CATEGORY_LABELS } from '../../core/types/layout.types';
 import { UserNavMenu } from '../../components/common/UserNavMenu';
 import { CategoryPicker } from '../../components/common/CategoryPicker';
+import { PageBreadcrumb } from '../../components/layout/DashboardLayout';
 import { Button, Dialog, Input, ScrollArea, TooltipProvider } from '../../components/ui';
 import { TemplatePicker } from '../../features/templates/TemplatePicker';
 import { createTemplatePage } from '../../features/templates/service';
 import { formError } from '../../features/collections/collection.service';
 import { t } from '../../i18n';
 import {
-  ArrowLeft, Plus, FileText, Eye, Trash2,
+  Plus, FileText, Eye, Trash2,
   Loader2, Code2, ChevronRight, Pencil, Globe, Lock, Check,
   Folder, Briefcase, Code, Palette, Laptop, Camera, Book, Video, Image as ImageIcon, Sun, Moon,
   Inbox, Layers, X,
@@ -173,31 +174,28 @@ export const PortfolioDetailPage: React.FC = () => {
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/80 backdrop-blur-md">
         <div className="container-max mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate(`/${user?.username}/dashboard`)}
-              className="flex items-center gap-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-sm"
-            >
-              <ArrowLeft size={16} /> {lang.dashboard}
-            </button>
-            <ChevronRight size={14} className="text-[var(--color-border)]" />
-            <span className="text-[var(--color-text)] font-medium">{portfolio?.title ?? '...'}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleLanguage}
-              className="w-8 h-8 flex items-center justify-center rounded text-xs font-bold text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)] transition-colors"
-              title={language === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang Tiếng Anh'}
-            >
-              {language.toUpperCase()}
-            </button>
-            <button
-              onClick={toggleTheme}
-              className="w-8 h-8 flex items-center justify-center rounded text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)] transition-colors"
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+          <PageBreadcrumb items={[{ label: portfolio?.title ?? '…' }]} />
+          <div className="flex shrink-0 items-center gap-2">
+            <TooltipProvider>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={toggleLanguage}
+                className="text-xs font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                title={language === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang Tiếng Anh'}
+              >
+                {language.toUpperCase()}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={toggleTheme}
+                className="text-xs font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              </Button>
+            </TooltipProvider>
 
             {/* Separator and User Dropdown Menu */}
             <div
@@ -264,21 +262,18 @@ export const PortfolioDetailPage: React.FC = () => {
                 {portfolio.isPublished ? lang.public : lang.private}
               </button>
             )}
-            <Link className="rounded border border-[var(--color-border)] px-3 py-2 text-xs font-semibold" to={`/${user?.username}/dashboard/collections/projects/${portfolioId}`}>
-              {language === 'vi' ? 'Nguồn dữ liệu' : 'Data sources'}
-            </Link>
-            <Link
-              to="submissions"
-              className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-3 py-2 text-xs font-semibold transition-colors hover:bg-[var(--color-surface-2)] focus-visible:outline-2"
-            >
-              <Inbox size={14} aria-hidden />
-              {language === 'vi' ? 'Phản hồi' : 'Submissions'}
-            </Link>
-            <Button
-              id="create-page-btn"
-              onClick={() => setShowCreate(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs hover:opacity-85 transition-all shadow-sm active:scale-[0.98]"
-            >
+            <Button variant="outline" size="sm" asChild>
+              <Link to={`/${user?.username}/dashboard/collections/projects/${portfolioId}`}>
+                {language === 'vi' ? 'Nguồn dữ liệu' : 'Data sources'}
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link to="submissions">
+                <Inbox size={14} aria-hidden />
+                {language === 'vi' ? 'Phản hồi' : 'Submissions'}
+              </Link>
+            </Button>
+            <Button id="create-page-btn" variant="default" size="sm" onClick={() => setShowCreate(true)}>
               <Plus size={16} /> {lang.newPage}
             </Button>
           </div>

@@ -1,33 +1,24 @@
 import { useLibrary } from './useLibrary';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { Button, TooltipProvider } from '../../components/ui';
+import { Plus, Trash2 } from 'lucide-react';
+import { Button } from '../../components/ui';
 import { useAlertStore } from '../../store/alertStore';
 import { useUIStore } from '../../store/uiStore';
 import { getCollection, listEntries, removeCollection, removeEntry } from './blog.service';
 import { formError } from './collection.service';
 import { PublicFields } from './PublicFields';
 import type { BlogCollection, BlogEntry } from './types';
-import {
-  Workspace,
-  primary,
-  rowStyle,
-  headerStyle,
-  titleStyle,
-  iconStyle,
-  muted,
-} from './CollectionWorkspace';
+import { Workspace } from './CollectionWorkspace';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { DataTable } from '../../components/shared/DataTable';
+import { LoadingState, EmptyState, ErrorState } from '../../components/shared/Feedback';
 
 export default function BlogLibrary() {
   const [params] = useSearchParams();
   const collectionId = params.get('collectionId') ?? params.get('type');
   if (!collectionId) return <Navigate to=".." relative="path" replace />;
-  return (
-    <TooltipProvider>
-      <BlogEntries key={collectionId} collectionId={collectionId} />
-    </TooltipProvider>
-  );
+  return <BlogEntries key={collectionId} collectionId={collectionId} />;
 }
 
 function BlogEntries({ collectionId }: { collectionId: string }) {
@@ -92,52 +83,80 @@ function BlogEntries({ collectionId }: { collectionId: string }) {
 
   return (
     <Workspace library={library} current={collection?.name}>
-      {error && <p role="alert">{error}</p>}
-      {!collection && !error && <p role="status">{vi ? 'Đang tải…' : 'Loading…'}</p>}
+      {error && <ErrorState message={error} />}
+      {!collection && !error && <LoadingState label={vi ? 'Đang tải…' : 'Loading…'} />}
       {collection && (
         <>
-          <div className={headerStyle}>
-            <div>
-              <h1 className={titleStyle}>{collection.name}</h1>
-              <p>
+          <PageHeader
+            title={collection.name}
+            description={
+              <>
                 Blog · {entries.length} {vi ? 'bài viết' : 'entries'}
-              </p>
-            </div>
-            <Link className={primary} to={'new?collectionId=' + collection.id}>
-              <Plus size={16} aria-hidden />
-              {vi ? 'Viết bài' : 'New entry'}
-            </Link>
-          </div>
+              </>
+            }
+          >
+            <Button variant="default" asChild>
+              <Link to={'new?collectionId=' + collection.id}>
+                <Plus size={16} aria-hidden />
+                {vi ? 'Viết bài' : 'New entry'}
+              </Link>
+            </Button>
+          </PageHeader>
           <section className="min-w-0" aria-label={collection.name}>
             <PublicFields collection={collection} vi={vi} />
-            {entries.length === 0 && <p className={muted}>{vi ? 'Chưa có bài viết.' : 'No entries yet.'}</p>}
-            {entries.map((entry) => (
-              <div className="flex items-center gap-2" key={entry.id}>
-                <Link className={rowStyle} to={entry.id + '/edit?collectionId=' + collection.id}>
-                  <span className="min-w-0 flex-1 truncate">
-                    <strong>{entry.blog.title}</strong>
-                    <code className={'ml-2 text-xs ' + muted}>{entry.blog.slug}</code>
-                  </span>
-                  <small>{status[entry.status]}</small>
-                  <ChevronRight size={16} aria-hidden />
-                </Link>
-                <Button
-                  className={iconStyle}
-                  title={(vi ? 'Xóa bài ' : 'Delete entry ') + entry.blog.title}
-                  disabled={busy}
-                  onClick={() => void confirmRemoval(entry)}
-                >
-                  <Trash2 size={16} aria-hidden />
-                </Button>
-              </div>
-            ))}
+            {entries.length === 0 && <EmptyState title={vi ? 'Chưa có bài viết.' : 'No entries yet.'} />}
+            {entries.length > 0 && (
+              <DataTable
+                label={collection.name}
+                rows={entries}
+                rowKey={(entry) => entry.id}
+                columns={[
+                  {
+                    key: 'entry',
+                    header: vi ? 'Bài viết' : 'Entry',
+                    cell: (entry) => (
+                      <Link
+                        className="flex after:absolute after:inset-0"
+                        to={entry.id + '/edit?collectionId=' + collection.id}
+                      >
+                        <span className="min-w-0 flex-1 truncate">
+                          <strong>{entry.blog.title}</strong>
+                          <code className="ml-2 text-xs text-[var(--color-text-muted)]">
+                            {entry.blog.slug}
+                          </code>
+                        </span>
+                      </Link>
+                    ),
+                  },
+                  {
+                    key: 'status',
+                    header: vi ? 'Trạng thái' : 'Status',
+                    className: 'w-28 text-right text-xs',
+                    cell: (entry) => status[entry.status],
+                  },
+                  {
+                    key: 'delete',
+                    header: <span className="sr-only">{vi ? 'Xóa' : 'Delete'}</span>,
+                    className: 'w-12 p-1',
+                    cell: (entry) => (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="relative"
+                        title={(vi ? 'Xóa bài ' : 'Delete entry ') + entry.blog.title}
+                        disabled={busy}
+                        onClick={() => void confirmRemoval(entry)}
+                      >
+                        <Trash2 size={16} aria-hidden />
+                      </Button>
+                    ),
+                  },
+                ]}
+              />
+            )}
           </section>
           <div className="mt-6 flex justify-end">
-            <Button
-              className="flex min-h-10 items-center gap-2 text-[var(--color-error)]"
-              disabled={busy}
-              onClick={() => void confirmRemoval()}
-            >
+            <Button variant="destructive" disabled={busy} onClick={() => void confirmRemoval()}>
               <Trash2 size={15} aria-hidden />
               {vi ? 'Xóa Collection' : 'Delete collection'}
             </Button>

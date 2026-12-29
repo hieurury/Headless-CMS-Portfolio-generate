@@ -4,7 +4,10 @@ import { ChevronRight, Files, Table2, Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui';
 import { BlogCollectionModal } from './BlogCollectionModal';
-import { Workspace, action, primary, rowStyle, titleStyle, headerStyle, muted } from './CollectionWorkspace';
+import { Workspace } from './CollectionWorkspace';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { DataTable } from '../../components/shared/DataTable';
+import { LoadingState, EmptyState, ErrorState } from '../../components/shared/Feedback';
 import { collections, formError, type CustomCollection } from './collection.service';
 import { entryCaption, type Translate } from './formValues';
 import type { Entry } from './types';
@@ -48,13 +51,9 @@ function Entries({ type, t }: { type: CustomCollection; t: Translate }) {
     );
   return (
     <>
-      <div className={headerStyle}>
-        <div>
-          <h1 className={titleStyle}>{type.name}</h1>
-          <p className={'mt-2 wrap-anywhere ' + muted}>{type.fields.map((f) => f.label).join(' · ')}</p>
-        </div>
+      <PageHeader title={type.name} description={type.fields.map((f) => f.label).join(' · ')}>
         <Button
-          className={primary}
+          variant="default"
           disabled={!rows}
           onClick={() => {
             setSaved(false);
@@ -64,43 +63,60 @@ function Entries({ type, t }: { type: CustomCollection; t: Translate }) {
           <Plus size={16} />
           {t('Thêm bản ghi', 'New entry')}
         </Button>
-      </div>
+      </PageHeader>
       {saved && <p role="status">{t('Đã lưu bản ghi.', 'Entry saved.')}</p>}
-      {error && <p role="alert">{error}</p>}
-      {!rows && !error && <p>{t('Đang tải…', 'Loading…')}</p>}
+      {error && <ErrorState message={error} />}
+      {!rows && !error && <LoadingState label={t('Đang tải…', 'Loading…')} />}
       {rows?.length === 0 && (
-        <p className={'py-12 text-center ' + muted}>
-          {t(
+        <EmptyState
+          title={t(
             'Chưa có bản ghi. Chọn “Thêm bản ghi” để nhập dữ liệu.',
             'No entries yet. Choose “New entry” to enter data.',
           )}
-        </p>
+        />
       )}
-      {rows?.map((row) => (
-        <Button
-          className={rowStyle}
-          key={row.id}
-          onClick={() => {
-            setSaved(false);
-            setEdit(row);
-          }}
-        >
-          <span className="flex-1 truncate">
-            <strong className="font-medium">{entryCaption(row, true)}</strong>
-          </span>
-          <small>
+      {!!rows?.length && (
+        <DataTable
+          label={type.name}
+          rows={rows}
+          rowKey={(row) => row.id}
+          columns={[
             {
-              {
-                draft: t('Bản nháp', 'Draft'),
-                published: t('Đã xuất bản', 'Published'),
-                archived: t('Đã lưu trữ', 'Archived'),
-                scheduled: t('Đã lên lịch', 'Scheduled'),
-              }[row.status]
-            }
-          </small>
-          <ChevronRight size={16} />
-        </Button>
-      ))}
+              key: 'caption',
+              header: t('Bản ghi', 'Entry'),
+              cell: (row) => (
+                <Button
+                  className="block w-full truncate text-left font-medium after:absolute after:inset-0"
+                  onClick={() => {
+                    setSaved(false);
+                    setEdit(row);
+                  }}
+                >
+                  {entryCaption(row, true)}
+                </Button>
+              ),
+            },
+            {
+              key: 'status',
+              header: t('Trạng thái', 'Status'),
+              className: 'w-32 text-right text-xs',
+              cell: (row) => (
+                <span className="inline-flex items-center gap-2">
+                  {
+                    {
+                      draft: t('Bản nháp', 'Draft'),
+                      published: t('Đã xuất bản', 'Published'),
+                      archived: t('Đã lưu trữ', 'Archived'),
+                      scheduled: t('Đã lên lịch', 'Scheduled'),
+                    }[row.status]
+                  }
+                  <ChevronRight size={16} />
+                </span>
+              ),
+            },
+          ]}
+        />
+      )}
     </>
   );
 }
@@ -117,8 +133,8 @@ export default function CollectionsPage() {
   const current = create ? t('Tạo Collection', 'New collection') : selected?.name;
   return (
     <Workspace library={library} current={current}>
-      {typeError && <p role="alert">{typeError}</p>}
-      {!types && !typeError && <p role="status">{t('Đang tải…', 'Loading…')}</p>}
+      {typeError && <ErrorState message={typeError} />}
+      {!types && !typeError && <LoadingState label={t('Đang tải…', 'Loading…')} />}
       {types &&
         (create ? (
           <SchemaBuilder
@@ -134,72 +150,87 @@ export default function CollectionsPage() {
           selected?.kind === 'custom' ? (
             <Entries key={id} type={selected} t={t} />
           ) : (
-            <p role="alert">{t('Không tìm thấy Collection.', 'Collection not found.')}</p>
+            <ErrorState message={t('Không tìm thấy Collection.', 'Collection not found.')} />
           )
         ) : (
           <>
-            <div className={headerStyle}>
-              <h1 className={titleStyle}>Collections</h1>
-              <div className="flex flex-wrap gap-2">
-                <Button className={action} onClick={() => setCreatingBlog(true)}>
-                  <Plus size={16} />
-                  {t('Tạo Blog', 'New blog')}
-                </Button>
-                <Link className={primary} to="?new=1">
-                  <Plus size={16} />
-                  {t('Tạo Collection', 'New collection')}
-                </Link>
-              </div>
-            </div>
-            <p className={'mb-7 ' + muted}>
-              {t(
+            <PageHeader
+              title="Collections"
+              description={t(
                 'Chọn Collection để quản lý bản ghi. Chọn dự án trong Nguồn dự án để cấp quyền đọc.',
                 'Open a collection to manage entries. Choose a project under Project sources to manage access.',
               )}
-            </p>
+            >
+              <Button variant="outline" onClick={() => setCreatingBlog(true)}>
+                <Plus size={16} />
+                {t('Tạo Blog', 'New blog')}
+              </Button>
+              <Button variant="default" asChild>
+                <Link to="?new=1">
+                  <Plus size={16} />
+                  {t('Tạo Collection', 'New collection')}
+                </Link>
+              </Button>
+            </PageHeader>
             {types.length === 0 ? (
-              <p className="border-t border-[var(--color-border)] py-10">
-                {t(
+              <EmptyState
+                title={t(
                   'Tạo Collection đầu tiên để thêm trường và nhập dữ liệu.',
                   'Create your first collection to define fields and add entries.',
                 )}
-              </p>
+              />
             ) : (
-              <div>
-                <div
-                  className={
-                    'grid grid-cols-[1fr_64px_16px] items-center gap-3 border-b border-[var(--color-border-hover)] px-3 pb-3 text-xs sm:grid-cols-[1fr_80px_90px_16px] ' +
-                    muted
-                  }
-                >
-                  <span>{t('Tên Collection', 'Collection')}</span>
-                  <span className="text-right">{t('Số trường', 'Fields')}</span>
-                  <span className="hidden text-right sm:block">{t('Dự án', 'Projects')}</span>
-                </div>
-                {types.map((type) => (
-                  <Link to={collectionUrl(root, type)} key={type.id} className={rowStyle}>
-                    {type.kind === 'blog' ? (
-                      <Files size={18} className={muted} />
-                    ) : (
-                      <Table2 size={18} className={muted} />
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <strong className="block truncate font-medium">{type.name}</strong>
-                      <span className={'mt-1 block truncate text-xs ' + muted}>
-                        {type.kind === 'blog'
-                          ? 'Blog · /' + type.blog.slug
-                          : type.fields.map((f) => f.key).join(' · ')}
-                      </span>
-                    </span>
-                    <span className="w-16 text-right tabular-nums sm:w-20">{type.fields.length}</span>
-                    <span className="hidden w-[90px] text-right tabular-nums sm:block">
-                      {projects?.filter((p) => p.sources.some((source) => source.collectionId === type.id))
-                        .length ?? '—'}
-                    </span>
-                    <ChevronRight className={muted} size={16} />
-                  </Link>
-                ))}
-              </div>
+              <DataTable
+                label="Collections"
+                rows={types}
+                rowKey={(type) => type.id}
+                columns={[
+                  {
+                    key: 'name',
+                    header: t('Tên Collection', 'Collection'),
+                    cell: (type) => (
+                      <Link
+                        to={collectionUrl(root, type)}
+                        className="flex items-center gap-3 after:absolute after:inset-0"
+                      >
+                        {type.kind === 'blog' ? (
+                          <Files size={18} className="text-[var(--color-text-muted)]" />
+                        ) : (
+                          <Table2 size={18} className="text-[var(--color-text-muted)]" />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <strong className="block truncate font-medium">{type.name}</strong>
+                          <span className="mt-1 block truncate text-xs text-[var(--color-text-muted)]">
+                            {type.kind === 'blog'
+                              ? 'Blog · /' + type.blog.slug
+                              : type.fields.map((f) => f.key).join(' · ')}
+                          </span>
+                        </span>
+                      </Link>
+                    ),
+                  },
+                  {
+                    key: 'fields',
+                    header: t('Số trường', 'Fields'),
+                    className: 'w-24 text-right tabular-nums',
+                    cell: (type) => type.fields.length,
+                  },
+                  {
+                    key: 'projects',
+                    header: t('Dự án', 'Projects'),
+                    className: 'hidden w-28 text-right tabular-nums sm:table-cell',
+                    cell: (type) =>
+                      projects?.filter((p) => p.sources.some((source) => source.collectionId === type.id))
+                        .length ?? '—',
+                  },
+                  {
+                    key: 'open',
+                    header: <span className="sr-only">{t('Mở', 'Open')}</span>,
+                    className: 'w-9 px-2',
+                    cell: () => <ChevronRight size={16} />,
+                  },
+                ]}
+              />
             )}
           </>
         ))}

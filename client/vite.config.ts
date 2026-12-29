@@ -25,8 +25,9 @@ export default defineConfig(({ mode }) => {
       },
     },
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
-        '@': '/src',
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
   }

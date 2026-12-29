@@ -9,16 +9,23 @@ import {
 } from 'radix-ui';
 import { Check, ChevronDown, Copy, Search } from 'lucide-react';
 import clsx from 'clsx';
+import { cn } from '@/lib/utils';
 import { useUIStore } from '../../store/uiStore';
 import { ScrollArea } from './scroll';
 import './fields.css';
 
 export function Input({ bare, className, ...props }: ComponentProps<'input'> & { bare?: boolean }) {
-  return <input {...props} className={clsx(!bare && 'ui-field', className)} />;
+  return <input {...props} data-slot="input" className={cn(!bare && 'ui-field', className)} />;
 }
 
 export function Textarea({ bare, className, ...props }: ComponentProps<'textarea'> & { bare?: boolean }) {
-  return <textarea {...props} className={clsx(!bare && 'ui-field leading-relaxed', className)} />;
+  return (
+    <textarea
+      {...props}
+      data-slot="textarea"
+      className={cn(!bare && 'ui-field leading-relaxed', className)}
+    />
+  );
 }
 
 interface ChoiceProps {
@@ -55,9 +62,10 @@ export function Select({
       }}
     >
       <Choices.Trigger
+        data-slot="select-trigger"
         autoFocus={autoFocus}
         aria-label={label}
-        className={clsx('ui-field ui-select flex items-center justify-between gap-1', className)}
+        className={cn('ui-field ui-select flex items-center justify-between gap-1', className)}
       >
         <Choices.Value placeholder={placeholder ?? value} />
         <Choices.Icon>
@@ -66,6 +74,7 @@ export function Select({
       </Choices.Trigger>
       <Choices.Portal>
         <Choices.Content
+          data-slot="select-content"
           position="popper"
           align="start"
           sideOffset={4}

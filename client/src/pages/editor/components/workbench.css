@@ -94,7 +94,7 @@
   height: 42px !important;
 }
 .editor-path,
-.editor-path > span,
+.editor-path > ol,
 .editor-path button {
   display: flex;
   align-items: center;

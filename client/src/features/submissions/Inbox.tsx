@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Trash2 } from 'lucide-react';
-import { Button, Combobox, Dialog, Select } from '../../components/ui';
+import { useParams } from 'react-router-dom';
+import { ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Trash2 } from 'lucide-react';
+import { Button, Combobox, Select } from '../../components/ui';
 import { useUIStore } from '../../store/uiStore';
 import {
   listSubmissions,
@@ -12,8 +12,10 @@ import {
   type SubmissionQuery,
 } from './service';
 
-const action =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded px-3 text-sm font-medium transition-colors hover:bg-[var(--color-surface-2)] disabled:opacity-50';
+import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { LoadingState, ErrorState, EmptyState, ConfirmDialog } from '../../components/shared/Feedback';
+
 const muted = 'text-[var(--color-text-muted)]';
 
 function display(value: string | number | boolean, vi: boolean) {
@@ -124,39 +126,40 @@ function ProjectInbox({ projectId }: { projectId: string }) {
     }
   }
 
+  const { username } = useParams();
+  const title = t('Phản hồi biểu mẫu', 'Form submissions');
   const pages = data ? Math.ceil(data.total / data.pageSize) : 0;
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 text-sm text-[var(--color-text)] sm:px-8 sm:py-10">
-      <Link className={`${action} ${muted} -ml-3`} to=".." relative="path">
-        <ArrowLeft size={16} aria-hidden /> {t('Về dự án', 'Back to project')}
-      </Link>
-      <div className="my-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold">
-          {t('Phản hồi biểu mẫu', 'Form submissions')}
-        </h1>
-        <Button className={action} disabled={!data && !error} onClick={() => load({ ...query, page: 1 })}>
+    <DashboardLayout
+      breadcrumbs={[
+        {
+          label: t('Về dự án', 'Back to project'),
+          to: '/' + username + '/dashboard/portfolios/' + projectId,
+        },
+        { label: title },
+      ]}
+    >
+      <PageHeader title={title} headingRef={heading}>
+        <Button variant="outline" disabled={!data && !error} onClick={() => load({ ...query, page: 1 })}>
           <RefreshCw size={15} aria-hidden /> {t('Làm mới', 'Refresh')}
         </Button>
-      </div>
+      </PageHeader>
       {error ? (
-        <p role="alert">
-          {error === 'unavailable'
-            ? t(
-                'Dự án không tồn tại hoặc bạn không có quyền xem phản hồi.',
-                'Project unavailable or access denied.',
-              )
-            : t(
-                'Không tải được phản hồi. Hãy kiểm tra kết nối và làm mới.',
-                'Could not load submissions. Check your connection and refresh.',
-              )}
-        </p>
+        <ErrorState
+          message={
+            error === 'unavailable'
+              ? t(
+                  'Dự án không tồn tại hoặc bạn không có quyền xem phản hồi.',
+                  'Project unavailable or access denied.',
+                )
+              : t(
+                  'Không tải được phản hồi. Hãy kiểm tra kết nối và làm mới.',
+                  'Could not load submissions. Check your connection and refresh.',
+                )
+          }
+        />
       ) : !data ? (
-        <div role="status" className={muted}>
-          {t('Đang tải phản hồi…', 'Loading submissions…')}
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="mt-3 h-16 rounded bg-[var(--color-surface)]" />
-          ))}
-        </div>
+        <LoadingState label={t('Đang tải phản hồi…', 'Loading submissions…')} />
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
@@ -170,20 +173,25 @@ function ProjectInbox({ projectId }: { projectId: string }) {
             </span>
           </div>
           {!data.items.length && (
-            <div className="py-12 text-center">
-              <h2 className="text-base font-medium">{t('Chưa có phản hồi', 'No submissions yet')}</h2>
-              {query.form ? (
-                <Button className={action} onClick={() => load({ page: 1 })}>
-                  {t('Xem tất cả', 'Show all forms')}
-                </Button>
-              ) : (
-                <p className={`mt-2 ${muted}`}>
-                  {t(
-                    'Thêm biểu mẫu vào trang rồi xuất bản. Khi khách gửi biểu mẫu, bạn sẽ thấy phản hồi ở đây.',
-                    'Publish a page with a form. When a visitor submits it, their response will appear here.',
-                  )}
-                </p>
-              )}
+            <div className="mt-6">
+              <EmptyState
+                title={t('Chưa có phản hồi', 'No submissions yet')}
+                description={
+                  !query.form
+                    ? t(
+                        'Thêm biểu mẫu vào trang rồi xuất bản. Khi khách gửi biểu mẫu, bạn sẽ thấy phản hồi ở đây.',
+                        'Publish a page with a form. When a visitor submits it, their response will appear here.',
+                      )
+                    : undefined
+                }
+                action={
+                  query.form && (
+                    <Button variant="outline" onClick={() => load({ page: 1 })}>
+                      {t('Xem tất cả', 'Show all forms')}
+                    </Button>
+                  )
+                }
+              />
             </div>
           )}
           <ul className="divide-y divide-[var(--color-border)]">
@@ -241,7 +249,8 @@ function ProjectInbox({ projectId }: { projectId: string }) {
                         </p>
                       )}
                       <Button
-                        className={`${action} mt-4 text-[var(--color-error)]`}
+                        variant="destructive"
+                        className="mt-4"
                         onClick={(event) => {
                           trigger.current = event.currentTarget;
                           setDeleteFailed(false);
@@ -262,7 +271,7 @@ function ProjectInbox({ projectId }: { projectId: string }) {
               className="mt-5 flex items-center justify-between border-t border-[var(--color-border)] pt-3"
             >
               <Button
-                className={action}
+                variant="outline"
                 disabled={data.page <= 1}
                 onClick={() => load({ ...query, page: data.page - 1 })}
               >
@@ -272,7 +281,7 @@ function ProjectInbox({ projectId }: { projectId: string }) {
                 {data.page} / {pages}
               </span>
               <Button
-                className={action}
+                variant="outline"
                 disabled={data.page >= pages}
                 onClick={() => load({ ...query, page: data.page + 1 })}
               >
@@ -283,39 +292,30 @@ function ProjectInbox({ projectId }: { projectId: string }) {
         </>
       )}
       {target && (
-        <Dialog
+        <ConfirmDialog
           title={t('Xóa phản hồi?', 'Delete submission?')}
-          className="w-[26rem] overflow-y-auto p-5"
+          destructive
           busy={deleting}
-          onClose={cancelDelete}
-        >
-          <h2 className="text-lg font-semibold">{t('Xóa phản hồi?', 'Delete submission?')}</h2>
-          <p className="my-3 text-sm [overflow-wrap:anywhere]">
-            {target.formName} · {time.format(new Date(target.createdAt))}.{' '}
-            {t('Bạn không thể hoàn tác thao tác này.', 'This cannot be undone.')}
-          </p>
-          {deleteFailed && (
-            <p role="alert" className="mb-3 text-sm">
-              {t(
-                'Xóa thất bại. Hãy làm mới danh sách rồi thử lại.',
-                'Delete failed. Refresh the list and try again.',
-              )}
-            </p>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button className={action} disabled={deleting} onClick={cancelDelete}>
-              {t('Hủy', 'Cancel')}
-            </Button>
-            <Button
-              className={`${action} border border-[var(--color-error-border)] text-[var(--color-error)]`}
-              disabled={deleting}
-              onClick={confirmDelete}
-            >
-              {deleting ? t('Đang xóa…', 'Deleting…') : t('Xóa vĩnh viễn', 'Delete permanently')}
-            </Button>
-          </div>
-        </Dialog>
+          onCancel={cancelDelete}
+          onConfirm={confirmDelete}
+          description={
+            <>
+              {target.formName} · {time.format(new Date(target.createdAt))}.{' '}
+              {t('Bạn không thể hoàn tác thao tác này.', 'This cannot be undone.')}
+            </>
+          }
+          error={
+            deleteFailed
+              ? t(
+                  'Xóa thất bại. Hãy làm mới danh sách rồi thử lại.',
+                  'Delete failed. Refresh the list and try again.',
+                )
+              : undefined
+          }
+          cancelLabel={t('Hủy', 'Cancel')}
+          confirmLabel={deleting ? t('Đang xóa…', 'Deleting…') : t('Xóa vĩnh viễn', 'Delete permanently')}
+        />
       )}
-    </main>
+    </DashboardLayout>
   );
 }

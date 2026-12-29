@@ -31,9 +31,11 @@ Tại M7, build backend và frontend development thành công. Đạt 99 ca back
 
 **[M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md)** đã triển khai cục bộ và chuyển MongoDB sau khi thử khôi phục. Đã gỡ Post, PostType và adapter. Build đạt, kiểm tra 99 ca backend, 29 ca client, 69 ca HTTP, 1 ca migration, Chrome và Nest với DB đã chuyển. Xem [kế hoạch ban đầu](../task/task-55.md) và [báo cáo](../task/task-57.md). Đã push [c4b6899](../task/task-58.md).
 
-**[M8 · Biểu mẫu và phản hồi](M8_FORMS.md)** đã triển khai trên local. Hộp thư tách khỏi Entry, chỉ chủ dự án có quyền đọc và xóa. Build đạt, 100 ca backend, 32 ca client, 75 ca HTTP với MongoDB Docker, 1 ca migration và luồng Chrome gửi thật đến khi xóa. Xem [task 59](../task/task-59.md). M8 chưa commit. Mốc kế tiếp là M9.
+**[M8 · Biểu mẫu và phản hồi](M8_FORMS.md)** đã push cùng giao diện Collections tại [e4bd2f0](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/e4bd2f0d4855d98f0267be5931b526e9897c68d3). Hộp thư tách khỏi Entry, chỉ chủ dự án có quyền đọc và xóa. Build đạt, 100 ca backend, 32 ca client, 75 ca HTTP với MongoDB Docker, 1 ca migration và luồng Chrome gửi thật đến khi xóa. Xem [task 59](../task/task-59.md). Đã đối chiếu SHA trên origin trong [task 61](../task/task-61.md).
 
-**[Điều hướng Collections và quyền dự án](../task/task-60.md)** đã cập nhật trên local. [Figma](https://www.figma.com/design/LdqZsqBXBDGdalmNIlt7Iw?node-id=2-147) có 8 màn hình. Thanh bên dẫn thẳng đến từng dự án, quyền của mỗi nguồn nằm trong một tab riêng. Đã kiểm tra build, ESLint phần Collections, 32 ca client và luồng lưu thật trong Chrome với Nest và MongoDB riêng.
+**[Điều hướng Collections và quyền dự án](../task/task-60.md)** đã push cùng M8. [Figma](https://www.figma.com/design/LdqZsqBXBDGdalmNIlt7Iw?node-id=2-147) có 8 màn hình. Thanh bên dẫn thẳng đến từng dự án, quyền của mỗi nguồn nằm trong một tab riêng. Đã kiểm tra build, ESLint phần Collections, 32 ca client và luồng lưu thật trong Chrome với Nest và MongoDB riêng.
+
+**[M8.1 · Bộ UI dùng chung](M8_1_DESIGN_SYSTEM.md)** đã triển khai trên local. Đã chuẩn hóa breadcrumb, khung trang, bảng, nút và hộp xác nhận với shadcn/ui, Radix và Tailwind. Sửa lệch phiên bản React và React DOM trong lockfile M8. Build đạt, 100 ca backend, 75 ca HTTP và 37 ca client đạt. Đã kiểm tra Chrome với MongoDB riêng. Xem [task 62](../task/task-62.md). Mốc kế tiếp là M9.
 
 ## Tiếp tục ở đâu
 

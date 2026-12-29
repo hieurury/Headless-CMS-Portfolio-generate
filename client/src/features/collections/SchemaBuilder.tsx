@@ -1,5 +1,5 @@
 import { Button, Checkbox, Combobox, Input, Select } from '../../components/ui';
-import { action, iconStyle, primary, titleStyle } from './CollectionWorkspace';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { collections, formError, type CustomCollection } from './collection.service';
@@ -190,7 +190,8 @@ function Fields({
                 {t('Bắt buộc', 'Required')}
               </label>
               <Button
-                className={iconStyle}
+                variant="ghost"
+                size="icon"
                 type="button"
                 aria-label={t('Xóa trường', 'Remove field') + ' ' + (i + 1)}
                 onClick={() => onChange(fields.filter((f) => f.id !== field.id))}
@@ -207,7 +208,12 @@ function Fields({
           </fieldset>
         );
       })}
-      <Button type="button" className={action + ' w-fit'} onClick={() => onChange([...fields, blankField()])}>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-fit"
+        onClick={() => onChange([...fields, blankField()])}
+      >
         <Plus size={15} />
         {t('Thêm trường', 'Add field')}
       </Button>
@@ -254,7 +260,7 @@ export function SchemaBuilder({
       }}
     >
       <fieldset disabled={busy} className="grid min-w-0 gap-5 [&_input]:min-h-10">
-        <h1 className={titleStyle}>{t('Tạo Collection', 'New collection')}</h1>
+        <PageHeader title={t('Tạo Collection', 'New collection')} />
         <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]">
           {t('Tên Collection', 'Collection name')}
           <Input
@@ -282,10 +288,10 @@ export function SchemaBuilder({
         />
         {error && <p role="alert">{error.message}</p>}
         <div className="mt-5 flex justify-end gap-2 border-t border-[var(--color-border)] pt-5">
-          <Button type="button" className={action} onClick={cancel}>
+          <Button type="button" variant="outline" onClick={cancel}>
             {t('Hủy', 'Cancel')}
           </Button>
-          <Button className={primary} type="submit">
+          <Button variant="default" type="submit">
             {t('Tạo Collection', 'Create collection')}
           </Button>
         </div>
