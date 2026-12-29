@@ -35,7 +35,9 @@ Tại M7, build backend và frontend development thành công. Đạt 99 ca back
 
 **[Điều hướng Collections và quyền dự án](../task/task-60.md)** đã push cùng M8. [Figma](https://www.figma.com/design/LdqZsqBXBDGdalmNIlt7Iw?node-id=2-147) có 8 màn hình. Thanh bên dẫn thẳng đến từng dự án, quyền của mỗi nguồn nằm trong một tab riêng. Đã kiểm tra build, ESLint phần Collections, 32 ca client và luồng lưu thật trong Chrome với Nest và MongoDB riêng.
 
-**[M8.1 · Bộ UI dùng chung](M8_1_DESIGN_SYSTEM.md)** đã triển khai trên local. Đã chuẩn hóa breadcrumb, khung trang, bảng, nút và hộp xác nhận với shadcn/ui, Radix và Tailwind. Sửa lệch phiên bản React và React DOM trong lockfile M8. Build đạt, 100 ca backend, 75 ca HTTP và 37 ca client đạt. Đã kiểm tra Chrome với MongoDB riêng. Xem [task 62](../task/task-62.md). Mốc kế tiếp là M9.
+**[M8.1 · Bộ UI dùng chung](M8_1_DESIGN_SYSTEM.md)** đã push tại [ceaca3a](https://github.com/hieurury/Headless-CMS-Portfolio-generate/commit/ceaca3a547c7812e8ea57f87a1149fb223a478d3). Xem [task 63](../task/task-63.md). Đã chuẩn hóa breadcrumb, khung trang, bảng, nút và hộp xác nhận với shadcn/ui, Radix và Tailwind. Sửa lệch phiên bản React và React DOM trong lockfile M8. Build đạt, 100 ca backend, 75 ca HTTP và 37 ca client đạt. Đã kiểm tra Chrome với MongoDB riêng. Xem [task 62](../task/task-62.md).
+
+**[M8.2 · Điều hướng dashboard](M8_2_DASHBOARD_NAVIGATION.md)** nằm trên nhánh `codex/refactor-posttype-post`. Dự án, Collections, nguồn dự án, Blog, Media và hộp thư có chung khung điều hướng. Đã kiểm tra 165 ca client, 100 ca backend, 75 ca HTTP với MongoDB Docker và luồng trên Chrome. Ba khung desktop trên Figma đã tạo, các biến thể mobile và liên kết prototype chưa có trên Figma do hạn mức Starter. Xem [task 64](../task/task-64.md) và [task 65](../task/task-65.md). Mốc tiếp theo là M9.
 
 ## Tiếp tục ở đâu
 

@@ -8,10 +8,12 @@ export function Workspace({
   library,
   children,
   current,
+  editor,
 }: {
   library: ReturnType<typeof useLibrary>;
   children: ReactNode;
   current?: string;
+  editor?: { label: string; returnTo: string };
 }) {
   const { root, t, types, projects, projectError, typeError } = library;
   const { projectId } = useParams();
@@ -24,13 +26,23 @@ export function Workspace({
   const overview = sources ? root + '/projects' : root;
   return (
     <DashboardLayout
-      breadcrumbs={current ? [{ label: heading, to: overview }, { label: current }] : [{ label: heading }]}
+      breadcrumbs={
+        editor && current
+          ? [
+              { label: heading, to: overview },
+              { label: current, to: editor.returnTo },
+              { label: editor.label },
+            ]
+          : current
+            ? [{ label: heading, to: overview }, { label: current }]
+            : [{ label: heading }]
+      }
       sidebar={{
         label: t('Quản lý dữ liệu', 'Manage data'),
         searchLabel: t('Tìm Collection hoặc dự án', 'Find a collection or project'),
         sections: [
           {
-            label: 'Collections',
+            label: t('Bản ghi', 'Entries'),
             to: root,
             active: !sources && !selected && !search,
             icon: <Database size={16} />,

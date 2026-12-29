@@ -7,19 +7,38 @@ import type { Page } from '../../core/types/layout.types';
 import { usePageStore } from '../../features/pages/pageStore';
 import { useUIStore } from '../../store/uiStore';
 import { CATEGORY_LABELS } from '../../core/types/layout.types';
-import { UserNavMenu } from '../../components/common/UserNavMenu';
 import { CategoryPicker } from '../../components/common/CategoryPicker';
-import { PageBreadcrumb } from '../../components/layout/DashboardLayout';
+import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { Button, Dialog, Input, ScrollArea, TooltipProvider } from '../../components/ui';
 import { TemplatePicker } from '../../features/templates/TemplatePicker';
 import { createTemplatePage } from '../../features/templates/service';
 import { formError } from '../../features/collections/collection.service';
 import { t } from '../../i18n';
 import {
-  Plus, FileText, Eye, Trash2,
-  Loader2, Code2, ChevronRight, Pencil, Globe, Lock, Check,
-  Folder, Briefcase, Code, Palette, Laptop, Camera, Book, Video, Image as ImageIcon, Sun, Moon,
-  Inbox, Layers, X,
+  Plus,
+  FileText,
+  Eye,
+  Trash2,
+  Loader2,
+  Code2,
+  ChevronRight,
+  Pencil,
+  Globe,
+  Lock,
+  Check,
+  Folder,
+  Briefcase,
+  Code,
+  Palette,
+  Laptop,
+  Camera,
+  Book,
+  Video,
+  Image as ImageIcon,
+  Inbox,
+  Layers,
+  X,
 } from 'lucide-react';
 import { useAuthStore } from '../../features/auth/authStore';
 import { useAlertStore } from '../../store/alertStore';
@@ -40,9 +59,10 @@ const ICONS = [
 export const PortfolioDetailPage: React.FC = () => {
   const { portfolioId } = useParams<{ portfolioId: string }>();
   const navigate = useNavigate();
-  const { current: portfolio, fetchOne } = usePortfolioStore();
+  const { current, fetchOne } = usePortfolioStore();
+  const portfolio = current?._id === portfolioId ? current : null;
   const { pages, fetchAll, create, remove, update, publish, isLoading } = usePageStore();
-  const { theme, language, toggleTheme, toggleLanguage } = useUIStore();
+  const { language } = useUIStore();
   const { user } = useAuthStore();
   const { showConfirm, showAlert } = useAlertStore();
   const draft = t(language).editor.draft;
@@ -51,13 +71,15 @@ export const PortfolioDetailPage: React.FC = () => {
     if (!portfolioId || publishing) return;
     const prompt = page.isPublished
       ? draft.confirmUnpublish
-      : [draft.confirmPublish, page.slug, portfolio?.isPublished ? '' : draft.privateSite].filter(Boolean).join(' ');
-    if (!await showConfirm(prompt)) return;
+      : [draft.confirmPublish, page.slug, portfolio?.isPublished ? '' : draft.privateSite]
+          .filter(Boolean)
+          .join(' ');
+    if (!(await showConfirm(prompt))) return;
     setPublishing(page._id);
     try {
       if (page.isPublished) await update(portfolioId, page._id, { isPublished: false });
       else await publish(portfolioId, page._id);
-    } catch(error) {
+    } catch (error) {
       const message = isAxiosError(error) && error.response?.data?.message;
       showAlert(typeof message === 'string' ? message : draft.failed, 'error');
     } finally {
@@ -149,7 +171,8 @@ export const PortfolioDetailPage: React.FC = () => {
     setCreating(true);
     setCreateError(null);
     try {
-      const slug = form.slug || (form.title === 'Home' ? '/' : `/${form.title.toLowerCase().replace(/\s+/g, '-')}`);
+      const slug =
+        form.slug || (form.title === 'Home' ? '/' : `/${form.title.toLowerCase().replace(/\s+/g, '-')}`);
       if (templateId) {
         const { pageId } = await createTemplatePage(templateId, {
           projectId: portfolioId,
@@ -158,7 +181,12 @@ export const PortfolioDetailPage: React.FC = () => {
         });
         navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}/pages/${pageId}/edit`);
       } else {
-        await create(portfolioId, { title: form.title, slug, layout: { sections: [] }, meta: { icon: form.icon } });
+        await create(portfolioId, {
+          title: form.title,
+          slug,
+          layout: { sections: [] },
+          meta: { icon: form.icon },
+        });
       }
       closeCreate();
       setForm({ title: '', slug: '', icon: 'FileText' });
@@ -171,113 +199,81 @@ export const PortfolioDetailPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/80 backdrop-blur-md">
-        <div className="container-max mx-auto px-6 h-16 flex items-center justify-between">
-          <PageBreadcrumb items={[{ label: portfolio?.title ?? '…' }]} />
-          <div className="flex shrink-0 items-center gap-2">
-            <TooltipProvider>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={toggleLanguage}
-                className="text-xs font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-                title={language === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang Tiếng Anh'}
-              >
-                {language.toUpperCase()}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={toggleTheme}
-                className="text-xs font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              >
-                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-              </Button>
-            </TooltipProvider>
+      <DashboardLayout
+        breadcrumbs={[
+          { label: language === 'vi' ? 'Dự án' : 'Projects', to: '/' + user?.username + '/dashboard' },
+          { label: portfolio?.title ?? '…' },
+        ]}
+      >
+        <PageHeader
+          title={portfolio?.title ?? '…'}
+          description={
+            <div>
+              <p className="text-[var(--color-text-muted)] text-xs sm:text-sm font-mono">
+                /{portfolio?.slug}
+              </p>
+              {(portfolio?.categories ?? []).length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap mt-2">
+                  {(portfolio?.categories ?? []).map((cat) => (
+                    <span
+                      key={cat}
+                      className="inline-flex items-center px-2 py-0.5 rounded-sm text-[10px] font-mono font-medium border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"
+                    >
+                      {CATEGORY_LABELS[cat]?.[language as 'vi' | 'en'] ?? cat}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          }
+        >
+          {/* Edit Portfolio Info */}
+          <Button
+            id="edit-portfolio-btn"
+            onClick={handleOpenEditPortfolio}
+            className="flex items-center gap-1.5 px-3 py-2 rounded text-xs font-semibold transition-all border border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)] shadow-sm"
+            title={language === 'vi' ? 'Chỉnh sửa thông tin portfolio' : 'Edit portfolio info'}
+          >
+            <Pencil size={13} />
+            <span>{lang.editPortfolio || (language === 'vi' ? 'Sửa thông tin' : 'Edit Info')}</span>
+          </Button>
 
-            {/* Separator and User Dropdown Menu */}
-            <div
-              style={{
-                width: 1,
-                height: 22,
-                background: 'var(--color-border)',
-                margin: '0 4px',
-              }}
-            />
-            <UserNavMenu />
-          </div>
-        </div>
-      </header>
-
-      <main className="container-max mx-auto px-6 py-12">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-text)] mb-1">{portfolio?.title ?? '...'}</h1>
-            <p className="text-[var(--color-text-muted)] text-xs sm:text-sm font-mono">/{portfolio?.slug}</p>
-            {(portfolio?.categories ?? []).length > 0 && (
-              <div className="flex items-center gap-1.5 flex-wrap mt-2">
-                {(portfolio?.categories ?? []).map((cat) => (
-                  <span
-                    key={cat}
-                    className="inline-flex items-center px-2 py-0.5 rounded-sm text-[10px] font-mono font-medium border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"
-                  >
-                    {CATEGORY_LABELS[cat]?.[language as 'vi' | 'en'] ?? cat}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            {/* Edit Portfolio Info */}
+          {/* Publish toggle */}
+          {portfolio && (
             <button
-              id="edit-portfolio-btn"
-              onClick={handleOpenEditPortfolio}
-              className="flex items-center gap-1.5 px-3 py-2 rounded text-xs font-semibold transition-all border border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)] shadow-sm"
-              title={language === 'vi' ? 'Chỉnh sửa thông tin portfolio' : 'Edit portfolio info'}
-            >
-              <Pencil size={13} />
-              <span>{lang.editPortfolio || (language === 'vi' ? 'Sửa thông tin' : 'Edit Info')}</span>
-            </button>
-
-            {/* Publish toggle */}
-            {portfolio && (
-              <button
-                onClick={() => {
-                  if (portfolioId) {
-                    void usePortfolioStore.getState().update(portfolioId, {
-                      isPublished: !portfolio.isPublished,
-                    });
-                  }
-                }}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded text-xs font-semibold transition-all border ${portfolio.isPublished
+              onClick={() => {
+                if (portfolioId) {
+                  void usePortfolioStore.getState().update(portfolioId, {
+                    isPublished: !portfolio.isPublished,
+                  });
+                }
+              }}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded text-xs font-semibold transition-all border ${
+                portfolio.isPublished
                   ? 'border-emerald-500/30 text-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/20 shadow-sm'
                   : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]'
-                  }`}
-                title={portfolio.isPublished ? 'Click to unpublish' : 'Click to publish'}
-              >
-                {portfolio.isPublished ? <Globe size={14} className="text-emerald-500" /> : <Lock size={14} />}
-                {portfolio.isPublished ? lang.public : lang.private}
-              </button>
-            )}
-            <Button variant="outline" size="sm" asChild>
-              <Link to={`/${user?.username}/dashboard/collections/projects/${portfolioId}`}>
-                {language === 'vi' ? 'Nguồn dữ liệu' : 'Data sources'}
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link to="submissions">
-                <Inbox size={14} aria-hidden />
-                {language === 'vi' ? 'Phản hồi' : 'Submissions'}
-              </Link>
-            </Button>
-            <Button id="create-page-btn" variant="default" size="sm" onClick={() => setShowCreate(true)}>
-              <Plus size={16} /> {lang.newPage}
-            </Button>
-          </div>
-        </div>
+              }`}
+              title={portfolio.isPublished ? 'Click to unpublish' : 'Click to publish'}
+            >
+              {portfolio.isPublished ? <Globe size={14} className="text-emerald-500" /> : <Lock size={14} />}
+              {portfolio.isPublished ? lang.public : lang.private}
+            </button>
+          )}
+          <Button variant="outline" size="sm" asChild>
+            <Link to={`/${user?.username}/dashboard/collections/projects/${portfolioId}`}>
+              {language === 'vi' ? 'Nguồn dữ liệu' : 'Data sources'}
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link to="submissions">
+              <Inbox size={14} aria-hidden />
+              {language === 'vi' ? 'Phản hồi' : 'Submissions'}
+            </Link>
+          </Button>
+          <Button id="create-page-btn" variant="default" size="sm" onClick={() => setShowCreate(true)}>
+            <Plus size={16} /> {lang.newPage}
+          </Button>
+        </PageHeader>
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
           <h2 className="flex items-center gap-2 text-sm font-medium text-[var(--color-text)]">
@@ -327,31 +323,46 @@ export const PortfolioDetailPage: React.FC = () => {
         <div className="space-y-3">
           {pages.map((storedPage) => {
             const page = getEditablePage(storedPage);
-            const IconComp = ICONS.find(ic => ic.name === page.meta?.icon)?.component || FileText;
+            const IconComp = ICONS.find((ic) => ic.name === page.meta?.icon)?.component || FileText;
             return (
-              <div key={page._id} className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-[4px] border-l-[var(--color-text)] shadow-sm hover:shadow-md rounded p-4 sm:p-5 flex items-center gap-4 transition-all duration-200 group">
+              <div
+                key={page._id}
+                className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-[4px] border-l-[var(--color-text)] shadow-sm hover:shadow-md rounded p-4 sm:p-5 flex items-center gap-4 transition-all duration-200 group"
+              >
                 <div className="w-10 h-10 rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] flex items-center justify-center shrink-0">
                   <IconComp size={18} className="text-[var(--color-text)]" />
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-sm text-[var(--color-text)] group-hover:opacity-80 transition-opacity">{page.title}</h3>
+                  <h3 className="font-semibold text-sm text-[var(--color-text)] group-hover:opacity-80 transition-opacity">
+                    {page.title}
+                  </h3>
                   <div className="flex items-center gap-2.5 mt-1 flex-wrap">
                     <code className="text-xs text-[var(--color-text-muted)] font-mono">{page.slug}</code>
                     <span className="text-[var(--color-text-faint)]">·</span>
                     <span className="text-xs text-[var(--color-text-muted)]">
-                      {page.layout?.sections?.length ?? 0} {(page.layout?.sections?.length ?? 0) !== 1 ? lang.sectionsPlural : lang.sections}
+                      {page.layout?.sections?.length ?? 0}{' '}
+                      {(page.layout?.sections?.length ?? 0) !== 1 ? lang.sectionsPlural : lang.sections}
                     </span>
                     {page.draft && <span className="text-xs font-medium text-amber-500">{draft.draft}</span>}
                     {page.isPublished && page.slug !== storedPage.slug && (
-                      <span className="text-xs text-[var(--color-text-muted)]">{draft.liveSlug} <code>{storedPage.slug}</code></span>
+                      <span className="text-xs text-[var(--color-text-muted)]">
+                        {draft.liveSlug} <code>{storedPage.slug}</code>
+                      </span>
                     )}
                     {/* Published status badge */}
-                    <span className={`inline-flex items-center gap-1 text-[11px] font-mono font-medium px-1.5 py-0.5 rounded-sm ${page.isPublished
-                      ? 'text-emerald-500 bg-emerald-500/10 border border-emerald-500/20'
-                      : 'text-[var(--color-text-faint)] border border-[var(--color-border)] bg-[var(--color-surface-2)]'
-                      }`}>
-                      {page.isPublished ? <Globe size={10} className="text-emerald-500" /> : <Lock size={10} />}
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-mono font-medium px-1.5 py-0.5 rounded-sm ${
+                        page.isPublished
+                          ? 'text-emerald-500 bg-emerald-500/10 border border-emerald-500/20'
+                          : 'text-[var(--color-text-faint)] border border-[var(--color-border)] bg-[var(--color-surface-2)]'
+                      }`}
+                    >
+                      {page.isPublished ? (
+                        <Globe size={10} className="text-emerald-500" />
+                      ) : (
+                        <Lock size={10} />
+                      )}
                       {page.isPublished ? lang.public : lang.private}
                     </span>
                   </div>
@@ -362,10 +373,11 @@ export const PortfolioDetailPage: React.FC = () => {
                   <button
                     onClick={() => void changeVisibility(page)}
                     disabled={!!publishing}
-                    className={`p-2 rounded border border-[var(--color-border)] transition-colors ${page.isPublished
-                      ? 'text-emerald-500 hover:bg-emerald-500/10 border-emerald-500/30'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
-                      }`}
+                    className={`p-2 rounded border border-[var(--color-border)] transition-colors ${
+                      page.isPublished
+                        ? 'text-emerald-500 hover:bg-emerald-500/10 border-emerald-500/30'
+                        : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]'
+                    }`}
                     title={page.isPublished ? draft.unpublish : draft.publish}
                   >
                     <Globe size={14} />
@@ -410,7 +422,10 @@ export const PortfolioDetailPage: React.FC = () => {
                   {/* Delete */}
                   <button
                     onClick={async () => {
-                      if (portfolioId && await showConfirm(lang.deletePageConfirm.replace('{name}', page.title)))
+                      if (
+                        portfolioId &&
+                        (await showConfirm(lang.deletePageConfirm.replace('{name}', page.title)))
+                      )
                         remove(portfolioId, page._id);
                     }}
                     className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
@@ -423,11 +438,16 @@ export const PortfolioDetailPage: React.FC = () => {
             );
           })}
         </div>
-      </main>
+      </DashboardLayout>
 
       {/* Create Modal */}
       {showCreate && (
-        <Dialog title={lang.createPage} busy={creating} onClose={closeCreate} className="w-[min(28rem,calc(100vw-2rem))]">
+        <Dialog
+          title={lang.createPage}
+          busy={creating}
+          onClose={closeCreate}
+          className="w-[min(28rem,calc(100vw-2rem))]"
+        >
           <ScrollArea viewportClassName="max-h-[90dvh] p-5 sm:p-7" aria-label={lang.createPage}>
             <h2 className="text-lg font-bold text-[var(--color-text)] mb-5 tracking-tight flex items-center gap-2">
               <Plus size={18} />
@@ -455,17 +475,20 @@ export const PortfolioDetailPage: React.FC = () => {
                       className="h-10 w-12 flex items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:border-[var(--color-text)] transition-colors"
                     >
                       {(() => {
-                        const C = ICONS.find(ic => ic.name === form.icon)?.component || FileText;
+                        const C = ICONS.find((ic) => ic.name === form.icon)?.component || FileText;
                         return <C size={18} />;
                       })()}
                     </Button>
                     {showIconPicker && (
                       <div className="absolute top-[100%] mt-2 left-0 w-[220px] p-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded shadow-xl grid grid-cols-5 gap-1 z-20">
                         <TooltipProvider>
-                          {ICONS.map(ic => (
+                          {ICONS.map((ic) => (
                             <Button
                               key={ic.name}
-                              onClick={() => { setForm({ ...form, icon: ic.name }); setShowIconPicker(false); }}
+                              onClick={() => {
+                                setForm({ ...form, icon: ic.name });
+                                setShowIconPicker(false);
+                              }}
                               className={`p-2 rounded flex items-center justify-center transition-colors ${form.icon === ic.name ? 'bg-[var(--color-surface-2)] border border-[var(--color-border)]' : 'hover:bg-[var(--color-surface-2)]'}`}
                               title={ic.name}
                             >
@@ -478,25 +501,40 @@ export const PortfolioDetailPage: React.FC = () => {
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <label htmlFor="page-title" className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
+                  <label
+                    htmlFor="page-title"
+                    className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5"
+                  >
                     {language === 'vi' ? 'Tiêu đề trang' : 'Page Title'}
                   </label>
                   <Input
                     id="page-title"
                     value={form.title}
-                    onChange={(e) => setForm({
-                      ...form,
-                      title: e.target.value,
-                      slug: e.target.value === 'Home' ? '/' : `/${e.target.value.toLowerCase().replace(/\s+/g, '-')}`,
-                    })}
-                    placeholder={language === 'vi' ? 'Trang chủ, Giới thiệu, Dự án…' : 'Home, About, Projects…'}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        title: e.target.value,
+                        slug:
+                          e.target.value === 'Home'
+                            ? '/'
+                            : `/${e.target.value.toLowerCase().replace(/\s+/g, '-')}`,
+                      })
+                    }
+                    placeholder={
+                      language === 'vi' ? 'Trang chủ, Giới thiệu, Dự án…' : 'Home, About, Projects…'
+                    }
                     required
                     className="h-10 px-3"
                   />
                 </div>
               </div>
               <div>
-                <label htmlFor="page-slug" className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Slug</label>
+                <label
+                  htmlFor="page-slug"
+                  className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5"
+                >
+                  Slug
+                </label>
                 <Input
                   id="page-slug"
                   value={form.slug}
@@ -505,10 +543,17 @@ export const PortfolioDetailPage: React.FC = () => {
                   className="h-10 px-3 font-mono"
                 />
               </div>
-              {createError && <p role="alert" className="text-[var(--color-error)]">{createError}</p>}
+              {createError && (
+                <p role="alert" className="text-[var(--color-error)]">
+                  {createError}
+                </p>
+              )}
               <div className="flex gap-2.5 pt-3">
-                <Button disabled={creating} onClick={closeCreate}
-                  className="flex-1 h-10 rounded border border-[var(--color-border)] text-[var(--color-text)] font-medium text-xs transition-all hover:bg-[var(--color-surface-2)]">
+                <Button
+                  disabled={creating}
+                  onClick={closeCreate}
+                  className="flex-1 h-10 rounded border border-[var(--color-border)] text-[var(--color-text)] font-medium text-xs transition-all hover:bg-[var(--color-surface-2)]"
+                >
                   {t(language).common.cancel}
                 </Button>
                 <Button
@@ -540,7 +585,8 @@ export const PortfolioDetailPage: React.FC = () => {
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
                 <Pencil size={16} />
-                {lang.editPortfolioModalTitle || (language === 'vi' ? 'Sửa thông tin Portfolio' : 'Edit Portfolio Info')}
+                {lang.editPortfolioModalTitle ||
+                  (language === 'vi' ? 'Sửa thông tin Portfolio' : 'Edit Portfolio Info')}
               </h2>
               <button
                 onClick={() => setShowEditModal(false)}
@@ -568,9 +614,7 @@ export const PortfolioDetailPage: React.FC = () => {
                     className="h-10 w-12 flex items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:border-[var(--color-text)] transition-colors"
                   >
                     {(() => {
-                      const C =
-                        ICONS.find((ic) => ic.name === editForm.icon)
-                          ?.component || Folder;
+                      const C = ICONS.find((ic) => ic.name === editForm.icon)?.component || Folder;
                       return <C size={18} />;
                     })()}
                   </button>
@@ -594,10 +638,7 @@ export const PortfolioDetailPage: React.FC = () => {
                           }`}
                           title={ic.name}
                         >
-                          <ic.component
-                            size={16}
-                            className="text-[var(--color-text)]"
-                          />
+                          <ic.component size={16} className="text-[var(--color-text)]" />
                         </button>
                       ))}
                     </div>
@@ -625,9 +666,7 @@ export const PortfolioDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
-                  Slug
-                </label>
+                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Slug</label>
                 <input
                   id="edit-portfolio-slug"
                   value={editForm.slug}
@@ -687,11 +726,7 @@ export const PortfolioDetailPage: React.FC = () => {
                   disabled={updatingPortfolio || !editForm.title.trim() || !editForm.categories.length}
                   className="flex-1 flex items-center justify-center gap-2 h-10 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs transition-all disabled:opacity-60 hover:opacity-90 shadow-sm"
                 >
-                  {updatingPortfolio ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : (
-                    <Check size={14} />
-                  )}
+                  {updatingPortfolio ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                   {lang.saveChanges || (language === 'vi' ? 'Lưu thay đổi' : 'Save Changes')}
                 </button>
               </div>

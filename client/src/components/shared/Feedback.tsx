@@ -91,6 +91,7 @@ export function ConfirmDialog({
   destructive = false,
   error,
 }: ConfirmDialogProps) {
+  const previousFocus = useRef<HTMLElement | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -109,7 +110,24 @@ export function ConfirmDialog({
     <AlertDialog open onOpenChange={handleOpenChange}>
       <AlertDialogContent
         className="max-w-[calc(100vw-2rem)] min-w-0 text-[var(--color-text)] sm:max-w-md"
+        onCloseAutoFocus={(event) => {
+          // This controlled dialog may have no Radix Trigger (e.g. a blocked route).
+          const previous = previousFocus.current;
+          if (
+            previous?.isConnected &&
+            (document.activeElement === document.body ||
+              document.activeElement?.closest('[role=alertdialog]'))
+          ) {
+            event.preventDefault();
+            previous.focus();
+          }
+        }}
         onOpenAutoFocus={(event) => {
+          if (
+            document.activeElement instanceof HTMLElement &&
+            !document.activeElement.closest('[role=alertdialog]')
+          )
+            previousFocus.current = document.activeElement;
           if (cancelRef.current && !cancelRef.current.disabled) {
             event.preventDefault();
             cancelRef.current.focus();

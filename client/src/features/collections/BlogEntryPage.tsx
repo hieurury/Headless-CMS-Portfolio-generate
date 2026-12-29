@@ -1,7 +1,10 @@
+import { LoadingState, ErrorState } from '../../components/shared/Feedback';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Eye, Globe, Loader2, Save } from 'lucide-react';
-import { Button, Input, TooltipProvider, Select, Switch, Textarea } from '../../components/ui';
+import { Workspace } from './CollectionWorkspace';
+import { useLibrary } from './useLibrary';
+import { Button, Input, Select, Switch, Textarea } from '../../components/ui';
 import { useUIStore } from '../../store/uiStore';
 import { usePortfolioStore } from '../portfolios/portfolioStore';
 import { BlogFieldInput, BlogImage } from './BlogFields';
@@ -12,6 +15,13 @@ import type { BlogCollection, BlogEntry, EntryStatus } from './types';
 import { BlogPreview } from './BlogPreview';
 
 export function BlogEntryPage({ preview = false }: { preview?: boolean }) {
+  return preview ? <BlogRoute /> : <BlogWorkspace />;
+}
+function BlogWorkspace() {
+  const library = useLibrary();
+  return <BlogRoute workspace={library} />;
+}
+function BlogRoute({ workspace }: { workspace?: ReturnType<typeof useLibrary> }) {
   const { username, entryId } = useParams();
   const [params] = useSearchParams();
   // The former dashboard URLs used postTypeId.
@@ -37,32 +47,41 @@ export function BlogEntryPage({ preview = false }: { preview?: boolean }) {
     );
     return () => controller.abort();
   }, [key, collectionId, entryId]);
-  if (result?.key !== key)
-    return (
-      <div role="status" className="flex gap-2 p-6">
-        <Loader2 size={16} className="animate-spin" />
-        {vi ? 'Đang tải…' : 'Loading…'}
-      </div>
+  if (result?.key !== key || !result.value) {
+    const state =
+      result?.key !== key ? (
+        <LoadingState label={vi ? 'Đang tải…' : 'Loading…'} />
+      ) : (
+        <div className="p-6">
+          <Link to={base + '/collections'}>← Collections</Link>
+          <ErrorState message={result.error} />
+        </div>
+      );
+    return workspace ? (
+      <Workspace library={workspace} current="Blog">
+        {state}
+      </Workspace>
+    ) : (
+      state
     );
-  if (!result.value)
-    return (
-      <div className="p-6">
-        <Link to={base + '/collections'}>← Collections</Link>
-        <p role="alert" className="mt-3">
-          {result.error}
-        </p>
-      </div>
-    );
-
+  }
   const { collection, entry } = result.value;
   const query = '?collectionId=' + collection.id;
   const entryPath = library + '/' + entryId;
-  if (preview && entry)
+  if (!workspace && entry)
     return (
       <BlogPreview key={key} entry={entry} collection={collection} editPath={entryPath + '/edit' + query} />
     );
+  if (!workspace) return <ErrorState message={vi ? 'Không tìm thấy bài viết.' : 'Entry not found.'} />;
   return (
-    <TooltipProvider>
+    <Workspace
+      library={workspace}
+      current={collection.name}
+      editor={{
+        label: entry ? (vi ? 'Sửa bài viết' : 'Edit entry') : vi ? 'Viết bài' : 'New entry',
+        returnTo: library + query,
+      }}
+    >
       <BlogEditor
         key={key}
         collection={collection}
@@ -70,7 +89,7 @@ export function BlogEntryPage({ preview = false }: { preview?: boolean }) {
         returnPath={library + query}
         previewPath={entryPath + '/preview' + query}
       />
-    </TooltipProvider>
+    </Workspace>
   );
 }
 
@@ -118,9 +137,9 @@ function BlogEditor({
   }
 
   return (
-    <main className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between flex-wrap gap-2 p-3">
+    <div>
+      <header className="sticky top-14 z-20 border-b border-[var(--color-border)] bg-[var(--color-bg)]">
+        <div className="mx-auto flex max-w-5xl items-center justify-between flex-wrap gap-2 pb-3">
           <Button variant="ghost" asChild className="min-w-0 shrink">
             <Link to={returnPath}>
               <ArrowLeft size={16} className="shrink-0" />
@@ -174,7 +193,7 @@ function BlogEditor({
           </p>
         )}
       </header>
-      <form id="blog-entry" onSubmit={submit} className="mx-auto max-w-3xl px-5 py-8 text-sm">
+      <form id="blog-entry" onSubmit={submit} className="mx-auto max-w-3xl py-8 text-sm">
         <fieldset disabled={saving} className="min-w-0 space-y-6">
           <h1 className="font-medium text-[var(--color-text-muted)]">
             {entry ? (vi ? 'Sửa bài viết' : 'Edit Blog entry') : vi ? 'Viết bài' : 'New Blog entry'}
@@ -253,6 +272,6 @@ function BlogEditor({
           ))}
         </fieldset>
       </form>
-    </main>
+    </div>
   );
 }

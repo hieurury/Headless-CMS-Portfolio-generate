@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import { useParams } from 'react-router-dom';
 import { ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Trash2 } from 'lucide-react';
 import { Button, Combobox, Select } from '../../components/ui';
+import { usePortfolioStore } from '../portfolios/portfolioStore';
 import { useUIStore } from '../../store/uiStore';
 import {
   listSubmissions,
@@ -128,12 +129,13 @@ function ProjectInbox({ projectId }: { projectId: string }) {
 
   const { username } = useParams();
   const title = t('Phản hồi biểu mẫu', 'Form submissions');
+  const projectTitle = usePortfolioStore((s) => s.portfolios.find((p) => p._id === projectId)?.title);
   const pages = data ? Math.ceil(data.total / data.pageSize) : 0;
   return (
     <DashboardLayout
       breadcrumbs={[
         {
-          label: t('Về dự án', 'Back to project'),
+          label: projectTitle ?? t('Dự án', 'Project'),
           to: '/' + username + '/dashboard/portfolios/' + projectId,
         },
         { label: title },
