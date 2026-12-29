@@ -9,7 +9,7 @@ import { normalizeNode } from '../ai/normalize-node';
 
 describe('Shared block contracts', () => {
   it('seeds every renderable type, never purges an active type, and keeps table out of generation', () => {
-    expect(blockTypes).toHaveLength(45);
+    expect(blockTypes).toHaveLength(46);
     expect(BUILT_IN_COMPONENTS.map((b) => b.type)).toEqual(blockTypes);
     expect(blockTypes.filter((type) => REMOVED_COMPONENT_TYPES.includes(type))).toEqual([]);
     expect(VALID_BLOCK_TYPES).toEqual(blockTypes.filter((type) => blockCatalog[type].generate));

@@ -1,4 +1,6 @@
 import { LogicRuntime } from '../../features/logic/LogicRuntime';
+import { FormDestination, FormErrors, type Destination } from '../../features/forms/runtime';
+import { RuntimeForm } from '../../features/forms/RuntimeForm';
 import { LogicContext } from '../../features/logic/runtime';
 import type { Scalar } from '@cms/layout-core/logic';
 import { ListScope, type LoadList } from '../../features/dynamic/ListScope';
@@ -98,6 +100,7 @@ function RegistrySection({
   box: React.CSSProperties;
 }) {
   const props = useComponentProps(section);
+  const form = useContext(FormErrors);
   const type = section.type;
   const runtime = useContext(LogicContext);
   const event = runtime?.events.get(section.id);
@@ -105,6 +108,16 @@ function RegistrySection({
   const override =
     value === undefined ? {} : { [type === 'button' || type === 'link' ? 'label' : 'text']: value };
   const Component = componentRegistry.resolve(type);
+  if (type === 'form')
+    return (
+      <div
+        id={id}
+        data-cms-style={section.styleId ?? section.id}
+        style={{ width: '100%', minWidth: 0, ...box }}
+      >
+        <RuntimeForm section={section}>{childrenOf(section)}</RuntimeForm>
+      </div>
+    );
   if (!Component) return import.meta.env.DEV ? <div>Unknown block type {type}</div> : null;
   return (
     <div
@@ -123,11 +136,21 @@ function RegistrySection({
     >
       {/* Persisted props must never enable editor controls. */}
       <Component
+        {...(form && componentRegistry.getEntry(type)?.defaultProps)}
         {...props}
         {...override}
+        fieldError={form && typeof props.name === 'string' ? form.errors[props.name] : undefined}
         onLogicChange={
-          event === 'change'
-            ? (value: Scalar) => runtime?.dispatch({ trigger: 'change', blockId: section.id, value })
+          event === 'change' || form
+            ? (value: Scalar) => {
+                if (typeof props.name === 'string') form?.clear(props.name);
+                if (event === 'change')
+                  runtime?.dispatch({
+                    trigger: 'change',
+                    blockId: section.id,
+                    value,
+                  });
+              }
             : undefined
         }
         sectionId={id}
@@ -142,6 +165,7 @@ function RegistrySection({
 
 export function PageRenderer({
   layout,
+  destination,
   compiledCss,
   loadList,
   debugLogic = false,
@@ -149,6 +173,7 @@ export function PageRenderer({
   className = '',
 }: {
   layout: PageLayout;
+  destination?: Destination;
   compiledCss?: string;
   loadList?: LoadList;
   debugLogic?: boolean;
@@ -165,9 +190,11 @@ export function PageRenderer({
   const content = (
     <div className={`page-renderer cms-runtime ${className}`}>
       {css && <style>{css}</style>}
-      {layout.sections.map((section) => (
-        <RuntimeSection section={section} key={section.id} />
-      ))}
+      <FormDestination.Provider value={destination}>
+        {layout.sections.map((section) => (
+          <RuntimeSection section={section} key={section.id} />
+        ))}
+      </FormDestination.Provider>
     </div>
   );
   const page = layout.logic ? (

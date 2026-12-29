@@ -119,12 +119,13 @@ export class PortfoliosRepository {
     return portfolio.save();
   }
 
-  async remove(id: string, ownerId: string) {
+  async remove(id: string, ownerId: string, session: ClientSession) {
     const result = await this.model
       .deleteOne({
         _id: new Types.ObjectId(id),
         owner: new Types.ObjectId(ownerId),
       })
+      .session(session)
       .exec();
     return result.deletedCount === 1;
   }

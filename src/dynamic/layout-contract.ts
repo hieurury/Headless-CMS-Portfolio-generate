@@ -1,3 +1,4 @@
+import { formsOf } from '@cms/layout-core/forms';
 import { logicIssues } from '@cms/layout-core/logic';
 import { validateControls } from './list-contract';
 import { validResponsive } from '@cms/layout-core/responsive';
@@ -167,6 +168,13 @@ export function inspectLayout(layout: PageLayout, slug?: string) {
     }
   }
   for (const section of layout.sections) visit(section, 0);
+  try {
+    formsOf(layout);
+  } catch (error) {
+    throw new BadRequestException(
+      error instanceof Error ? error.message : 'Invalid form',
+    );
+  }
   const issues = logicIssues(layout);
   if (issues.length) throw new BadRequestException(issues[0]);
   return { detail, count, controls };

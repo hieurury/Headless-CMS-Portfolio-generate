@@ -15,7 +15,7 @@ Backend hiện là một ứng dụng NestJS gồm các module theo nghiệp v�
 
 Tách hàm khi có quy tắc cần đọc, dùng lại hoặc thay đổi độc lập. Với Entry Blog, tạo slug và xác định ngày xuất bản có nhiều nhánh nên nằm ở `blog-rules.ts`.
 
-## Quan hệ giữa các module sau M6
+## Quan hệ giữa các module sau M8
 
 ```mermaid
 flowchart LR
@@ -51,6 +51,12 @@ flowchart LR
 - **Components và Media.** ComponentRegistrySync gọi ComponentsRepository khi khởi động. UploadService kiểm tra quyền, gọi CloudinaryProvider và MediaRepository. Không tự chạy đồng bộ registry trên cơ sở dữ liệu thật để kiểm tra refactor.
 - **AI.** AiService điều phối agent, tool và lịch sử. Tách quyết định route, prompt, sơ đồ cây, chuẩn hóa và so sánh thành hàm riêng. Xem [các nhánh](../task/task-5.md) và [quy tắc không thay thế dịch vụ](../task/task-11.md).
 - **Client.** [features](../client/src/features) chứa API, type và state theo nghiệp vụ. Dashboard dùng chung API Collection và Entry. URL bài Blog trên website vẫn là `/:username/:portfolioSlug/post/:slug`. Router, bộ render, registry và i18n vẫn ở vị trí dùng chung.
+
+### Biểu mẫu và kho phản hồi
+
+[SubmissionsModule](../src/submissions/submissions.module.ts) dùng PublishedPortfolios và PublishedPages để tra bản đang công khai theo ID. PublicService trả thêm `portfolio._id` cùng `page._id`. Trình duyệt lấy hai ID từ trang công khai, cấu hình trường từ block form. Server tự đọc lại layout, kiểm tra phiên bản và dữ liệu bằng `@cms/layout-core/forms`. Màn hình xem trước không có đích gửi.
+
+SubmissionsService dùng PortfoliosService để xác minh chủ khi đọc và xóa. SubmissionStoreModule sở hữu model và repository, dùng chung cho SubmissionsModule và PortfoliosModule. Khi xóa dự án, PortfoliosService xóa phản hồi trong cùng transaction, rồi quét lại các bản ghi có thể phát sinh đồng thời. Phản hồi giữ nhãn lịch sử khi trang thay đổi hoặc bị xóa. Xem [M8](M8_FORMS.md).
 
 ### Sitemap lấy URL từ đâu
 
@@ -93,7 +99,7 @@ Truy vấn quản trị có thể trả về Mongoose document với dữ liệu
 
 <a id="erd-hien-tai"></a>
 
-## ERD hiện tại · MongoDB sau M7.1
+## ERD hiện tại · MongoDB sau M8
 
 [M7.1](M7_1_CONTENT_MIGRATION.md) thống nhất hai kho nội dung. Blog là một loại Collection, các thuộc tính đặc thù nằm trong `blog` trên định nghĩa và bản ghi.
 
@@ -105,6 +111,8 @@ erDiagram
     accounts ||--o{ portfolios : owner
     accounts ||--o{ templates : owner
     portfolios ||--o{ pages : portfolio
+    portfolios ||--o{ submissions : projectId
+    pages |o..o{ submissions : pageId
     portfolios }o..o{ collection_definitions : sources
     accounts ||--o{ media : userId
     accounts ||--o{ collection_definitions : createdBy
@@ -152,6 +160,18 @@ erDiagram
         object draft
         object detailRoute
         boolean isPublished
+    }
+    submissions {
+        ObjectId _id PK
+        ObjectId projectId FK
+        ObjectId pageId
+        string pageTitle
+        string formId
+        string formName
+        string version
+        string requestId
+        array fields
+        date createdAt
     }
     media {
         ObjectId _id PK

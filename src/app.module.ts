@@ -1,5 +1,6 @@
 import { TemplatesModule } from './templates/templates.module';
 import { ProjectsModule } from './projects/projects.module';
+import { SubmissionsModule } from './submissions/submissions.module';
 import { ContentModule } from './content/content.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -44,6 +45,7 @@ import { UploadModule } from './upload/upload.module';
     UploadModule,
     ContentModule,
     ProjectsModule,
+    SubmissionsModule,
   ],
 })
 export class AppModule {}

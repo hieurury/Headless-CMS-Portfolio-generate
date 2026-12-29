@@ -1,4 +1,8 @@
 export const blockLabelsVi: Record<string, { name: string; description: string }> = {
+  form: {
+    name: 'Biểu mẫu liên hệ',
+    description: 'Nhận phản hồi trong dự án. Thêm trường vào biểu mẫu và đặt tên riêng cho từng trường.',
+  },
   section: {
     name: 'Khu vực',
     description: 'Gom các khối vào một vùng có tên và màu nền riêng.',

@@ -1,4 +1,5 @@
 import { logicIssues } from '@cms/layout-core/logic';
+import { formIssue } from '../forms/configuration';
 import { useEditorContext } from '../../core/context/EditorContext';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import {
@@ -69,6 +70,8 @@ export function DesignPreview({ projectId, layout }: { projectId: string; layout
     }
   }, [layout, design]);
   const [issue] = logicIssues(layout);
+  const invalidForm = formIssue(layout, vi);
+  if (invalidForm) return <p role="alert">{invalidForm}</p>;
   if (issue) return <p role="alert">{vi ? 'Kiểm tra Hành vi' : 'Check Logic'} · {issue}</p>;
   if (!expanded)
     return (

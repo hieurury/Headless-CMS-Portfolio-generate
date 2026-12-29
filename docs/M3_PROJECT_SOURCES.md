@@ -3,9 +3,9 @@
 ## Thử từ dashboard
 
 1. Vào **Collections** để nhập bản ghi custom hoặc **Tạo Blog** để tạo loại bài và viết bài độc lập với website. Lưu các bản ghi cần chia sẻ ở trạng thái published. Blog cho phép chọn trước các trường tùy chỉnh tại **Trường công khai**.
-2. Mở **Collections → Nguồn dữ liệu Project**. Danh sách hiển thị từng website của chính tài khoản, trạng thái xuất bản và số nguồn. Cũng có thể bấm **Nguồn dữ liệu** ở trang Portfolio.
-3. Chọn website, chọn Collection rồi bấm **Thêm nguồn**. Mỗi nguồn mới ở chế độ riêng tư, danh sách bản ghi và trường trống. Chọn quyền công khai, phạm vi bản ghi và trường được đọc. Bấm **Lưu quyền Project**.
-4. Với hai Project cùng dùng Blog, thử chọn **Bài nổi bật đã xuất bản** ở site thứ nhất và **Tất cả bản đã và sẽ xuất bản** ở site thứ hai. Đối chiếu trang chủ, URL chi tiết, số bài trong Explore, metadata và sitemap. Mở **API các nguồn đang công khai** trên Project đã xuất bản để xem dữ liệu thực tế theo quyền đã lưu.
+2. Trong **Collections**, chọn thẳng tên website dưới **Nguồn dự án** ở thanh bên. Trên điện thoại, mở menu ở góc trên trái. Bấm **Nguồn dự án** để xem toàn bộ website, trạng thái và số nguồn. Cũng có thể bấm **Nguồn dữ liệu** ở trang Portfolio.
+3. Chọn **Kết nối Collection** rồi tìm Collection. Mỗi nguồn mới ở chế độ riêng tư với danh sách bản ghi và trường trống. Chọn quyền, phạm vi và trường được đọc trong từng tab. **Lưu quyền dự án** áp dụng thay đổi trên tất cả các tab. Đổi tab không tự lưu. Thử tải lại sau khi lưu để kiểm tra tab đang chọn và các quyền đã cấp.
+4. Với hai Project cùng dùng Blog, thử chọn **Bài nổi bật đã xuất bản** ở site thứ nhất và **Tất cả bản đã và sẽ xuất bản** ở site thứ hai. Đối chiếu trang chủ, URL chi tiết, số bài trong Explore, metadata và sitemap. Chọn tab của nguồn công khai trên dự án đã xuất bản rồi bấm **Mở API đang công khai** để xem dữ liệu theo quyền đã lưu.
 5. Gỡ nguồn khỏi một site và lưu. Kiểm tra site kia và danh sách gốc. Việc ngắt nguồn hoặc xóa Project giữ nguyên Collection và Entry.
 
 ## Website cũ và xác nhận quyền

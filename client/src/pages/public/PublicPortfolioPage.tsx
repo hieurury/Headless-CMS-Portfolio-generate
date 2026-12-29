@@ -210,6 +210,7 @@ export const PublicPortfolioPage: React.FC = () => {
       {/* ── Runtime renderer ───────────────────────────────────────── */}
       <PageSurface meta={data.page.meta} projectTheme={data.page.projectTheme}>
         <PageRenderer
+          destination={{ projectId: data.portfolio._id, pageId: data.page._id }}
           layout={data.page.layout}
           compiledCss={data.page.compiledCss}
           loadList={async (lists, signal) =>

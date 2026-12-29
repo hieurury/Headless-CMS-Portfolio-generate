@@ -29,14 +29,18 @@
 
 Tại M7, build backend và frontend development thành công. Đạt 99 ca backend, 29 ca client, 66 ca HTTP với MongoDB Docker. Đã kiểm tra quiz và quản lý Blog trên Chrome. Còn nghiệm thu đầy đủ M6.3 và M6.4.
 
-**[M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md)** đã triển khai cục bộ và chuyển MongoDB sau khi thử khôi phục. Đã gỡ Post, PostType và adapter. Build đạt, kiểm tra 99 ca backend, 29 ca client, 69 ca HTTP, 1 ca migration, Chrome và Nest với DB đã chuyển. Xem [kế hoạch ban đầu](../task/task-55.md) và [báo cáo](../task/task-57.md). Mốc tiếp theo là M8.
+**[M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md)** đã triển khai cục bộ và chuyển MongoDB sau khi thử khôi phục. Đã gỡ Post, PostType và adapter. Build đạt, kiểm tra 99 ca backend, 29 ca client, 69 ca HTTP, 1 ca migration, Chrome và Nest với DB đã chuyển. Xem [kế hoạch ban đầu](../task/task-55.md) và [báo cáo](../task/task-57.md). Đã push [c4b6899](../task/task-58.md).
+
+**[M8 · Biểu mẫu và phản hồi](M8_FORMS.md)** đã triển khai trên local. Hộp thư tách khỏi Entry, chỉ chủ dự án có quyền đọc và xóa. Build đạt, 100 ca backend, 32 ca client, 75 ca HTTP với MongoDB Docker, 1 ca migration và luồng Chrome gửi thật đến khi xóa. Xem [task 59](../task/task-59.md). M8 chưa commit. Mốc kế tiếp là M9.
+
+**[Điều hướng Collections và quyền dự án](../task/task-60.md)** đã cập nhật trên local. [Figma](https://www.figma.com/design/LdqZsqBXBDGdalmNIlt7Iw?node-id=2-147) có 8 màn hình. Thanh bên dẫn thẳng đến từng dự án, quyền của mỗi nguồn nằm trong một tab riêng. Đã kiểm tra build, ESLint phần Collections, 32 ca client và luồng lưu thật trong Chrome với Nest và MongoDB riêng.
 
 ## Tiếp tục ở đâu
 
 Để tự kiểm tra bằng tài khoản và database riêng, chạy `npm.cmd run test:manual` rồi làm theo [checklist M2 và M3](TEST_M2_M3.md) hoặc [các bước thử M4](M4_BLOCKS_EDITOR.md#tự-thử-trên-chrome). [Task 28](../task/task-28.md) ghi kết quả sau M6 với 50 ca HTTP trên MongoDB Docker, 19 ca client, 63 ca backend và thao tác trên Chrome.
 
 1. TD-01 đã giới hạn dữ liệu dashboard theo tài khoản. TD-14 đã giới hạn trường tùy chỉnh công khai. Người dùng chọn Blog trong Dashboard → Collections rồi mở **Trường công khai** để xác nhận các trường được hiển thị.
-2. Vào **Dashboard → Collections → Nguồn dữ liệu Project** để duyệt website cũ. Xem [M3](M3_PROJECT_SOURCES.md) và [ERD](ARCHITECTURE.md#erd-hien-tai). TD-02 và TD-03 đã sửa. Đã xử lý TD-04, TD-13, TD-07 và TD-08. Giữ React + Vite, chưa chuyển SSR.
+2. Vào **Dashboard → Collections → Nguồn dự án** để duyệt website cũ. Xem [M3](M3_PROJECT_SOURCES.md) và [ERD](ARCHITECTURE.md#erd-hien-tai). TD-02 và TD-03 đã sửa. Đã xử lý TD-04, TD-13, TD-07 và TD-08. Giữ React + Vite, chưa chuyển SSR.
 3. M4 đã dùng chung định nghĩa 13 block, trong đó AI tạo được 12 loại. Preview và trang công khai dùng cùng bộ render. [M5](M5_PAGE_DRAFTS.md) tách Lưu nháp, Xuất bản và Hủy nháp cho từng Page. M6 thêm **Dữ liệu** trong editor để tạo danh sách và trang chi tiết theo Entry. Xem [roadmap](DEVELOPMENT_PLAN.md) với các mốc M6.1–M6.6 trước M7, M7.1, M8 và M9. Undo/Redo chỉ tồn tại trong phiên.
 4. Đối chiếu [cấu hình môi trường](PROJECT_CONTEXT.md) và nhánh trước khi chạy. Khi chuyển máy, các thay đổi local chỉ có trên Cloud sau khi commit và push.
 

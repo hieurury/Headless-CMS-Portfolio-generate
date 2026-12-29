@@ -94,8 +94,9 @@ export function convertForm(
   return mapFields(fields, data, '');
 }
 
-export function entryCaption(row: Entry) {
+export function entryCaption(row: Entry, includeId = false) {
   if ('blog' in row) return (row.blog as { title: string }).title;
   const title = Object.values(row.data).find((v) => typeof v === 'string' && v.trim());
-  return typeof title === 'string' ? title : '#' + row.id.slice(-8);
+  if (typeof title !== 'string') return '#' + row.id.slice(-8);
+  return includeId ? title + ' · ' + row.id.slice(-6) : title;
 }

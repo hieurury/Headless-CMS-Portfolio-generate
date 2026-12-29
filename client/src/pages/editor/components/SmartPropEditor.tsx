@@ -769,7 +769,8 @@ export const SmartPropEditor: React.FC<SmartPropEditorProps> = ({
     : { desktop: 'Desktop', tablet: 'Tablet', mobile: 'Mobile' };
   const count = Object.keys(section.responsive?.[mode] ?? {}).length;
   const { section: effective, hidden } = responsiveSection(section, mode);
-  const [activeTab, setActiveTab] = useState<'form' | 'style' | 'json'>(baseSchema ? 'style' : 'json');
+  const formControl = componentRegistry.getEntry(sectionType)?.category === 'forms';
+  const [activeTab, setActiveTab] = useState<'form' | 'style' | 'json'>(!baseSchema ? 'json' : formControl ? 'form' : 'style');
   const [jsonText, setJsonText] = useState(() => JSON.stringify(props, null, 2));
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -886,6 +887,13 @@ export const SmartPropEditor: React.FC<SmartPropEditorProps> = ({
             </button>
           ))}
         </div>
+      )}
+      {activeTab === 'form' && sectionType === 'form' && (
+        <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
+          {vi
+            ? 'Chọn Thêm để chèn trường. Sau khi xuất bản, mở Phản hồi trong dự án để xem lời nhắn.'
+            : 'Use Add to insert fields. After publishing, open Submissions in the project to read messages.'}
+        </p>
       )}
       {activeTab === 'style' ? (
         <div className="text-xs space-y-1 text-[var(--color-text-muted)]">

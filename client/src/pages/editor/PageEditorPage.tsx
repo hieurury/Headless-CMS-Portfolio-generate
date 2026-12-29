@@ -1,6 +1,7 @@
 import { LogicDialog } from '../../features/logic/LogicDialog';
 import { appendQuiz } from '../../features/logic/quiz';
 import { logicIssues } from '@cms/layout-core/logic';
+import { componentRegistry } from '../../core/registry/ComponentRegistry';
 import { useAlertStore } from '../../store/alertStore';
 import { instanceType, type Master } from '@cms/layout-core/design';
 import { useProjectDesign } from '../../features/design/useProjectDesign';
@@ -290,7 +291,14 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   const handleAddTemplate = useCallback(
     (tree: LayoutSection, target: Destination | null = insertionTarget) => {
       if (!target) return false;
-      const { parentId, index } = target;
+      let { parentId } = target;
+      const { index } = target;
+      // A click adds a field to the selected form. An explicit drop always wins.
+      if (target === insertionTarget && !parentId && selected && tree.type !== 'form' &&
+          componentRegistry.getEntry(tree.type)?.category === 'forms' && tree.type !== 'list-control') {
+        const container = selected.type === 'form' ? selected : findParent(draftLayout.sections, selected.id)?.parent;
+        if (container?.type === 'form') parentId = container.id;
+      }
       if (parentId && isLocked(parentId)) {
         warnLocked();
         return false;
@@ -306,7 +314,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       rightScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       return true;
     },
-    [insertionTarget, draftLayout, isLocked, warnLocked, updateLayout, setSelectedId],
+    [insertionTarget, selected, draftLayout, isLocked, warnLocked, updateLayout, setSelectedId],
   );
 
   // ── Top-level reorder ──────────────────────────────────────────────

@@ -23,16 +23,14 @@ export function newSource(collectionId: string): Source {
   return { collectionId, access: 'private', scope: 'selected', fieldIds: [], entryIds: [] };
 }
 export function sourcePayload(sources: Source[]) {
-  return sources.map(
-    ({ collectionId, access, scope, entryIds, fieldIds, filterFieldId, equals }) => ({
-      collectionId,
-      access,
-      scope,
-      entryIds: scope === 'selected' ? entryIds : [],
-      fieldIds,
-      ...(scope === 'equals' && { filterFieldId, equals }),
-    }),
-  );
+  return sources.map(({ collectionId, access, scope, entryIds, fieldIds, filterFieldId, equals }) => ({
+    collectionId,
+    access,
+    scope,
+    entryIds: scope === 'selected' ? entryIds : [],
+    fieldIds,
+    ...(scope === 'equals' && { filterFieldId, equals }),
+  }));
 }
 
 export function sourceFields(type: CollectionDefinition) {
@@ -57,4 +55,10 @@ export function sourceFields(type: CollectionDefinition) {
 
 export function toggle(ids: string[], id: string) {
   return ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
+}
+
+export function filterFields(type: CollectionDefinition) {
+  return type.kind === 'custom'
+    ? type.fields.filter((f) => ['boolean', 'number', 'text'].includes(f.schema.type))
+    : [];
 }

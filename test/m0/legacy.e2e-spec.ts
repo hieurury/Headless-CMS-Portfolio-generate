@@ -5,6 +5,8 @@ import { pageDraftTests } from './page-drafts';
 import { dynamicPageTests } from './dynamic-pages';
 import { templateTests } from './templates';
 import { logicTests } from './logic';
+import { submissionTests } from './submissions';
+import { SubmissionsModule } from '../../src/submissions/submissions.module';
 import { TemplatesModule } from '../../src/templates/templates.module';
 import { ProjectsModule } from '../../src/projects/projects.module';
 import { collectionSchemaTests } from './collections-m2';
@@ -88,6 +90,7 @@ describe('CMS contracts on unified collections and entries', () => {
         }),
         ContentModule,
         ProjectsModule,
+        SubmissionsModule,
         TemplatesModule,
         PagesModule,
         PublicModule,
@@ -124,6 +127,7 @@ describe('CMS contracts on unified collections and entries', () => {
   beforeEach(async () => {
     if (db.name !== database) throw new Error('Unexpected database');
     await db.collection('templates').deleteMany({});
+    await db.collection('submissions').deleteMany({});
     for (const [name, rows] of Object.entries(cmsFixture())) {
       const collection = db.collection(name);
       await collection.deleteMany({});
@@ -252,17 +256,30 @@ describe('CMS contracts on unified collections and entries', () => {
       await http.get(path).set('Authorization', owner).expect(200)
     ).body.layout;
     expect(original).toEqual(layout);
+    const children = {
+      columns: [
+        { id: '_empty-1', type: '_empty', props: {}, children: [] },
+        ...original.sections,
+      ],
+      form: [
+        {
+          id: 'saved-email',
+          type: 'text-input',
+          props: {
+            name: 'email',
+            label: 'Email',
+            inputType: 'email',
+            required: true,
+          },
+          children: [],
+        },
+      ],
+    };
     const sections = blockTypes.map((type) => ({
       id: 'saved-' + type,
       type,
       props: blockCatalog[type].defaultProps,
-      children:
-        type === 'columns'
-          ? [
-              { id: '_empty-1', type: '_empty', props: {}, children: [] },
-              ...original.sections,
-            ]
-          : [],
+      children: children[type] ?? [],
     }));
     const edited = { sections };
     await http
@@ -300,6 +317,12 @@ describe('CMS contracts on unified collections and entries', () => {
       Portfolio: ['portfolios', 'owner_1', 'owner_1_slug_1!'],
       Page: ['pages', 'portfolio_1', 'portfolio_1_slug_1!'],
       SavedTemplate: ['templates', 'owner_1_nameKey_1!'],
+      Submission: [
+        'submissions',
+        'projectId_1_pageId_1_formId_1_requestId_1!',
+        'projectId_1_createdAt_-1__id_-1',
+        'projectId_1_pageId_1_formId_1_createdAt_-1__id_-1',
+      ],
       ComponentDefinition: ['componentdefinitions', 'type_1!'],
       Media: ['media', 'userId_1'],
     };
@@ -1202,6 +1225,14 @@ describe('CMS contracts on unified collections and entries', () => {
     templateTests(() => http, owner, other));
 
   describe('M7 page logic', () => logicTests(() => http, owner, other));
+
+  describe('M8 form submissions', () =>
+    submissionTests(
+      () => http,
+      owner,
+      other,
+      () => db.collection('submissions').countDocuments(),
+    ));
 
   it('TD-02/03: sitemap and Explore agree with legacy hubs for ObjectId authors', async () => {
     const sitemap = await http.get(`${api}/public/sitemap.xml`).expect(200);

@@ -8,6 +8,11 @@
     "build": "tsc -b"
   },
   "exports": {
+    "./forms": {
+      "types": "./forms.ts",
+      "browser": "./forms.ts",
+      "default": "./dist/forms.js"
+    },
     "./logic": {
       "types": "./logic.ts",
       "browser": "./logic.ts",

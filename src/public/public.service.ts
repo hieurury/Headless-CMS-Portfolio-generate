@@ -203,6 +203,7 @@ export class PublicService {
         };
     return {
       portfolio: {
+        _id: String(portfolio._id),
         title: portfolio.title,
         slug: portfolio.slug,
         description: portfolio.description,

@@ -415,7 +415,7 @@ const ContainerDropZone: React.FC<{
   return (
     <div
       ref={setNodeRef}
-      className={`relative w-full transition-all duration-150 ${
+      className={`relative w-full transition-all duration-150 ${section.type === 'form' ? 'grid gap-4' : ''} ${
         isOver && hasEmptySlot
           ? 'bg-white/5 ring-1 ring-inset ring-[var(--color-border-hover)] rounded-lg'
           : ''

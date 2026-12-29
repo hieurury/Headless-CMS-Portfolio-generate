@@ -27,6 +27,10 @@ export class PublishedPortfolios {
     private readonly model: Model<PortfolioDocument>,
   ) {}
 
+  async isPublished(id: Types.ObjectId): Promise<boolean> {
+    return !!(await this.model.exists({ _id: id, isPublished: true }).exec());
+  }
+
   listByOwner(owner: Types.ObjectId): Promise<ProfilePortfolio[]> {
     return this.model
       .find({ owner, isPublished: true })

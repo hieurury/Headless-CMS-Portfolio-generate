@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { blockCatalog } from '@cms/layout-core/catalog';
+import type { FieldError } from '@cms/layout-core/forms';
+import { fieldMessage, formStyle, submitStyle } from '../../features/forms/runtime';
 import { Checkbox, RadioGroup, Select, Slider, Switch } from 'radix-ui';
 import {
   AlignLeft,
@@ -7,6 +9,7 @@ import {
   Check,
   ChevronDown,
   CircleDot,
+  ClipboardList,
   ListCollapse,
   SlidersHorizontal,
   SquareCheck,
@@ -19,6 +22,7 @@ import { Button } from '../ui/primitives';
 import { useUIStore } from '../../store/uiStore';
 
 interface FieldProps {
+  fieldError?: FieldError;
   sectionId: string;
   isEditing?: boolean;
   onLogicChange?: (value: string | number | boolean) => void;
@@ -39,8 +43,23 @@ const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 const inputStyle = `w-full min-w-0 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3 py-2 text-[var(--color-text)] ${focus}`;
 const controlId = (layer: string) => `cms-control-${layer}`;
 
-function fieldAttributes({ name, disabled, required }: FieldProps) {
-  return { name: name || undefined, disabled, required };
+function accessibility(field: FieldProps) {
+  return field.fieldError
+    ? {
+        'aria-invalid': true,
+        'aria-describedby': controlId(field.sectionId) + '-error',
+      }
+    : {};
+}
+
+function fieldAttributes(field: FieldProps) {
+  const { name, disabled, required } = field;
+  return {
+    name: name || undefined,
+    disabled,
+    required,
+    ...accessibility(field),
+  };
 }
 
 function emitChange({ isEditing, disabled, onLogicChange }: FieldProps, value: string | number | boolean) {
@@ -68,11 +87,12 @@ function Field({
   group?: boolean;
 }) {
   const id = controlId(field.sectionId);
+  const vi = useUIStore((s) => s.language === 'vi');
   // Keep the canvas selectable while editing. Preview and live fields accept input locally.
   return (
     <div
       inert={field.isEditing}
-      className={`min-w-0 ${sizes[field.size]} ${field.disabled ? 'opacity-60' : ''} ${inline ? 'flex items-center gap-2' : 'grid gap-1.5'}`}
+      className={`min-w-0 ${sizes[field.size]} ${field.disabled ? 'opacity-60' : ''} ${inline ? 'flex flex-wrap items-center gap-2' : 'grid gap-1.5'}`}
     >
       {group ? (
         <span className="font-medium" id={id + '-caption'}>
@@ -84,6 +104,11 @@ function Field({
         </label>
       )}
       {children}
+      {field.fieldError && (
+        <p id={id + '-error'} className="order-last w-full text-sm font-medium text-[var(--color-error)]">
+          {fieldMessage(field.fieldError, vi)}
+        </p>
+      )}
     </div>
   );
 }
@@ -219,6 +244,7 @@ function SelectBlock(props: ChoiceProps) {
         onValueChange={(value) => emitChange(props, value)}
       >
         <Select.Trigger
+          {...accessibility(props)}
           id={controlId(props.sectionId)}
           className={`${inputStyle} flex items-center justify-between gap-2`}
         >
@@ -357,7 +383,12 @@ function RangeControl(props: SliderProps) {
           <Slider.Range className="absolute h-full rounded-full bg-current" />
         </Slider.Track>
         <Slider.Thumb asChild>
-          <Button disabled={disabled} id={id} className="block size-[1em] rounded-full bg-current" />
+          <Button
+            {...accessibility(props)}
+            disabled={disabled}
+            id={id}
+            className="block size-[1em] rounded-full bg-current"
+          />
         </Slider.Thumb>
       </Slider.Root>
       <output htmlFor={id} className="tabular-nums">
@@ -406,7 +437,19 @@ function LabelBlock({ label, target, size, isEditing }: FieldProps & { target: s
   );
 }
 
+function FormBlock({ children, submitLabel }: { children: ReactNode; submitLabel: string }) {
+  return (
+    <div className={formStyle}>
+      {children}
+      <Button inert className={submitStyle}>
+        {submitLabel}
+      </Button>
+    </div>
+  );
+}
+
 export const formViews = {
+  form: { component: FormBlock, Icon: ClipboardList },
   'text-input': { component: TextInputBlock, Icon: TextCursorInput },
   textarea: { component: TextareaBlock, Icon: AlignLeft },
   select: { component: SelectBlock, Icon: ListCollapse },

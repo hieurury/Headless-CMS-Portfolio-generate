@@ -30,7 +30,7 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | [M6.6 · Template](M6_6_TEMPLATES.md) | Đã push thư viện riêng, tạo Page và Project từ mẫu. | Bản sao độc lập, chưa xuất bản và không tự cấp quyền đọc dữ liệu gốc. |
 | [M7 · Hành vi](M7_LOGIC.md) | Đã push biến, luồng sự kiện, điều kiện, hành động UI, tải danh sách và tạo Entry nháp với quyền chủ sở hữu. | Quiz chạy trên Preview và trang công khai. Có nhật ký biến, kiểm tra tham chiếu, phát hiện vòng gọi và giới hạn bước. |
 | [M7.1 · Hợp nhất dữ liệu Blog](M7_1_CONTENT_MIGRATION.md) | Đã chuyển dữ liệu MongoDB local và gỡ hai module cũ. Backend và client đã dùng API mới. | Đã thử khôi phục, kiểm tra quyền, lượt xem và URL. DB đích chạy độc lập với kho cũ. |
-| M8 · Form Builder và Submission | Cấu hình form, xác thực và lưu phản hồi. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |
+| [M8 · Form Builder và Submission](M8_FORMS.md) | Đã triển khai form, kiểm tra dữ liệu và hộp thư theo dự án trên local. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |
 | M9 · AI Website Builder | Tạo nhiều trang, schema, kết nối và giao diện từ yêu cầu. | Người dùng xem lại kết quả, xác nhận quyền và chọn khi nào xuất bản. |
 
 <a id="tuong-thich"></a>

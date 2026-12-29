@@ -1,3 +1,5 @@
+import { Button, Checkbox, Combobox, Input, Select } from '../../components/ui';
+import { action, iconStyle, primary, titleStyle } from './CollectionWorkspace';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { collections, formError, type CustomCollection } from './collection.service';
@@ -43,33 +45,27 @@ function Schema({
   };
   return (
     <>
-      <div className="cf-row">
-        <label>
-          {path.endsWith('.items')
-            ? t('Kiểu phần tử', 'Item type')
-            : t('Kiểu dữ liệu', 'Field type')}
-          <select
+      <div className="flex min-w-0 flex-wrap items-end gap-3">
+        <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]">
+          {path.endsWith('.items') ? t('Kiểu phần tử', 'Item type') : t('Kiểu dữ liệu', 'Field type')}
+          <Select
+            label={path.endsWith('.items') ? t('Kiểu phần tử', 'Item type') : t('Kiểu dữ liệu', 'Field type')}
             value={schema.type}
-            onChange={(e) => onChange(newSchema(e.target.value as ValueSchema['type']))}
-          >
-            {kinds.map((type) => (
-              <option
-                key={type}
-                value={type}
-                disabled={
-                  (depth >= 8 && (type === 'array' || type === 'object')) ||
-                  (type === 'relation' && !targets.length)
-                }
-              >
-                {labels[type]}
-              </option>
-            ))}
-          </select>
+            className="min-h-10"
+            onValueChange={(v) => onChange(newSchema(v as ValueSchema['type']))}
+            options={kinds.map((type) => ({
+              value: type,
+              label: labels[type],
+              disabled:
+                (depth >= 8 && (type === 'array' || type === 'object')) ||
+                (type === 'relation' && !targets.length),
+            }))}
+          />
         </label>
         {schema.type === 'text' && (
-          <label>
+          <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]">
             {t('Độ dài tối đa', 'Maximum length')}
-            <input
+            <Input
               type="number"
               min="0"
               placeholder="—"
@@ -85,9 +81,9 @@ function Schema({
         )}
         {schema.type === 'number' &&
           (['min', 'max'] as const).map((key) => (
-            <label key={key}>
+            <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]" key={key}>
               {key === 'min' ? t('Tối thiểu', 'Minimum') : t('Tối đa', 'Maximum')}
-              <input
+              <Input
                 type="number"
                 step="any"
                 placeholder="—"
@@ -103,26 +99,25 @@ function Schema({
           ))}
         {schema.type === 'relation' && (
           <>
-            <label>
+            <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]">
               {t('Collection đích', 'Target collection')}
-              <select
-                required
+              <Combobox
+                label={t('Collection đích', 'Target collection')}
+                className="min-h-10"
                 value={schema.targetCollectionId}
-                onChange={(e) => onChange({ ...schema, targetCollectionId: e.target.value })}
-              >
-                <option value="">{t('Chọn nguồn', 'Select source')}</option>
-                {targets.map((target) => (
-                  <option key={target.id} value={target.id}>
-                    {target.name} · {target.kind}
-                  </option>
-                ))}
-              </select>
+                placeholder={t('Chọn nguồn', 'Select source')}
+                options={targets.map((target) => ({
+                  value: target.id,
+                  label: target.name + ' · ' + target.kind,
+                }))}
+                onValueChange={(v) => onChange({ ...schema, targetCollectionId: v })}
+              />
             </label>
-            <label className="cf-check">
-              <input
-                type="checkbox"
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[13px]">
+              <Checkbox
+                label={t('Chọn nhiều', 'Multiple')}
                 checked={schema.multiple}
-                onChange={(e) => onChange({ ...schema, multiple: e.target.checked })}
+                onCheckedChange={(multiple) => onChange({ ...schema, multiple })}
               />
               {t('Chọn nhiều', 'Multiple')}
             </label>
@@ -139,7 +134,7 @@ function Schema({
         />
       )}
       {schema.type === 'array' && (
-        <div className="cf-nest">
+        <div className="grid min-w-0 gap-4 border-l-2 border-[var(--color-border-hover)] pl-2 aria-invalid:border-[var(--color-error)] sm:pl-4">
           <Schema
             {...ctx}
             path={path + '.items'}
@@ -160,7 +155,7 @@ function Fields({
 }: Context & { fields: FieldDefinition[]; onChange: (fields: FieldDefinition[]) => void }) {
   const { t } = ctx;
   return (
-    <div className="cf-stack">
+    <div className="grid min-w-0 gap-5">
       {fields.map((field, i) => {
         const path = ctx.path + '[' + i + ']';
         const update = (changes: Partial<FieldDefinition>) =>
@@ -168,21 +163,17 @@ function Fields({
         return (
           <fieldset
             key={field.id}
-            className="cf-nest"
+            className="grid min-w-0 gap-4 border-l-2 border-[var(--color-border-hover)] pl-2 aria-invalid:border-[var(--color-error)] sm:pl-4"
             aria-invalid={ctx.error?.fieldPath?.startsWith(path)}
           >
-            <div className="cf-row">
-              <label>
+            <div className="flex min-w-0 flex-wrap items-end gap-3">
+              <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]">
                 {t('Nhãn hiển thị', 'Label')}
-                <input
-                  required
-                  value={field.label}
-                  onChange={(e) => update({ label: e.target.value })}
-                />
+                <Input required value={field.label} onChange={(e) => update({ label: e.target.value })} />
               </label>
-              <label>
+              <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]">
                 {t('Khóa dữ liệu', 'Key')}
-                <input
+                <Input
                   required
                   spellCheck={false}
                   placeholder="skillName"
@@ -190,22 +181,22 @@ function Fields({
                   onChange={(e) => update({ key: e.target.value })}
                 />
               </label>
-              <label className="cf-check">
-                <input
-                  type="checkbox"
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[13px]">
+                <Checkbox
+                  label={t('Bắt buộc', 'Required')}
                   checked={!!field.required}
-                  onChange={(e) => update({ required: e.target.checked })}
+                  onCheckedChange={(required) => update({ required })}
                 />
                 {t('Bắt buộc', 'Required')}
               </label>
-              <button
-                className="cf-icon"
+              <Button
+                className={iconStyle}
                 type="button"
                 aria-label={t('Xóa trường', 'Remove field') + ' ' + (i + 1)}
                 onClick={() => onChange(fields.filter((f) => f.id !== field.id))}
               >
                 <Trash2 size={15} />
-              </button>
+              </Button>
             </div>
             <Schema
               {...ctx}
@@ -216,10 +207,10 @@ function Fields({
           </fieldset>
         );
       })}
-      <button type="button" className="cf-link" onClick={() => onChange([...fields, blankField()])}>
+      <Button type="button" className={action + ' w-fit'} onClick={() => onChange([...fields, blankField()])}>
         <Plus size={15} />
         {t('Thêm trường', 'Add field')}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -246,6 +237,15 @@ export function SchemaBuilder({
         setBusy(true);
         setError(undefined);
         try {
+          function hasMissingTarget(schema: ValueSchema): boolean {
+            if (schema.type === 'relation') return !schema.targetCollectionId;
+            if (schema.type === 'object') return schema.fields.some((f) => hasMissingTarget(f.schema));
+            return schema.type === 'array' && hasMissingTarget(schema.items);
+          }
+          if (fields.some((f) => hasMissingTarget(f.schema)))
+            throw new Error(
+              t('Chọn Collection đích cho mỗi liên kết.', 'Choose a target collection for each relation.'),
+            );
           onDone(await collections.create(name.trim(), schemaPayload(fields)));
         } catch (err) {
           setError(formError(err));
@@ -253,11 +253,11 @@ export function SchemaBuilder({
         }
       }}
     >
-      <fieldset disabled={busy} className="cf-stack">
-        <h2>{t('Tạo Collection', 'New collection')}</h2>
-        <label>
+      <fieldset disabled={busy} className="grid min-w-0 gap-5 [&_input]:min-h-10">
+        <h1 className={titleStyle}>{t('Tạo Collection', 'New collection')}</h1>
+        <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]">
           {t('Tên Collection', 'Collection name')}
-          <input
+          <Input
             autoFocus
             required
             placeholder="Employees"
@@ -281,13 +281,13 @@ export function SchemaBuilder({
           error={error}
         />
         {error && <p role="alert">{error.message}</p>}
-        <div className="cf-actions">
-          <button type="button" onClick={cancel}>
+        <div className="mt-5 flex justify-end gap-2 border-t border-[var(--color-border)] pt-5">
+          <Button type="button" className={action} onClick={cancel}>
             {t('Hủy', 'Cancel')}
-          </button>
-          <button className="cf-primary" type="submit">
+          </Button>
+          <Button className={primary} type="submit">
             {t('Tạo Collection', 'Create collection')}
-          </button>
+          </Button>
         </div>
       </fieldset>
     </form>

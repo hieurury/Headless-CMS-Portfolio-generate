@@ -121,6 +121,10 @@ const router = createBrowserRouter([
         element: <PortfolioDetailPage />,
       },
       {
+        path: '/:username/dashboard/portfolios/:portfolioId/submissions',
+        lazy: async () => ({ Component: (await import('../features/submissions/Inbox')).default }),
+      },
+      {
         path: '/:username/dashboard/portfolios/:portfolioId/pages/:pageId/edit',
         lazy: async () => ({ Component: (await import('../pages/editor/PageEditorPage')).PageEditorPage }),
       },

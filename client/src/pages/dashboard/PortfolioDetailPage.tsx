@@ -18,7 +18,7 @@ import {
   ArrowLeft, Plus, FileText, Eye, Trash2,
   Loader2, Code2, ChevronRight, Pencil, Globe, Lock, Check,
   Folder, Briefcase, Code, Palette, Laptop, Camera, Book, Video, Image as ImageIcon, Sun, Moon,
-  Layers, X,
+  Inbox, Layers, X,
 } from 'lucide-react';
 import { useAuthStore } from '../../features/auth/authStore';
 import { useAlertStore } from '../../store/alertStore';
@@ -266,6 +266,13 @@ export const PortfolioDetailPage: React.FC = () => {
             )}
             <Link className="rounded border border-[var(--color-border)] px-3 py-2 text-xs font-semibold" to={`/${user?.username}/dashboard/collections/projects/${portfolioId}`}>
               {language === 'vi' ? 'Nguồn dữ liệu' : 'Data sources'}
+            </Link>
+            <Link
+              to="submissions"
+              className="inline-flex items-center gap-1.5 rounded border border-[var(--color-border)] px-3 py-2 text-xs font-semibold transition-colors hover:bg-[var(--color-surface-2)] focus-visible:outline-2"
+            >
+              <Inbox size={14} aria-hidden />
+              {language === 'vi' ? 'Phản hồi' : 'Submissions'}
             </Link>
             <Button
               id="create-page-btn"

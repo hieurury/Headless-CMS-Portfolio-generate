@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EditorContextValue, PendingUpload } from '../../core/context/EditorContext';
 import { isAxiosError } from 'axios';
 import { useUIStore } from '../../store/uiStore';
+import { formIssue } from '../forms/configuration';
 import { useAlertStore } from '../../store/alertStore';
 import { t } from '../../i18n';
 import { getEditablePage } from '../pages/page.service';
@@ -87,7 +88,8 @@ export function useEditorSave({
   const publish = usePageStore((state) => state.publish);
   const discardDraft = usePageStore((state) => state.discardDraft);
   const { showAlert, showConfirm } = useAlertStore();
-  const lang = t(useUIStore((state) => state.language)).editor.draft;
+  const language = useUIStore((state) => state.language);
+  const lang = t(language).editor.draft;
   const [operation, setOperation] = useState<DraftOperation | null>(null);
   const locked = useRef(false);
   const [metaChanges, setMetaChanges] = useState<PageMeta | null>(null);
@@ -130,6 +132,11 @@ export function useEditorSave({
 
   const save = async (settings?: PageSettingsPatch) => {
     if (!source || (!isDirty && !settings)) return false;
+    const issue = formIssue(draftLayout, language === 'vi');
+    if (issue) {
+      showAlert(issue, 'error');
+      return false;
+    }
     return run('save', async () => {
       const content: Partial<PageSnapshot> = { ...settings };
       if (metaChanges || settings?.meta) {

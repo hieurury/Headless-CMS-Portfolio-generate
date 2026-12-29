@@ -62,6 +62,7 @@ export interface PublicPageNavEntry {
 
 export interface PublicPageResponse {
   portfolio: {
+    _id: string;
     title: string;
     slug: string;
     description?: string;

@@ -97,6 +97,7 @@ export function validateDesign(input: ProjectDesign, previous?: ProjectDesign) {
       const rule = childRuleFor(node.type);
       ensure(
         (rule || (depth > 0 && node.type === '_empty')) &&
+          node.type !== 'form' &&
           node.type !== instanceType &&
           !node.query &&
           !node.bindings &&

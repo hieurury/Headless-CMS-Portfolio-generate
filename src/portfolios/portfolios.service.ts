@@ -7,7 +7,9 @@ import {
   ForbiddenException,
   ConflictException,
 } from '@nestjs/common';
-import type { Types, ClientSession } from 'mongoose';
+import { InjectConnection } from '@nestjs/mongoose';
+import type { Types, ClientSession, Connection } from 'mongoose';
+import { SubmissionsRepository } from '../submissions/submissions.repository';
 import type { PortfolioDocument } from './schemas/portfolio.schema';
 import { CreatePortfolioDto } from './dto/create-portfolio.dto';
 import { UpdatePortfolioDto } from './dto/update-portfolio.dto';
@@ -15,7 +17,11 @@ import { PortfoliosRepository } from './portfolios.repository';
 
 @Injectable()
 export class PortfoliosService {
-  constructor(private readonly portfolios: PortfoliosRepository) {}
+  constructor(
+    @InjectConnection() private readonly db: Connection,
+    private readonly portfolios: PortfoliosRepository,
+    private readonly submissions: SubmissionsRepository,
+  ) {}
 
   async create(
     ownerId: string,
@@ -113,8 +119,16 @@ export class PortfoliosService {
     return { deleted: true };
   }
 
-  removeOwned(id: string, ownerId: string) {
-    return this.portfolios.remove(id, ownerId);
+  async removeOwned(id: string, ownerId: string) {
+    const removed = await this.db.transaction(async (session) => {
+      if (!(await this.portfolios.remove(id, ownerId, session))) return false;
+      await this.submissions.eraseProject(id, session);
+      return true;
+    });
+    // A concurrent insert can finish between the transaction's snapshot
+    // and commit. Later inserts recheck publication and remove themselves.
+    if (removed) await this.submissions.eraseProject(id);
+    return removed;
   }
 
   // Page routes hide ownership failures.

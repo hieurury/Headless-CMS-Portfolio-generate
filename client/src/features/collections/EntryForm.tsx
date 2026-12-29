@@ -1,3 +1,15 @@
+import {
+  Button,
+  Checkbox,
+  Combobox,
+  Input,
+  Select,
+  SegmentedControl,
+  Textarea,
+  ScrollArea,
+} from '../../components/ui';
+import { action, iconStyle, primary, titleStyle } from './CollectionWorkspace';
+import { toggle } from './projectSources';
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { collections, formError, type CustomCollection } from './collection.service';
@@ -35,26 +47,26 @@ function Group({
   change: (data: Data) => void;
 }) {
   return (
-    <div className="cf-stack">
+    <div className="grid min-w-0 gap-5">
       {fields.map((field) => {
         const key = field.key;
         const at = path ? path + '.' + key : key;
         const enabled = Object.hasOwn(data, key);
         const set = (value: unknown) => change({ ...data, [key]: value });
         return (
-          <div className="cf-field" key={field.id}>
-            <div className="cf-title">
+          <div className="grid min-w-0 gap-2" key={field.id}>
+            <div className="flex flex-wrap items-center justify-between gap-2 wrap-anywhere">
               <span>
                 {field.label}
                 {field.required && ' *'} <code>{key}</code>
               </span>
               {!field.required && (
-                <label className="cf-check">
-                  <input
-                    type="checkbox"
+                <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[13px]">
+                  <Checkbox
+                    label={ctx.t('Dùng trường', 'Include') + ' ' + field.label}
                     checked={enabled}
-                    onChange={(e) => {
-                      if (e.target.checked) set(initial(field.schema));
+                    onCheckedChange={(checked) => {
+                      if (checked) set(initial(field.schema));
                       else {
                         const next = { ...data };
                         delete next[key];
@@ -86,8 +98,7 @@ function Group({
 function Value(props: Context & Control) {
   const { error, path, schema } = props;
   const invalid =
-    error?.fieldPath === path ||
-    (schema.type === 'relation' && error?.fieldPath?.startsWith(path + '['));
+    error?.fieldPath === path || (schema.type === 'relation' && error?.fieldPath?.startsWith(path + '['));
   return (
     <div data-field={path} aria-invalid={!!invalid}>
       <ControlView {...props} />
@@ -102,7 +113,7 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
   switch (schema.type) {
     case 'text':
       return (
-        <input
+        <Input
           {...attrs}
           value={String(value ?? '')}
           onChange={(e) => change(e.target.value)}
@@ -111,7 +122,7 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
       );
     case 'number':
       return (
-        <input
+        <Input
           {...attrs}
           type="number"
           step="any"
@@ -123,18 +134,20 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
       );
     case 'boolean':
       return (
-        <select
-          {...attrs}
+        <SegmentedControl
+          label={label}
           value={String(value)}
-          onChange={(e) => change(e.target.value === 'true')}
-        >
-          <option value="false">{t('Sai', 'False')}</option>
-          <option value="true">{t('Đúng', 'True')}</option>
-        </select>
+          onValueChange={(v) => change(v === 'true')}
+          className="max-w-64 [&_button]:min-h-9"
+          options={[
+            { value: 'false', label: t('Sai', 'False') },
+            { value: 'true', label: t('Đúng', 'True') },
+          ]}
+        />
       );
     case 'json':
       return (
-        <textarea
+        <Textarea
           {...attrs}
           spellCheck={false}
           rows={5}
@@ -145,30 +158,33 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
       );
     case 'object':
       return (
-        <div className="cf-nest">
+        <div className="grid min-w-0 gap-4 border-l-2 border-[var(--color-border-hover)] pl-2 aria-invalid:border-[var(--color-error)] sm:pl-4">
           <Group {...ctx} fields={schema.fields} path={path} data={value as Data} change={change} />
         </div>
       );
     case 'array': {
       const items = value as unknown[];
       return (
-        <div className="cf-stack">
+        <div className="grid min-w-0 gap-5">
           {items.map((item, index) => {
             const itemPath = path + '[' + index + ']';
             return (
-              <div key={itemPath} className="cf-item">
-                <div className="cf-title">
+              <div
+                key={itemPath}
+                className="grid min-w-0 gap-2 border-l border-[var(--color-border-hover)] pl-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 wrap-anywhere">
                   <code>
                     {label} · {index + 1}
                   </code>
-                  <button
+                  <Button
                     type="button"
-                    className="cf-icon"
+                    className={iconStyle}
                     aria-label={t('Xóa phần tử', 'Remove item') + ' ' + (index + 1)}
                     onClick={() => change(items.filter((_, i) => i !== index))}
                   >
                     <Trash2 size={15} />
-                  </button>
+                  </Button>
                 </div>
                 <Value
                   {...ctx}
@@ -181,15 +197,15 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
               </div>
             );
           })}
-          <button
+          <Button
             type="button"
-            className="cf-link"
+            className={action + ' w-fit'}
             disabled={items.length >= 200}
             onClick={() => change([...items, initial(schema.items)])}
           >
             <Plus size={15} />
             {t('Thêm phần tử', 'Add item')}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -200,30 +216,48 @@ function ControlView({ path, label, schema, value, change, ...ctx }: Context & C
       const missing = selected.filter((id) => id && !entries.some((row) => row.id === id));
       return (
         <>
-          <select
-            {...attrs}
-            multiple={schema.multiple}
-            value={schema.multiple ? selected : selected[0]}
-            onChange={(e) =>
-              change(
-                schema.multiple
-                  ? Array.from(e.target.selectedOptions, (o) => o.value)
-                  : e.target.value,
-              )
-            }
-          >
-            {!schema.multiple && <option value="">{t('Chọn bản ghi', 'Select entry')}</option>}
-            {missing.map((id) => (
-              <option key={id} value={id}>
-                {t('Không còn khả dụng', 'Unavailable')} · {id}
-              </option>
-            ))}
-            {entries.map((row) => (
-              <option key={row.id} value={row.id}>
-                {entryCaption(row)} · {row.id.slice(-6)}
-              </option>
-            ))}
-          </select>
+          {schema.multiple ? (
+            <ScrollArea className="max-h-60" viewportClassName="max-h-60">
+              {[
+                ...missing.map((id) => ({ id, label: t('Không còn khả dụng', 'Unavailable') + ' · ' + id })),
+                ...entries.map((row) => ({
+                  id: row.id,
+                  label: entryCaption(row, true),
+                })),
+              ].map((option) => (
+                <label
+                  key={option.id}
+                  className="flex min-h-10 cursor-pointer items-center gap-3 wrap-anywhere"
+                >
+                  <Checkbox
+                    label={option.label}
+                    checked={selected.includes(option.id)}
+                    onCheckedChange={() => change(toggle(selected, option.id))}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </ScrollArea>
+          ) : (
+            <Combobox
+              label={label}
+              value={selected[0] ?? ''}
+              className="min-h-10"
+              onValueChange={change}
+              options={[
+                { value: '', label: t('Chọn bản ghi', 'Select entry') },
+                ...missing.map((id) => ({
+                  value: id,
+                  label: t('Không còn khả dụng', 'Unavailable') + ' · ' + id,
+                })),
+                ...entries.map((row) => ({
+                  value: row.id,
+                  label: entryCaption(row, true),
+                })),
+              ]}
+            />
+          )}
+
           {entries.length === 0 && (
             <p>{t('Collection đích chưa có bản ghi.', 'The target collection has no entries.')}</p>
           )}
@@ -255,9 +289,7 @@ export function EntryForm({
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
-    Promise.all(
-      relationTargets(type.fields).map(async (id) => [id, await collections.entries(id)] as const),
-    )
+    Promise.all(relationTargets(type.fields).map(async (id) => [id, await collections.entries(id)] as const))
       .then((pairs) => {
         if (active) setOptions(Object.fromEntries(pairs));
       })
@@ -270,12 +302,13 @@ export function EntryForm({
   }, [type]);
   useEffect(() => {
     if (error?.fieldPath) {
-      document.querySelector('.cf-form [aria-invalid="true"]')?.scrollIntoView({ block: 'center' });
+      document.querySelector('[data-entry-form] [aria-invalid="true"]')?.scrollIntoView({ block: 'center' });
     }
   }, [error]);
   return (
     <form
-      className="cf-form"
+      data-entry-form
+      className="space-y-3"
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
@@ -290,22 +323,28 @@ export function EntryForm({
         }
       }}
     >
-      <h2>{row ? t('Sửa bản ghi', 'Edit entry') : t('Thêm bản ghi', 'New entry')}</h2>
+      <h1 className={titleStyle}>{row ? t('Sửa bản ghi', 'Edit entry') : t('Thêm bản ghi', 'New entry')}</h1>
       <p>
         {type.name} · {t('Dấu * chỉ trường bắt buộc.', '* indicates a required field.')}
       </p>
       {options && (
-        <fieldset disabled={busy} className="cf-controls cf-stack">
-          <label>
+        <fieldset disabled={busy} className="mt-6 grid min-w-0 gap-5 [&_input]:min-h-10">
+          <label className="grid min-w-0 flex-[1_1_10rem] gap-2 text-[13px]">
             {t('Trạng thái', 'Status')}
-            <select value={status} onChange={(e) => setStatus(e.target.value as EntryStatus)}>
-              <option value="draft">{t('Bản nháp', 'Draft')}</option>
-              <option value="published">{t('Đã xuất bản', 'Published')}</option>
-              <option value="archived">{t('Lưu trữ', 'Archived')}</option>
-              {row?.status === 'scheduled' && (
-                <option value="scheduled">{t('Đã lên lịch', 'Scheduled')}</option>
-              )}
-            </select>
+            <Select
+              label={t('Trạng thái', 'Status')}
+              value={status}
+              onValueChange={(v) => setStatus(v as EntryStatus)}
+              className="min-h-10"
+              options={[
+                { value: 'draft', label: t('Bản nháp', 'Draft') },
+                { value: 'published', label: t('Đã xuất bản', 'Published') },
+                { value: 'archived', label: t('Lưu trữ', 'Archived') },
+                ...(row?.status === 'scheduled'
+                  ? [{ value: 'scheduled', label: t('Đã lên lịch', 'Scheduled') }]
+                  : []),
+              ]}
+            />
           </label>
           {status === 'published' && (
             <p>
@@ -330,13 +369,13 @@ export function EntryForm({
         </fieldset>
       )}
       {error && <p role="alert">{error.message}</p>}
-      <div className="cf-actions">
-        <button type="button" disabled={busy} onClick={cancel}>
+      <div className="mt-5 flex justify-end gap-2 border-t border-[var(--color-border)] pt-5">
+        <Button type="button" className={action} disabled={busy} onClick={cancel}>
           {t('Hủy', 'Cancel')}
-        </button>
-        <button type="submit" disabled={busy || !options} className="cf-primary">
+        </Button>
+        <Button type="submit" disabled={busy || !options} className={primary}>
           {busy ? t('Đang lưu…', 'Saving…') : t('Lưu bản ghi', 'Save entry')}
-        </button>
+        </Button>
       </div>
     </form>
   );

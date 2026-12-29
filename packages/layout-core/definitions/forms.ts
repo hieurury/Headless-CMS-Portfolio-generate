@@ -43,6 +43,25 @@ const choices = {
 } satisfies Record<string, FieldSchema>;
 
 export const formDefinitions = {
+  form: {
+    ...form,
+    childRule: 'any',
+    displayName: 'Contact form',
+    description: 'Collect responses in this project. Add fields inside the form and give each a unique name.',
+    keywords: ['contact', 'feedback', 'submit', 'liên hệ', 'phản hồi', 'biểu mẫu'],
+    defaultProps: {
+      name: 'Contact',
+      submitLabel: 'Send message',
+      successMessage: 'Thank you. Your message has been sent.',
+      errorMessage: 'We couldn’t send your message. Please try again.',
+    },
+    schema: {
+      name: { type: 'string', label: 'Form name', group: 'content' },
+      submitLabel: { type: 'string', label: 'Submit button', group: 'content' },
+      successMessage: { type: 'textarea', label: 'Success message', group: 'content' },
+      errorMessage: { type: 'textarea', label: 'Error message', group: 'content' },
+    },
+  },
   'text-input': {
     ...form,
     displayName: 'Text input',

@@ -1,4 +1,5 @@
 import { PublishedPagesModule } from '../pages/published-pages.module';
+import { SubmissionStoreModule } from '../submissions/submission-store.module';
 import { ProjectDesignController } from './project-design.controller';
 import { ProjectDesignService } from './project-design.service';
 import { Module } from '@nestjs/common';
@@ -12,6 +13,7 @@ import { PortfoliosController } from './portfolios.controller';
 @Module({
   imports: [
     PublishedPagesModule,
+    SubmissionStoreModule,
     MongooseModule.forFeature([
       { name: Portfolio.name, schema: PortfolioSchema },
     ]),

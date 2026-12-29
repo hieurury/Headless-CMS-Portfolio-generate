@@ -137,6 +137,18 @@ function placeBlock(
     return { ...layout, sections };
   }
   const destination = findSectionById(rest, target.id)!;
+  if (destination.type === 'form' && node.props.name === '' && node.type !== 'form') {
+    const names = new Set<unknown>();
+    function collect(child: LayoutSection) {
+      names.add(child.props.name);
+      child.children?.forEach(collect);
+    }
+    collect(destination);
+    const base = node.type.replaceAll('-', '_');
+    let name = base;
+    for (let i = 2; names.has(name); i++) name = base + '_' + i;
+    node = { ...node, props: { ...node.props, name } };
+  }
   const children = [...(destination.children ?? [])];
   if (index !== undefined && (grid(target.type) || empty(children[index]))) {
     while (children.length < index) children.push(makeEmptySlot());

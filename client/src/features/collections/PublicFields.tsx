@@ -35,7 +35,7 @@ export function PublicFields({ collection, vi }: { collection: BlogCollection; v
             (other) => other.key === field.key && other.id !== field.id,
           );
           return (
-            <label key={field.id} className="cf-check inline-flex items-center gap-2">
+            <label key={field.id} className="inline-flex items-center gap-2">
               <Checkbox
                 label={field.label}
                 disabled={duplicate}
