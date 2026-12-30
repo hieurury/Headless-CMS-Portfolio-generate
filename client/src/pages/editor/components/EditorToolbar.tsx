@@ -1,4 +1,3 @@
-import { useAlertStore } from '../../../store/alertStore';
 import { Button, IconButton } from '../../../components/ui/primitives';
 import { useEditorContext } from '../../../core/context/EditorContext';
 import { findSectionById } from '../../../core/utils/layoutUtils';
@@ -113,20 +112,7 @@ export function EditorToolbar({
     >
       <Button
         title={vi ? 'Về danh sách trang' : 'Back to pages'}
-        onClick={async () => {
-          if (
-            isDirty &&
-            !(await useAlertStore
-              .getState()
-              .showConfirm(
-                vi
-                  ? 'Rời trình chỉnh sửa và bỏ các thay đổi chưa lưu?'
-                  : 'Leave the editor and discard unsaved changes?',
-              ))
-          )
-            return;
-          navigate(`/${username}/dashboard/portfolios/${portfolioId}`);
-        }}
+        onClick={() => navigate(`/${username}/dashboard/portfolios/${portfolioId}`)}
         className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
       >
         <ArrowLeft size={16} />

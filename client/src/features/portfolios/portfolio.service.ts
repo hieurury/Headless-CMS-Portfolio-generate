@@ -2,13 +2,13 @@ import api from '../../services/api';
 import type { Portfolio } from '../../core/types/layout.types';
 
 export const portfolioService = {
-  getAll: async (): Promise<Portfolio[]> => {
-    const res = await api.get<Portfolio[]>('/portfolios');
+  getAll: async (signal?: AbortSignal): Promise<Portfolio[]> => {
+    const res = await api.get<Portfolio[]>('/portfolios', { signal });
     return res.data;
   },
 
-  getById: async (id: string): Promise<Portfolio> => {
-    const res = await api.get<Portfolio>(`/portfolios/${id}`);
+  getById: async (id: string, signal?: AbortSignal): Promise<Portfolio> => {
+    const res = await api.get<Portfolio>(`/portfolios/${id}`, { signal });
     return res.data;
   },
 

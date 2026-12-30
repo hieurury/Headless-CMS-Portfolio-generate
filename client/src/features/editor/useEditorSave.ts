@@ -159,12 +159,9 @@ export function useEditorSave({
     });
   };
 
-  const handlePublish = async (privateSite: boolean) => {
+  // PublishReview confirms the saved snapshot before invoking this command.
+  const handlePublish = async () => {
     if (!source || isDirty || operation || (source.isPublished && !source.draft)) return;
-    const message = [lang.confirmPublish, source.slug, privateSite ? lang.privateSite : '']
-      .filter(Boolean)
-      .join(' ');
-    if (!(await showConfirm(message))) return;
     await run('publish', async () => {
       await publish(portfolioId, pageId);
       showAlert(lang.published, 'success');

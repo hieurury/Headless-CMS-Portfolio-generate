@@ -26,8 +26,28 @@ import { validateData } from './entry-validation';
 export class ContentService {
   constructor(private readonly repository: ContentRepository) {}
 
-  list(owner: string) {
-    return this.repository.list(owner);
+  async list(owner: string, withSummary = false) {
+    if (!withSummary) return this.repository.list(owner);
+
+    const [definitions, counts] = await Promise.all([
+      this.repository.list(owner),
+      this.repository.entrySummaries(owner),
+    ]);
+    const byCollection = new Map(counts.map((row) => [String(row._id), row]));
+    return definitions.map((definition) => {
+      const entries = byCollection.get(definition.id);
+      return {
+        ...definition,
+        summary: {
+          entryCount: entries?.entryCount ?? 0,
+          publishedCount: entries?.publishedCount ?? 0,
+          lastUpdatedAt:
+            entries && entries.lastUpdatedAt > definition.updatedAt
+              ? entries.lastUpdatedAt
+              : definition.updatedAt,
+        },
+      };
+    });
   }
 
   async get(owner: string, id: string) {

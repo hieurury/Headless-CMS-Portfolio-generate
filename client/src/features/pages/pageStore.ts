@@ -8,7 +8,7 @@ interface PageState {
   isLoading: boolean;
   error: string | null;
 
-  fetchAll: (portfolioId: string) => Promise<void>;
+  fetchAll: (portfolioId: string, signal?: AbortSignal) => Promise<void>;
   fetchOne: (portfolioId: string, pageId: string) => Promise<void>;
   create: (
     portfolioId: string,
@@ -34,12 +34,14 @@ export const usePageStore = create<PageState>((set) => ({
   isLoading: false,
   error: null,
 
-  fetchAll: async (portfolioId) => {
+  fetchAll: async (portfolioId, signal) => {
     set({ isLoading: true, error: null, pages: [] });
     try {
-      const pages = await pageService.getAll(portfolioId);
+      const pages = await pageService.getAll(portfolioId, signal);
+      if (signal?.aborted) return;
       set({ pages, isLoading: false });
     } catch (err: unknown) {
+      if (signal?.aborted) return;
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status !== 401) {
         set({ error: 'Failed to load pages', isLoading: false });

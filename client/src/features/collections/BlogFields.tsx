@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { FileImage, Loader2, X } from 'lucide-react';
 import { Button, IconButton, Input, Select, Switch, Textarea } from '../../components/ui';
 import { useUIStore } from '../../store/uiStore';
-import MyEditor from '../../pages/editor/components/BlockNote';
+import { BlockDocument } from './BlockDocument';
 import { uploadService } from '../media/upload.service';
 import { isBlockDocument } from './blogForm';
 import type { BlogField } from './types';
@@ -119,7 +119,7 @@ export function BlogFieldInput({
         );
       return (
         <div className="rounded-md overflow-hidden border border-[var(--color-border)]">
-          <MyEditor value={value} onChange={onChange} />
+          <BlockDocument value={value} onChange={onChange} />
         </div>
       );
     case 'image':

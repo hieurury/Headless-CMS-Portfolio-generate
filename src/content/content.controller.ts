@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -26,8 +27,8 @@ export class ContentController {
   constructor(private readonly content: ContentService) {}
 
   @Get()
-  list(@CurrentUser() user: JwtPayload) {
-    return this.content.list(user.sub);
+  list(@CurrentUser() user: JwtPayload, @Query('summary') summary?: string) {
+    return this.content.list(user.sub, summary === 'true');
   }
 
   @Post()

@@ -7,38 +7,68 @@ import type { CollectionDefinition } from './types';
 import type { Project } from './projectSources';
 import type { Translate } from './formValues';
 
-export function useLibrary() {
+export function useLibrary(withSummary = false) {
   const vi = useUIStore((s) => s.language === 'vi');
   const t: Translate = (a, b) => (vi ? a : b);
   const { username } = useParams();
   const root = '/' + username + '/dashboard/collections';
-  const [types, setTypes] = useState<CollectionDefinition[]>();
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    withSummary: boolean;
+    types?: CollectionDefinition[];
+    error?: string;
+  }>();
+  const latest = result?.withSummary === withSummary ? result : undefined;
+  const setTypes = (types: CollectionDefinition[]) => setResult({ withSummary, types });
   const [projects, setProjects] = useState<Project[]>();
-  const [typeError, setTypeError] = useState('');
   const [projectError, setProjectError] = useState('');
+  function retry() {
+    setResult(undefined);
+    setProjects(undefined);
+    setProjectError('');
+    setAttempt((n) => n + 1);
+  }
+
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
+    // Re-read the summary after returning from create or edit via the same route.
     collections
-      .list()
-      .then((rows) => {
-        if (active) setTypes(rows);
+      .list(withSummary, signal)
+      .then((types) => {
+        if (!signal.aborted) setResult({ withSummary, types });
       })
       .catch((e) => {
-        if (active) setTypeError(formError(e).message);
+        if (!signal.aborted) setResult({ withSummary, error: formError(e).message });
       });
+    return () => controller.abort();
+  }, [attempt, withSummary]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
     api
-      .get<Project[]>('/projects')
+      .get<Project[]>('/projects', { signal })
       .then((res) => {
-        if (active) setProjects(res.data);
+        if (!signal.aborted) setProjects(res.data);
       })
       .catch((e) => {
-        if (active) setProjectError(formError(e).message);
+        if (!signal.aborted) setProjectError(formError(e).message);
       });
-    return () => {
-      active = false;
-    };
-  }, []);
-  return { root, t, types, setTypes, projects, setProjects, typeError, projectError };
+    return () => controller.abort();
+  }, [attempt]);
+
+  return {
+    root,
+    t,
+    types: latest?.types,
+    setTypes,
+    projects,
+    setProjects,
+    typeError: latest?.error,
+    projectError,
+    retry,
+  };
 }
 
 export function collectionUrl(root: string, type: CollectionDefinition) {

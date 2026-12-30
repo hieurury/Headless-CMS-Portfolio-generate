@@ -31,6 +31,11 @@ interface OwnedRecord {
 export type CollectionDefinition = OwnedRecord & {
   name: string;
   description?: string;
+  summary?: {
+    entryCount: number;
+    publishedCount: number;
+    lastUpdatedAt: string;
+  };
 } & (
     | { kind: 'custom'; fields: FieldDefinition[] }
     | { kind: 'blog'; fields: BlogField[]; blog: { slug: string; publicFieldIds: string[] } }

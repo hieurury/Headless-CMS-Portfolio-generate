@@ -8,8 +8,8 @@ interface PortfolioState {
   isLoading: boolean;
   error: string | null;
 
-  fetchAll: () => Promise<void>;
-  fetchOne: (id: string) => Promise<void>;
+  fetchAll: (signal?: AbortSignal) => Promise<void>;
+  fetchOne: (id: string, signal?: AbortSignal) => Promise<void>;
   create: (data: {
     title: string;
     slug: string;
@@ -29,12 +29,14 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
   isLoading: false,
   error: null,
 
-  fetchAll: async () => {
+  fetchAll: async (signal) => {
     set({ isLoading: true, error: null });
     try {
-      const portfolios = await portfolioService.getAll();
+      const portfolios = await portfolioService.getAll(signal);
+      if (signal?.aborted) return;
       set({ portfolios, isLoading: false });
     } catch (err: unknown) {
+      if (signal?.aborted) return;
       const status = (err as { response?: { status?: number } })?.response?.status;
       // Don't show error for 401 — the API interceptor handles redirect
       if (status !== 401) {
@@ -45,12 +47,14 @@ export const usePortfolioStore = create<PortfolioState>((set) => ({
     }
   },
 
-  fetchOne: async (id) => {
-    set({ isLoading: true, error: null });
+  fetchOne: async (id, signal) => {
+    set({ isLoading: true, error: null, current: null });
     try {
-      const portfolio = await portfolioService.getById(id);
+      const portfolio = await portfolioService.getById(id, signal);
+      if (signal?.aborted) return;
       set({ current: portfolio, isLoading: false });
     } catch (err: unknown) {
+      if (signal?.aborted) return;
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status !== 401) {
         set({ error: 'Failed to load portfolio', isLoading: false });

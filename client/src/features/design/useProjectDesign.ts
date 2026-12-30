@@ -31,15 +31,6 @@ export function useProjectDesign(projectId: string) {
     return () => controller.abort();
   }, [url, request]);
   const dirty = !!changes;
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = true;
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
   const design = changes ?? state?.draft ?? state?.published ?? initial;
   const write = useCallback(
     async (publish: boolean, next?: ProjectDesign) => {

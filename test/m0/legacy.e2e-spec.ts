@@ -135,6 +135,30 @@ describe('CMS contracts on unified collections and entries', () => {
     }
   });
 
+  it('lists owner thumbnail metadata without transferring page layouts or other draft contents', async () => {
+    await http
+      .patch(site + '/pages/' + home)
+      .set('Authorization', owner)
+      .send({ title: 'Private working title', slug: '/new-home' })
+      .expect(200);
+    const path = api + '/portfolios';
+    const result = await http.get(path).set('Authorization', owner).expect(200);
+    const project = result.body.find(
+      (row: { _id: string }) => row._id === String(portfolio),
+    );
+    const page = project.pages.find(
+      (row: { _id: string }) => row._id === String(home),
+    );
+    expect(page.draft).toEqual({ slug: '/new-home' });
+    expect(page.updatedAt).toEqual(expect.any(String));
+    expect(page.layout).toBeUndefined();
+    const otherProjects = await http
+      .get(path)
+      .set('Authorization', other)
+      .expect(200);
+    expect(JSON.stringify(otherProjects.body)).not.toContain(String(home));
+  });
+
   it('requires explicit categories on both website creation routes', async () => {
     for (const route of ['projects', 'portfolios']) {
       for (const categories of [undefined, [], null]) {
@@ -783,6 +807,89 @@ describe('CMS contracts on unified collections and entries', () => {
       (await db.collection('entries').findOne({ _id: firstEntry }))?.blog
         .viewCount,
     ).toBe(2);
+  });
+
+  describe('M8.3 collection overview', () => {
+    const overview = collections + '?summary=true';
+
+    it('only includes summaries on request and scopes Blog totals to the owner', async () => {
+      await http.get(overview).expect(401);
+      const normal = await http
+        .get(collections)
+        .set('Authorization', owner)
+        .expect(200);
+      expect(normal.body[0]).not.toHaveProperty('summary');
+      const result = await http
+        .get(overview)
+        .set('Authorization', owner)
+        .expect(200);
+      expect(result.body).toEqual([
+        {
+          ...normal.body[0],
+          summary: {
+            entryCount: 5,
+            publishedCount: 4,
+            lastUpdatedAt: '2025-01-05T00:00:00.000Z',
+          },
+        },
+      ]);
+      const second = await http
+        .get(overview)
+        .set('Authorization', other)
+        .expect(200);
+      expect(second.body).toHaveLength(1);
+      expect(second.body[0]).toMatchObject({
+        createdBy: String(binh._id),
+        summary: { entryCount: 1, publishedCount: 1 },
+      });
+    });
+
+    it('tracks empty, draft, published and deleted entries and the latest definition change', async () => {
+      const created = await http
+        .post(collections)
+        .set('Authorization', owner)
+        .send({ name: 'Events', fields: [] })
+        .expect(201);
+      const path = collections + '/' + created.body.id;
+      async function verify(
+        entryCount: number,
+        publishedCount: number,
+        lastUpdatedAt: string,
+      ) {
+        const result = await http
+          .get(overview)
+          .set('Authorization', owner)
+          .expect(200);
+        expect(result.body).toContainEqual(
+          expect.objectContaining({
+            id: created.body.id,
+            summary: { entryCount, publishedCount, lastUpdatedAt },
+          }),
+        );
+      }
+      await verify(0, 0, created.body.updatedAt);
+      const draft = await http
+        .post(path + '/entries')
+        .set('Authorization', owner)
+        .send({ data: {}, status: 'draft' })
+        .expect(201);
+      await verify(1, 0, draft.body.updatedAt);
+      const item = path + '/entries/' + draft.body.id;
+      const published = await http
+        .patch(item)
+        .set('Authorization', owner)
+        .send({ status: 'published' })
+        .expect(200);
+      await verify(1, 1, published.body.updatedAt);
+      const renamed = await http
+        .patch(path)
+        .set('Authorization', owner)
+        .send({ name: 'Events 2026' })
+        .expect(200);
+      await verify(1, 1, renamed.body.updatedAt);
+      await http.delete(item).set('Authorization', owner).expect(200);
+      await verify(0, 0, renamed.body.updatedAt);
+    });
   });
 
   describe('M1 collections and entries', () => {

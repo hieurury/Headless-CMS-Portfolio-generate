@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Master } from '@cms/layout-core/design';
 import { useLayoutHistory } from '../editor/useLayoutHistory';
 import { useUploadQueue, resolveUploads } from '../editor/useEditorSave';
@@ -18,15 +18,6 @@ export function useMasterEditor(project: DesignSession) {
     history.changed ||
     !!queue.pendingUploads.length ||
     item?.name !== project.design.components.find((c) => c.id === item?.id)?.name;
-  useEffect(() => {
-    if (!item || !changed) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = true;
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [item, changed]);
   function open(master: Master) {
     history.load({ sections: [structuredClone(master.root)] });
     setItem(master);
@@ -78,6 +69,7 @@ export function useMasterEditor(project: DesignSession) {
   }
   return {
     item,
+    dirty: !!item && changed,
     open,
     cancel,
     save,

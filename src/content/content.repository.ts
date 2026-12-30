@@ -1,7 +1,7 @@
 import { EntryStatus } from './content.types';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel, InjectConnection } from '@nestjs/mongoose';
-import { Model, type ClientSession, type Connection } from 'mongoose';
+import { Model, Types, type ClientSession, type Connection } from 'mongoose';
 import { CollectionRecord, EntryRecord } from './content.schema';
 import { queryPublished, type ListPlan } from './list-query';
 import type {
@@ -83,6 +83,32 @@ export class ContentRepository {
     return (
       await this.definitions.find({ createdBy }).sort({ kind: 1 }).lean().exec()
     ).map(collection);
+  }
+
+  entrySummaries(createdBy: string) {
+    // Mongoose does not cast aggregation filters. Match the indexed owner first.
+    return this.records
+      .aggregate<{
+        _id: Types.ObjectId;
+        entryCount: number;
+        publishedCount: number;
+        lastUpdatedAt: Date;
+      }>([
+        { $match: { createdBy: new Types.ObjectId(createdBy) } },
+        {
+          $group: {
+            _id: '$collectionId',
+            entryCount: { $sum: 1 },
+            publishedCount: {
+              $sum: {
+                $cond: [{ $eq: ['$status', EntryStatus.PUBLISHED] }, 1, 0],
+              },
+            },
+            lastUpdatedAt: { $max: '$updatedAt' },
+          },
+        },
+      ])
+      .exec();
   }
 
   async get(createdBy: string, id: string) {

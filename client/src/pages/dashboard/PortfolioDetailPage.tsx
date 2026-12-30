@@ -3,6 +3,11 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
 import { isAxiosError } from 'axios';
 import { getEditablePage } from '../../features/pages/page.service';
+import { PublishReview } from '../../features/publishing/PublishReview';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+import { formChanged } from '../../hooks/formChanges';
+import { projectSlug, suggestedPageSlug } from '../../features/portfolios/projectSummary';
+import { ErrorState, LoadingState } from '../../components/shared/Feedback';
 import type { Page } from '../../core/types/layout.types';
 import { usePageStore } from '../../features/pages/pageStore';
 import { useUIStore } from '../../store/uiStore';
@@ -61,23 +66,32 @@ export const PortfolioDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { current, fetchOne } = usePortfolioStore();
   const portfolio = current?._id === portfolioId ? current : null;
-  const { pages, fetchAll, create, remove, update, publish, isLoading } = usePageStore();
+  const { pages: storedPages, fetchAll, create, remove, update, publish, isLoading, error } = usePageStore();
+  const pages = storedPages.filter((page) => page.portfolio === portfolioId);
   const { language } = useUIStore();
   const { user } = useAuthStore();
   const { showConfirm, showAlert } = useAlertStore();
   const draft = t(language).editor.draft;
   const [publishing, setPublishing] = useState<string | null>(null);
-  const changeVisibility = async (page: Page) => {
+  const [review, setReview] = useState<{ projectId: string; page?: Page }>();
+  const changeVisibility = async (page?: Page) => {
     if (!portfolioId || publishing) return;
-    const prompt = page.isPublished
-      ? draft.confirmUnpublish
-      : [draft.confirmPublish, page.slug, portfolio?.isPublished ? '' : draft.privateSite]
-          .filter(Boolean)
-          .join(' ');
-    if (!(await showConfirm(prompt))) return;
-    setPublishing(page._id);
+    if (page?.isPublished && !(await showConfirm(draft.confirmUnpublish))) return;
+    if (
+      !page &&
+      portfolio?.isPublished &&
+      !(await showConfirm(
+        language === 'vi'
+          ? 'Chuyển dự án sang riêng tư? Khách sẽ không xem được các trang và nguồn của dự án.'
+          : 'Make this project private? Visitors will lose access to its pages and sources.',
+      ))
+    )
+      return;
+    setPublishing(page?._id ?? portfolioId);
     try {
-      if (page.isPublished) await update(portfolioId, page._id, { isPublished: false });
+      if (!page)
+        await usePortfolioStore.getState().update(portfolioId, { isPublished: !portfolio?.isPublished });
+      else if (page.isPublished) await update(portfolioId, page._id, { isPublished: false });
       else await publish(portfolioId, page._id);
     } catch (error) {
       const message = isAxiosError(error) && error.response?.data?.message;
@@ -94,7 +108,6 @@ export const PortfolioDetailPage: React.FC = () => {
   const [creating, setCreating] = useState(false);
 
   // Edit Portfolio modal state
-  const [showEditModal, setShowEditModal] = useState(false);
   const [editForm, setEditForm] = useState({
     title: '',
     slug: '',
@@ -102,41 +115,43 @@ export const PortfolioDetailPage: React.FC = () => {
     icon: 'Folder',
     categories: [] as string[],
   });
+  const [editing, setEditing] = useState<typeof editForm>();
   const [showEditIconPicker, setShowEditIconPicker] = useState(false);
   const [updatingPortfolio, setUpdatingPortfolio] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
   const lang = t(language).dashboard;
+  const [attempt, retry] = useState(0);
+  const [loaded, setLoaded] = useState<{ id: string; attempt: number }>();
   useEffect(() => {
-    if (portfolioId) {
-      fetchOne(portfolioId);
-      fetchAll(portfolioId);
-    }
-  }, [portfolioId, fetchOne, fetchAll]);
-
-  const slugify = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/\s+/g, '-')
-      .replace(/[^a-z0-9-]/g, '');
+    if (!portfolioId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void Promise.all([fetchOne(portfolioId, signal), fetchAll(portfolioId, signal)]).then(() => {
+      if (!signal.aborted) setLoaded({ id: portfolioId, attempt });
+    });
+    return () => controller.abort();
+  }, [portfolioId, fetchOne, fetchAll, attempt]);
 
   const handleOpenEditPortfolio = () => {
     if (portfolio) {
-      setEditForm({
+      const snapshot = {
         title: portfolio.title || '',
         slug: portfolio.slug || '',
         description: portfolio.description || '',
         icon: portfolio.meta?.icon || 'Folder',
         categories: portfolio.categories?.length ? [...portfolio.categories] : [],
-      });
+      };
+      setEditing(snapshot);
+      setEditForm(snapshot);
       setEditError(null);
-      setShowEditModal(true);
+      setShowEditIconPicker(false);
     }
   };
 
   const handleSavePortfolio = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!portfolioId || !editForm.title.trim()) return;
+    if (!portfolioId || !editForm.title.trim() || updatingPortfolio) return;
     setUpdatingPortfolio(true);
     setEditError(null);
     try {
@@ -150,7 +165,7 @@ export const PortfolioDetailPage: React.FC = () => {
           icon: editForm.icon,
         },
       });
-      setShowEditModal(false);
+      setEditing(undefined);
     } catch (err) {
       setEditError(formError(err).message);
     } finally {
@@ -160,10 +175,18 @@ export const PortfolioDetailPage: React.FC = () => {
 
   const closeCreate = () => {
     setShowCreate(false);
+    setForm({ title: '', slug: '', icon: 'FileText' });
     setShowIconPicker(false);
     setTemplateId('');
     setCreateError(null);
   };
+  const guard = useUnsavedChanges({
+    dirty: editing
+      ? formChanged(editing, editForm)
+      : showCreate && !!(form.title || form.slug || templateId || form.icon !== 'FileText'),
+    busy: creating || updatingPortfolio,
+    onClose: editing ? () => setEditing(undefined) : closeCreate,
+  });
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,15 +194,16 @@ export const PortfolioDetailPage: React.FC = () => {
     setCreating(true);
     setCreateError(null);
     try {
-      const slug =
-        form.slug || (form.title === 'Home' ? '/' : `/${form.title.toLowerCase().replace(/\s+/g, '-')}`);
+      const slug = form.slug || suggestedPageSlug(form.title);
       if (templateId) {
         const { pageId } = await createTemplatePage(templateId, {
           projectId: portfolioId,
           title: form.title,
           slug,
         });
-        navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}/pages/${pageId}/edit`);
+        guard.afterSave(() =>
+          navigate(`/${user?.username}/dashboard/portfolios/${portfolioId}/pages/${pageId}/edit`),
+        );
       } else {
         await create(portfolioId, {
           title: form.title,
@@ -189,7 +213,6 @@ export const PortfolioDetailPage: React.FC = () => {
         });
       }
       closeCreate();
-      setForm({ title: '', slug: '', icon: 'FileText' });
     } catch (error) {
       setCreateError(formError(error).message);
     } finally {
@@ -197,8 +220,52 @@ export const PortfolioDetailPage: React.FC = () => {
     }
   };
 
+  const pending = !loaded || loaded.id !== portfolioId || loaded.attempt !== attempt;
+  if (pending || !portfolio || error) {
+    const vi = language === 'vi';
+    return (
+      <DashboardLayout
+        breadcrumbs={[
+          { label: vi ? 'Dự án' : 'Projects', to: '/' + user?.username + '/dashboard' },
+          { label: vi ? 'Chi tiết dự án' : 'Project details' },
+        ]}
+      >
+        {pending ? (
+          <LoadingState label={vi ? 'Đang tải dự án…' : 'Loading project…'} />
+        ) : (
+          <div className="grid justify-items-center gap-4 py-10">
+            <ErrorState
+              message={
+                vi
+                  ? 'Không tải được dự án hoặc bạn chưa có quyền truy cập.'
+                  : 'Could not load this project. Check your access.'
+              }
+            />
+            <Button variant="outline" onClick={() => retry((n) => n + 1)}>
+              {vi ? 'Thử lại' : 'Retry'}
+            </Button>
+          </div>
+        )}
+      </DashboardLayout>
+    );
+  }
   return (
     <div className="min-h-screen">
+      {review && review.projectId === portfolioId && portfolio && (
+        <PublishReview
+          projectId={portfolioId}
+          pageId={review.page?._id}
+          onClose={() => setReview(undefined)}
+          onConfirm={
+            !review.page && portfolio.isPublished
+              ? undefined
+              : () => {
+                  setReview(undefined);
+                  void changeVisibility(review.page);
+                }
+          }
+        />
+      )}
       <DashboardLayout
         breadcrumbs={[
           { label: language === 'vi' ? 'Dự án' : 'Projects', to: '/' + user?.username + '/dashboard' },
@@ -232,32 +299,48 @@ export const PortfolioDetailPage: React.FC = () => {
             id="edit-portfolio-btn"
             onClick={handleOpenEditPortfolio}
             className="flex items-center gap-1.5 px-3 py-2 rounded text-xs font-semibold transition-all border border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)] shadow-sm"
-            title={language === 'vi' ? 'Chỉnh sửa thông tin portfolio' : 'Edit portfolio info'}
+            title={lang.editPortfolioModalTitle}
           >
             <Pencil size={13} />
-            <span>{lang.editPortfolio || (language === 'vi' ? 'Sửa thông tin' : 'Edit Info')}</span>
+            <span>{lang.editPortfolio}</span>
           </Button>
 
           {/* Publish toggle */}
           {portfolio && (
-            <button
+            <Button
+              disabled={!!publishing}
               onClick={() => {
-                if (portfolioId) {
-                  void usePortfolioStore.getState().update(portfolioId, {
-                    isPublished: !portfolio.isPublished,
-                  });
-                }
+                if (portfolio.isPublished) void changeVisibility();
+                else setReview({ projectId: portfolio._id });
               }}
               className={`flex items-center gap-1.5 px-3 py-2 rounded text-xs font-semibold transition-all border ${
                 portfolio.isPublished
                   ? 'border-emerald-500/30 text-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/20 shadow-sm'
                   : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]'
               }`}
-              title={portfolio.isPublished ? 'Click to unpublish' : 'Click to publish'}
+              title={
+                portfolio.isPublished
+                  ? language === 'vi'
+                    ? 'Chuyển sang riêng tư'
+                    : 'Make private'
+                  : language === 'vi'
+                    ? 'Công khai dự án'
+                    : 'Make project public'
+              }
             >
               {portfolio.isPublished ? <Globe size={14} className="text-emerald-500" /> : <Lock size={14} />}
               {portfolio.isPublished ? lang.public : lang.private}
-            </button>
+            </Button>
+          )}
+          {portfolio?.isPublished && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!!publishing}
+              onClick={() => setReview({ projectId: portfolio._id })}
+            >
+              {language === 'vi' ? 'Kiểm tra hiển thị' : 'Check visibility'}
+            </Button>
           )}
           <Button variant="outline" size="sm" asChild>
             <Link to={`/${user?.username}/dashboard/collections/projects/${portfolioId}`}>
@@ -307,7 +390,9 @@ export const PortfolioDetailPage: React.FC = () => {
                 {lang.noPages}
               </h3>
               <p className="text-xs text-[var(--color-text-muted)] max-w-sm mx-auto mb-6 leading-relaxed">
-                Add your first page to start structuring your layout with visual drag & drop sections.
+                {language === 'vi'
+                  ? 'Tạo trang chủ với đường dẫn /, chọn mẫu hoặc bắt đầu với trang trống.'
+                  : 'Create a home page at /, then choose a template or start with a blank page.'}
               </p>
               <button
                 onClick={() => setShowCreate(true)}
@@ -327,13 +412,13 @@ export const PortfolioDetailPage: React.FC = () => {
             return (
               <div
                 key={page._id}
-                className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-[4px] border-l-[var(--color-text)] shadow-sm hover:shadow-md rounded p-4 sm:p-5 flex items-center gap-4 transition-all duration-200 group"
+                className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded p-4 sm:p-5 flex flex-wrap items-center gap-4 transition-colors group"
               >
                 <div className="w-10 h-10 rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] flex items-center justify-center shrink-0">
                   <IconComp size={18} className="text-[var(--color-text)]" />
                 </div>
 
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1 wrap-anywhere">
                   <h3 className="font-semibold text-sm text-[var(--color-text)] group-hover:opacity-80 transition-opacity">
                     {page.title}
                   </h3>
@@ -368,10 +453,14 @@ export const PortfolioDetailPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                   {/* Publish/Unpublish toggle */}
-                  <button
-                    onClick={() => void changeVisibility(page)}
+                  <Button
+                    onClick={() =>
+                      page.isPublished
+                        ? void changeVisibility(page)
+                        : setReview({ projectId: portfolioId!, page })
+                    }
                     disabled={!!publishing}
                     className={`p-2 rounded border border-[var(--color-border)] transition-colors ${
                       page.isPublished
@@ -381,13 +470,13 @@ export const PortfolioDetailPage: React.FC = () => {
                     title={page.isPublished ? draft.unpublish : draft.publish}
                   >
                     <Globe size={14} />
-                  </button>
+                  </Button>
 
                   {/* Edit */}
                   <Link
                     to={`/${user?.username}/dashboard/portfolios/${portfolioId}/pages/${page._id}/edit`}
                     className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-                    title="Open editor"
+                    title={language === 'vi' ? 'Mở trình chỉnh sửa' : 'Open editor'}
                   >
                     <Pencil size={14} />
                   </Link>
@@ -405,7 +494,7 @@ export const PortfolioDetailPage: React.FC = () => {
                       }
                     }}
                     className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-                    title="Inspect JSON layout"
+                    title={language === 'vi' ? 'Xem bố cục JSON' : 'Inspect JSON layout'}
                   >
                     <Code2 size={14} />
                   </button>
@@ -414,7 +503,7 @@ export const PortfolioDetailPage: React.FC = () => {
                   <Link
                     to={`/preview/${portfolioId}/${encodeURIComponent(page._id)}`}
                     className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)] transition-colors"
-                    title="Preview page"
+                    title={language === 'vi' ? 'Xem trước trang' : 'Preview page'}
                   >
                     <Eye size={14} />
                   </Link>
@@ -429,7 +518,7 @@ export const PortfolioDetailPage: React.FC = () => {
                         remove(portfolioId, page._id);
                     }}
                     className="p-2 rounded border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                    title="Delete page"
+                    title={language === 'vi' ? 'Xóa trang' : 'Delete page'}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -445,7 +534,7 @@ export const PortfolioDetailPage: React.FC = () => {
         <Dialog
           title={lang.createPage}
           busy={creating}
-          onClose={closeCreate}
+          onClose={guard.requestClose}
           className="w-[min(28rem,calc(100vw-2rem))]"
         >
           <ScrollArea viewportClassName="max-h-[90dvh] p-5 sm:p-7" aria-label={lang.createPage}>
@@ -515,9 +604,9 @@ export const PortfolioDetailPage: React.FC = () => {
                         ...form,
                         title: e.target.value,
                         slug:
-                          e.target.value === 'Home'
-                            ? '/'
-                            : `/${e.target.value.toLowerCase().replace(/\s+/g, '-')}`,
+                          form.slug === suggestedPageSlug(form.title)
+                            ? suggestedPageSlug(e.target.value)
+                            : form.slug,
                       })
                     }
                     placeholder={
@@ -551,7 +640,7 @@ export const PortfolioDetailPage: React.FC = () => {
               <div className="flex gap-2.5 pt-3">
                 <Button
                   disabled={creating}
-                  onClick={closeCreate}
+                  onClick={guard.requestClose}
                   className="flex-1 h-10 rounded border border-[var(--color-border)] text-[var(--color-text)] font-medium text-xs transition-all hover:bg-[var(--color-surface-2)]"
                 >
                   {t(language).common.cancel}
@@ -572,28 +661,27 @@ export const PortfolioDetailPage: React.FC = () => {
       )}
 
       {/* ── Edit Portfolio Modal ──────────────────────────────────────────── */}
-      {showEditModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          onClick={() => setShowEditModal(false)}
+      {editing && (
+        <Dialog
+          title={lang.editPortfolioModalTitle}
+          className="w-[min(28rem,calc(100vw-2rem))]"
+          onClose={guard.requestClose}
+          busy={updatingPortfolio}
         >
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <div
-            className="relative w-full max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded p-6 sm:p-7 shadow-2xl animate-slide-up"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <ScrollArea viewportClassName="max-h-[90dvh] p-5 sm:p-7" aria-label={lang.editPortfolioModalTitle}>
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-base font-bold text-[var(--color-text)] flex items-center gap-2">
                 <Pencil size={16} />
-                {lang.editPortfolioModalTitle ||
-                  (language === 'vi' ? 'Sửa thông tin Portfolio' : 'Edit Portfolio Info')}
+                {lang.editPortfolioModalTitle}
               </h2>
-              <button
-                onClick={() => setShowEditModal(false)}
+              <Button
+                aria-label={t(language).common.cancel}
+                disabled={updatingPortfolio}
+                onClick={guard.requestClose}
                 className="p-1.5 rounded hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] transition-colors"
               >
                 <X size={16} />
-              </button>
+              </Button>
             </div>
 
             {editError && (
@@ -606,10 +694,11 @@ export const PortfolioDetailPage: React.FC = () => {
               <div className="flex gap-3">
                 <div className="relative shrink-0">
                   <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
-                    Icon
+                    {language === 'vi' ? 'Biểu tượng' : 'Icon'}
                   </label>
-                  <button
-                    type="button"
+                  <Button
+                    aria-label={language === 'vi' ? 'Chọn biểu tượng' : 'Choose icon'}
+                    aria-expanded={showEditIconPicker}
                     onClick={() => setShowEditIconPicker(!showEditIconPicker)}
                     className="h-10 w-12 flex items-center justify-center rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] text-[var(--color-text)] hover:border-[var(--color-text)] transition-colors"
                   >
@@ -617,11 +706,11 @@ export const PortfolioDetailPage: React.FC = () => {
                       const C = ICONS.find((ic) => ic.name === editForm.icon)?.component || Folder;
                       return <C size={18} />;
                     })()}
-                  </button>
+                  </Button>
                   {showEditIconPicker && (
                     <div className="absolute top-[100%] mt-2 left-0 w-[220px] p-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded shadow-xl grid grid-cols-5 gap-1 z-20">
                       {ICONS.map((ic) => (
-                        <button
+                        <Button
                           key={ic.name}
                           type="button"
                           onClick={() => {
@@ -636,29 +725,31 @@ export const PortfolioDetailPage: React.FC = () => {
                               ? 'bg-[var(--color-surface-2)] border border-[var(--color-border)]'
                               : 'hover:bg-[var(--color-surface-2)]'
                           }`}
-                          title={ic.name}
+                          aria-label={ic.name}
                         >
                           <ic.component size={16} className="text-[var(--color-text)]" />
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   )}
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
-                    Title
+                  <label
+                    htmlFor="edit-portfolio-title"
+                    className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5"
+                  >
+                    {language === 'vi' ? 'Tên dự án' : 'Project name'}
                   </label>
-                  <input
+                  <Input
                     id="edit-portfolio-title"
                     value={editForm.title}
                     onChange={(e) =>
                       setEditForm({
                         ...editForm,
                         title: e.target.value,
-                        slug: slugify(e.target.value),
                       })
                     }
-                    placeholder="Portfolio Title"
+                    placeholder={language === 'vi' ? 'Tên dự án' : 'Project name'}
                     required
                     className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all text-xs"
                   />
@@ -666,27 +757,36 @@ export const PortfolioDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">Slug</label>
-                <input
+                <label
+                  htmlFor="edit-portfolio-slug"
+                  className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5"
+                >
+                  {language === 'vi' ? 'Đường dẫn dự án' : 'Project slug'}
+                </label>
+                <Input
                   id="edit-portfolio-slug"
                   value={editForm.slug}
                   onChange={(e) =>
                     setEditForm({
                       ...editForm,
-                      slug: slugify(e.target.value),
+                      slug: projectSlug(e.target.value),
                     })
                   }
-                  placeholder="portfolio-slug"
+                  placeholder={language === 'vi' ? 'du-an-cua-toi' : 'my-project'}
                   required
                   className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all font-mono text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5">
-                  Description (optional)
+                <label
+                  htmlFor="edit-project-description"
+                  className="block text-xs font-mono text-[var(--color-text-muted)] mb-1.5"
+                >
+                  {language === 'vi' ? 'Mô tả (không bắt buộc)' : 'Description (optional)'}
                 </label>
-                <input
+                <Input
+                  id="edit-project-description"
                   value={editForm.description}
                   onChange={(e) =>
                     setEditForm({
@@ -694,7 +794,7 @@ export const PortfolioDetailPage: React.FC = () => {
                       description: e.target.value,
                     })
                   }
-                  placeholder="A short description..."
+                  placeholder={language === 'vi' ? 'Mô tả ngắn về dự án' : 'Short project description'}
                   className="h-10 w-full px-3 rounded bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-text)] transition-all text-xs"
                 />
               </div>
@@ -713,27 +813,29 @@ export const PortfolioDetailPage: React.FC = () => {
               />
 
               <div className="flex gap-2.5 pt-3">
-                <button
+                <Button
                   type="button"
-                  onClick={() => setShowEditModal(false)}
+                  disabled={updatingPortfolio}
+                  onClick={guard.requestClose}
                   className="flex-1 h-10 rounded border border-[var(--color-border)] text-[var(--color-text)] font-medium text-xs transition-all hover:bg-[var(--color-surface-2)]"
                 >
-                  Cancel
-                </button>
-                <button
+                  {t(language).common.cancel}
+                </Button>
+                <Button
                   id="portfolio-edit-confirm"
                   type="submit"
                   disabled={updatingPortfolio || !editForm.title.trim() || !editForm.categories.length}
                   className="flex-1 flex items-center justify-center gap-2 h-10 rounded border border-[var(--color-text)] bg-[var(--color-text)] text-[var(--color-bg)] font-semibold text-xs transition-all disabled:opacity-60 hover:opacity-90 shadow-sm"
                 >
                   {updatingPortfolio ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
-                  {lang.saveChanges || (language === 'vi' ? 'Lưu thay đổi' : 'Save Changes')}
-                </button>
+                  {lang.saveChanges}
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          </ScrollArea>
+        </Dialog>
       )}
+      {guard.dialog}
     </div>
   );
 };

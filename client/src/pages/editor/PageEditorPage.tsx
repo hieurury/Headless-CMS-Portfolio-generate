@@ -20,7 +20,9 @@ import { useBlockTools, useBlockActions } from '../../features/editor/useBlockTo
 import { EditorBreadcrumb } from './components/EditorBreadcrumb';
 import './components/workbench.css';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { PublishReview } from '../../features/publishing/PublishReview';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { usePageStore } from '../../features/pages/pageStore';
 import { usePortfolioStore } from '../../features/portfolios/portfolioStore';
 import { useLayoutHistory } from '../../features/editor/useLayoutHistory';
@@ -100,7 +102,12 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
   const [showLeftPanel, setShowLeftPanel] = useState(true);
   const [showRightPanel, setShowRightPanel] = useState(true);
   const { target: insertionTarget, openAddPanel, closeAddPanel } = useInsertionTarget();
-  const [leftTab, setLeftTab] = useState<LeftTab>('sections');
+  const [params] = useSearchParams();
+  const [leftTab, setLeftTab] = useState<LeftTab>(() => {
+    const panel = params.get('panel');
+    return panel === 'settings' || panel === 'design' ? panel : 'sections';
+  });
+  const [reviewing, setReviewing] = useState(false);
 
   // ── AI Panel state ─────────────────────────────────────────
   const [showAiPanel, setShowAiPanel] = useState(false);
@@ -187,6 +194,10 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     handleDiscard,
     savedFeedback,
   } = pageSave;
+  const guard = useUnsavedChanges({
+    dirty: isDirty || project.dirty || master.dirty,
+    busy: !!operation || project.busy || master.saving,
+  });
   const handleSave = master.item
     ? master.save
     : async () => {
@@ -231,7 +242,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
       load(layout);
       setSelectedId(null);
       setSelectedFieldKey(null);
-      if (layout.sections.length === 0) {
+      if (layout.sections.length === 0 && leftTab === 'sections') {
         setShowLeftPanel(false);
         setShowRightPanel(false);
       } else {
@@ -239,7 +250,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
         setShowRightPanel(true);
       }
     }
-  }, [page, pageId, load, setSelectedId]);
+  }, [page, pageId, load, setSelectedId, leftTab]);
 
   // -- Scroll Preview to Selected Block ---------------------------------------
   useEffect(() => {
@@ -351,6 +362,8 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
     new Set(pendingUploads.map((upload) => upload.sectionId)),
   );
   const shortcutsDisabled =
+    !!guard.dialog ||
+    reviewing ||
     master.saving ||
     project.busy ||
     showSettingsModal ||
@@ -612,7 +625,7 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
                     operation={operation}
                     isPublished={page.isPublished}
                     hasDraft={!!page.draft}
-                    onPublish={() => void handlePublish(!portfolio?.isPublished)}
+                    onPublish={() => setReviewing(true)}
                     onDiscard={() => void handleDiscard()}
                     savedFeedback={savedFeedback}
                   />
@@ -760,6 +773,22 @@ function PageEditor({ portfolioId, pageId }: { portfolioId: string; pageId: stri
                 setSelectedFieldKey(null);
                 setShowLeftPanel(true);
                 setShowData(false);
+              }}
+            />
+          )}
+          {guard.dialog}
+          {reviewing && (
+            <PublishReview
+              projectId={portfolioId}
+              pageId={pageId}
+              onClose={() => setReviewing(false)}
+              onPanel={(panel) => {
+                setShowLeftPanel(true);
+                setLeftTab(panel);
+              }}
+              onConfirm={() => {
+                setReviewing(false);
+                void handlePublish();
               }}
             />
           )}

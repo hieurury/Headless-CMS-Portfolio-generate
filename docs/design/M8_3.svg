@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2280" height="1340" viewBox="0 0 2280 1340" font-family="Inter, Arial, sans-serif">
+<rect x="0" y="0" width="2280" height="1340" rx="0" fill="#292929" stroke="#323232"/>
+<g id="M83-1" transform="translate(20 20)">
+<rect x="0" y="0" width="1110" height="640" rx="8" fill="#0d0d0d" stroke="#323232"/>
+<rect x="0" y="0" width="1110" height="56" rx="0" fill="#101010" stroke="#323232"/>
+<text x="24" y="35" font-size="17" font-weight="700" fill="white">CMS Portfolio</text>
+<text x="866" y="35" font-size="14" font-weight="500" fill="#aaa">Cộng đồng       VI       Tài khoản</text>
+<rect x="0" y="56" width="210" height="584" rx="0" fill="#131313" stroke="#323232"/>
+<rect x="10" y="74" width="190" height="40" rx="8" fill="#262626" stroke="#323232"/>
+<text x="30" y="100" font-size="15" font-weight="500" fill="#fafafa">Dự án</text>
+<text x="30" y="144" font-size="15" font-weight="500" fill="#fafafa">Collections</text>
+<text x="30" y="188" font-size="15" font-weight="500" fill="#fafafa">Media</text>
+<text x="250" y="95" font-size="13" font-weight="500" fill="#aaa">Bảng điều khiển    /    Dự án</text>
+<text x="250" y="160" font-size="27" font-weight="700" fill="white">Dự án</text>
+<rect x="937" y="132" width="130" height="36" rx="6" fill="#f3f3f3" stroke="#323232"/>
+<text x="952" y="155" font-size="14" font-weight="600" fill="#111">+  Tạo website</text>
+<rect x="250" y="202" width="375" height="312" rx="8" fill="#191919" stroke="#323232"/>
+<rect x="250" y="202" width="375" height="207" rx="8" fill="#e3ddd0" stroke="#323232"/>
+<text x="274" y="237" font-size="12" font-weight="500" fill="black">Studio</text>
+<text x="274" y="307" font-size="31" font-weight="600" fill="black">Creative Studio</text>
+<text x="274" y="338" font-size="13" font-weight="500" fill="#444">Identity     /     Digital     /     Print</text>
+<text x="266" y="442" font-size="17" font-weight="500" fill="#fafafa">Studio</text>
+<text x="584" y="440" font-size="22" font-weight="500" fill="#fafafa">⋯</text>
+<text x="266" y="471" font-size="13" font-weight="500" fill="#53d8a2">Công khai</text>
+<text x="266" y="493" font-size="12" font-weight="500" fill="#aaa">Cập nhật 30 thg 12, 2026</text>
+<rect x="645" y="202" width="375" height="312" rx="8" fill="#191919" stroke="#323232"/>
+<rect x="645" y="202" width="375" height="207" rx="8" fill="#15252e" stroke="#323232"/>
+<text x="669" y="237" font-size="12" font-weight="500" fill="white">Minh Phạm</text>
+<text x="669" y="307" font-size="31" font-weight="600" fill="white">Product designer</text>
+<text x="669" y="338" font-size="13" font-weight="500" fill="#eee">Selected works     2026</text>
+<text x="661" y="442" font-size="17" font-weight="500" fill="#fafafa">Minh Phạm</text>
+<text x="979" y="440" font-size="22" font-weight="500" fill="#fafafa">⋯</text>
+<text x="661" y="471" font-size="13" font-weight="500" fill="#aaa">Riêng tư</text>
+<text x="661" y="493" font-size="12" font-weight="500" fill="#aaa">Cập nhật 30 thg 12, 2026</text>
+</g>
+<g id="M83-2" transform="translate(1150 20)">
+<rect x="0" y="0" width="1110" height="640" rx="8" fill="#0d0d0d" stroke="#323232"/>
+<rect x="0" y="0" width="1110" height="56" rx="0" fill="#101010" stroke="#323232"/>
+<text x="24" y="35" font-size="17" font-weight="700" fill="white">CMS Portfolio</text>
+<text x="866" y="35" font-size="14" font-weight="500" fill="#aaa">Cộng đồng       VI       Tài khoản</text>
+<rect x="0" y="56" width="210" height="584" rx="0" fill="#131313" stroke="#323232"/>
+<rect x="10" y="118" width="190" height="40" rx="8" fill="#262626" stroke="#323232"/>
+<text x="30" y="100" font-size="15" font-weight="500" fill="#fafafa">Dự án</text>
+<text x="30" y="144" font-size="15" font-weight="500" fill="#fafafa">Collections</text>
+<text x="30" y="188" font-size="15" font-weight="500" fill="#fafafa">Media</text>
+<text x="250" y="95" font-size="13" font-weight="500" fill="#aaa">Bảng điều khiển    /    Collections</text>
+<text x="250" y="160" font-size="27" font-weight="700" fill="white">Collections</text>
+<rect x="907" y="132" width="155" height="36" rx="6" fill="#f3f3f3" stroke="#323232"/>
+<text x="922" y="155" font-size="14" font-weight="600" fill="#111">+  Tạo Collection</text>
+<text x="250" y="196" font-size="14" font-weight="500" fill="#aaa">Chọn Collection để quản lý bản ghi. Vào Nguồn dự án để chia sẻ dữ liệu.</text>
+<text x="250" y="258" font-size="14" font-weight="500" fill="#aaa">Collection</text>
+<text x="501" y="258" font-size="14" font-weight="500" fill="#aaa">Bản ghi</text>
+<text x="633" y="258" font-size="14" font-weight="500" fill="#aaa">Đã xuất bản</text>
+<text x="795" y="258" font-size="14" font-weight="500" fill="#aaa">Dự án</text>
+<text x="920" y="258" font-size="14" font-weight="500" fill="#aaa">Cập nhật</text>
+<rect x="250" y="276" width="806" height="1" rx="8" fill="#191919" stroke="#323232"/>
+<text x="250" y="316" font-size="15" font-weight="500" fill="#fafafa">Works</text>
+<text x="501" y="316" font-size="15" font-weight="500" fill="#fafafa">12</text>
+<text x="633" y="316" font-size="15" font-weight="500" fill="#fafafa">9</text>
+<text x="795" y="316" font-size="15" font-weight="500" fill="#fafafa">2</text>
+<text x="920" y="316" font-size="15" font-weight="500" fill="#fafafa">30/12/2026</text>
+<rect x="250" y="343" width="806" height="1" rx="8" fill="#191919" stroke="#323232"/>
+<text x="250" y="383" font-size="15" font-weight="500" fill="#fafafa">Employees</text>
+<text x="501" y="383" font-size="15" font-weight="500" fill="#fafafa">3</text>
+<text x="633" y="383" font-size="15" font-weight="500" fill="#fafafa">3</text>
+<text x="795" y="383" font-size="15" font-weight="500" fill="#fafafa">1</text>
+<text x="920" y="383" font-size="15" font-weight="500" fill="#fafafa">29/12/2026</text>
+</g>
+<g id="M83-3" transform="translate(20 680)">
+<rect x="0" y="0" width="1110" height="640" rx="8" fill="#0d0d0d" stroke="#323232"/>
+<rect x="0" y="0" width="1110" height="56" rx="0" fill="#101010" stroke="#323232"/>
+<text x="24" y="35" font-size="17" font-weight="700" fill="white">CMS Portfolio</text>
+<text x="866" y="35" font-size="14" font-weight="500" fill="#aaa">Cộng đồng       VI       Tài khoản</text>
+<rect x="0" y="56" width="210" height="584" rx="0" fill="#131313" stroke="#323232"/>
+<rect x="10" y="74" width="190" height="40" rx="8" fill="#262626" stroke="#323232"/>
+<text x="30" y="100" font-size="15" font-weight="500" fill="#fafafa">Dự án</text>
+<text x="30" y="144" font-size="15" font-weight="500" fill="#fafafa">Collections</text>
+<text x="30" y="188" font-size="15" font-weight="500" fill="#fafafa">Media</text>
+<text x="250" y="95" font-size="13" font-weight="500" fill="#aaa">Bảng điều khiển    /    Studio</text>
+<text x="250" y="160" font-size="27" font-weight="700" fill="white">Studio</text>
+<rect x="345" y="191" width="627" height="400" rx="8" fill="#191919" stroke="#323232"/>
+<text x="374" y="232" font-size="21" font-weight="600" fill="white">Kiểm tra trước khi công khai</text>
+<text x="375" y="280" font-size="17" font-weight="500" fill="#53d8a2">✓</text>
+<text x="400" y="280" font-size="14" font-weight="500" fill="#fafafa">Trang chủ đã xuất bản</text>
+<text x="835" y="280" font-size="14" font-weight="500" fill="#fafafa"></text>
+<text x="375" y="334" font-size="17" font-weight="500" fill="#f5ba63">!</text>
+<text x="400" y="334" font-size="14" font-weight="500" fill="#fafafa">Thiết kế còn bản nháp</text>
+<text x="835" y="334" font-size="14" font-weight="500" fill="#fafafa">Mở thiết kế</text>
+<text x="375" y="388" font-size="17" font-weight="500" fill="#f5ba63">!</text>
+<text x="400" y="388" font-size="14" font-weight="500" fill="#fafafa">Employees chưa có bản ghi được phép hiển thị</text>
+<text x="835" y="388" font-size="14" font-weight="500" fill="#fafafa">Sửa quyền</text>
+<text x="375" y="442" font-size="17" font-weight="500" fill="#f5ba63">!</text>
+<text x="400" y="442" font-size="14" font-weight="500" fill="#fafafa">Trang chủ chưa có mô tả SEO</text>
+<text x="835" y="442" font-size="14" font-weight="500" fill="#fafafa">Mở trang</text>
+<text x="375" y="503" font-size="14" font-weight="500" fill="#aaa">Bản nháp và quyền chia sẻ giữ nguyên.</text>
+<text x="709" y="556" font-size="15" font-weight="500" fill="#fafafa">Hủy</text>
+<rect x="770" y="532" width="168" height="36" rx="6" fill="#f3f3f3" stroke="#323232"/>
+<text x="785" y="555" font-size="14" font-weight="600" fill="#111">Công khai dự án</text>
+</g>
+<g id="M83-4" transform="translate(1150 680)">
+<rect x="0" y="0" width="1110" height="640" rx="8" fill="#0d0d0d" stroke="#323232"/>
+<rect x="0" y="0" width="1110" height="56" rx="0" fill="#101010" stroke="#323232"/>
+<text x="24" y="35" font-size="17" font-weight="700" fill="white">CMS Portfolio</text>
+<text x="866" y="35" font-size="14" font-weight="500" fill="#aaa">Cộng đồng       VI       Tài khoản</text>
+<rect x="0" y="56" width="210" height="584" rx="0" fill="#131313" stroke="#323232"/>
+<rect x="10" y="74" width="190" height="40" rx="8" fill="#262626" stroke="#323232"/>
+<text x="30" y="100" font-size="15" font-weight="500" fill="#fafafa">Dự án</text>
+<text x="30" y="144" font-size="15" font-weight="500" fill="#fafafa">Collections</text>
+<text x="30" y="188" font-size="15" font-weight="500" fill="#fafafa">Media</text>
+<text x="250" y="95" font-size="13" font-weight="500" fill="#aaa">Bảng điều khiển    /    Dự án</text>
+<text x="250" y="160" font-size="27" font-weight="700" fill="white">Dự án</text>
+<rect x="245" y="204" width="813" height="306" rx="8" fill="#191919" stroke="#323232"/>
+<text x="314" y="271" font-size="24" font-weight="600" fill="white">Tạo website đầu tiên</text>
+<text x="314" y="323" font-size="15" font-weight="500" fill="#fafafa">1.   Chọn mẫu hoặc bắt đầu với trang trống.</text>
+<text x="314" y="358" font-size="15" font-weight="500" fill="#fafafa">2.   Thêm nội dung và kết nối Collection nếu cần.</text>
+<text x="314" y="393" font-size="15" font-weight="500" fill="#fafafa">3.   Xem trước, xuất bản trang rồi công khai dự án.</text>
+<rect x="314" y="430" width="135" height="36" rx="6" fill="#f3f3f3" stroke="#323232"/>
+<text x="329" y="453" font-size="14" font-weight="600" fill="#111">+  Tạo website</text>
+</g>
+</svg>

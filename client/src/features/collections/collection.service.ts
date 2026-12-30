@@ -21,8 +21,12 @@ export function formError(error: unknown): FormError {
 const entriesUrl = (id: string) => `/collections/${id}/entries`;
 
 export const collections = {
-  async list() {
-    return (await api.get<CollectionDefinition[]>('/collections')).data;
+  async list(withSummary = false, signal?: AbortSignal) {
+    const { data } = await api.get<CollectionDefinition[]>('/collections', {
+      params: withSummary ? { summary: true } : undefined,
+      signal,
+    });
+    return data;
   },
   async create(name: string, fields: unknown[]) {
     return (await api.post<CustomCollection>('/collections', { name, fields })).data;

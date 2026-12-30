@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Loader2, Plus, X } from 'lucide-react';
 import { Button, Dialog, IconButton, Input, ScrollArea, Select } from '../../components/ui';
 import { useUIStore } from '../../store/uiStore';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { createBlog } from './blog.service';
 import { formError } from './collection.service';
 
@@ -15,11 +16,12 @@ export function BlogCollectionModal({
   close: () => void;
 }) {
   const vi = useUIStore((s) => s.language === 'vi');
-  const title = vi ? 'Tạo bộ sưu tập Blog' : 'New Blog collection';
+  const title = vi ? 'Tạo Collection Blog' : 'New Blog collection';
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState<Field[]>([]);
   const [busy, setBusy] = useState(false);
+  const guard = useUnsavedChanges({ dirty: !!(name || description || fields.length), busy, onClose: close });
   const [error, setError] = useState('');
   const options = [
     { value: 'text', label: vi ? 'Văn bản' : 'Text' },
@@ -63,7 +65,7 @@ export function BlogCollectionModal({
       if (new Set(schema.map((f) => f.key)).size !== schema.length)
         throw new Error(vi ? 'Khóa của mỗi trường phải khác nhau.' : 'Each field needs a unique key.');
       const created = await createBlog(name.trim(), description.trim(), schema);
-      onCreated(created.id);
+      guard.afterSave(() => onCreated(created.id));
       close();
     } catch (err) {
       setError(formError(err).message);
@@ -72,18 +74,18 @@ export function BlogCollectionModal({
     }
   }
   return (
-    <Dialog title={title} onClose={close} busy={busy} className="w-[540px]">
+    <Dialog title={title} onClose={guard.requestClose} busy={busy} className="w-[540px]">
       <form onSubmit={submit} className="flex max-h-[90dvh] flex-col text-sm">
         <header className="flex items-center justify-between px-5 py-4 border-b border-[var(--color-border)]">
           <h2 className="font-semibold text-base">{title}</h2>
-          <IconButton title={vi ? 'Đóng' : 'Close'} onClick={close} disabled={busy}>
+          <IconButton title={vi ? 'Đóng' : 'Close'} onClick={guard.requestClose} disabled={busy}>
             <X size={16} />
           </IconButton>
         </header>
         <ScrollArea viewportClassName="max-h-[60dvh]">
           <fieldset disabled={busy} className="space-y-4 px-5 py-4">
             <label className="grid gap-1.5">
-              {vi ? 'Tên bộ sưu tập' : 'Collection name'}
+              {vi ? 'Tên Collection' : 'Collection name'}
               <Input required value={name} onChange={(e) => setName(e.target.value)} />
             </label>
             <label className="grid gap-1.5">
@@ -167,7 +169,7 @@ export function BlogCollectionModal({
           </p>
         )}
         <footer className="flex justify-end gap-2 border-t border-[var(--color-border)] px-5 py-3">
-          <Button onClick={close} disabled={busy} className="px-4 py-2">
+          <Button onClick={guard.requestClose} disabled={busy} className="px-4 py-2">
             {vi ? 'Hủy' : 'Cancel'}
           </Button>
           <Button
@@ -176,10 +178,11 @@ export function BlogCollectionModal({
             className="inline-flex items-center gap-2 bg-[var(--color-text)] text-[var(--color-bg)] rounded px-4 py-2 disabled:opacity-50"
           >
             {busy && <Loader2 size={14} className="animate-spin" />}
-            {vi ? 'Tạo bộ sưu tập' : 'Create collection'}
+            {vi ? 'Tạo Collection' : 'Create collection'}
           </Button>
         </footer>
       </form>
+      {guard.dialog}
     </Dialog>
   );
 }

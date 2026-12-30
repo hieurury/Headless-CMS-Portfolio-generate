@@ -9,6 +9,7 @@ import {
   ScrollArea,
 } from '../../components/ui';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { useFormDirty, useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { toggle } from './projectSources';
 import { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -289,6 +290,8 @@ export function EntryForm({
   const [options, setOptions] = useState<Record<string, Entry[]>>();
   const [error, setError] = useState<FormError>();
   const [busy, setBusy] = useState(false);
+  const dirty = useFormDirty({ data, status });
+  const guard = useUnsavedChanges({ dirty, busy, onClose: cancel });
   useEffect(() => {
     let active = true;
     Promise.all(relationTargets(type.fields).map(async (id) => [id, await collections.entries(id)] as const))
@@ -351,7 +354,7 @@ export function EntryForm({
           {status === 'published' && (
             <p>
               {t(
-                'Project đã được cấp quyền có thể đọc bản ghi này sau khi lưu.',
+                'Dự án đã được cấp quyền có thể đọc bản ghi này sau khi lưu.',
                 'Authorized projects can read this entry after saving.',
               )}
             </p>
@@ -372,13 +375,14 @@ export function EntryForm({
       )}
       {error && <p role="alert">{error.message}</p>}
       <div className="mt-5 flex justify-end gap-2 border-t border-[var(--color-border)] pt-5">
-        <Button type="button" variant="outline" disabled={busy} onClick={cancel}>
+        <Button type="button" variant="outline" disabled={busy} onClick={guard.requestClose}>
           {t('Hủy', 'Cancel')}
         </Button>
         <Button type="submit" disabled={busy || !options} variant="default">
           {busy ? t('Đang lưu…', 'Saving…') : t('Lưu bản ghi', 'Save entry')}
         </Button>
       </div>
+      {guard.dialog}
     </form>
   );
 }

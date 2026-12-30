@@ -1,5 +1,6 @@
 import { Button, Checkbox, Combobox, Input, Select } from '../../components/ui';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { useFormDirty, useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { collections, formError, type CustomCollection } from './collection.service';
@@ -235,6 +236,8 @@ export function SchemaBuilder({
   const [name, setName] = useState('');
   const [fields, setFields] = useState<FieldDefinition[]>(() => [blankField()]);
   const [busy, setBusy] = useState(false);
+  const dirty = useFormDirty({ name, fields });
+  const guard = useUnsavedChanges({ dirty, busy });
   const [error, setError] = useState<FormError>();
   return (
     <form
@@ -252,7 +255,8 @@ export function SchemaBuilder({
             throw new Error(
               t('Chọn Collection đích cho mỗi liên kết.', 'Choose a target collection for each relation.'),
             );
-          onDone(await collections.create(name.trim(), schemaPayload(fields)));
+          const created = await collections.create(name.trim(), schemaPayload(fields));
+          guard.afterSave(() => onDone(created));
         } catch (err) {
           setError(formError(err));
           setBusy(false);
@@ -296,6 +300,7 @@ export function SchemaBuilder({
           </Button>
         </div>
       </fieldset>
+      {guard.dialog}
     </form>
   );
 }

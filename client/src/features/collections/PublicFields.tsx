@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Checkbox } from '../../components/ui';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { savePublicFields } from './blog.service';
 import type { BlogCollection } from './types';
 
@@ -8,12 +9,16 @@ export function PublicFields({ collection, vi }: { collection: BlogCollection; v
     collection.fields.filter((f) => collection.blog.publicFieldIds.includes(f.id)).map((f) => f.id),
   );
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  if (!collection.fields.length) return null;
+  const [savedIds, setSavedIds] = useState(ids);
   const busy = status === 'saving';
+  const dirty = ids.length !== savedIds.length || ids.some((id) => !savedIds.includes(id));
+  const guard = useUnsavedChanges({ dirty, busy });
+  if (!collection.fields.length) return null;
   const submit = async () => {
     setStatus('saving');
     try {
       await savePublicFields(collection.id, ids);
+      setSavedIds(ids);
       setStatus('saved');
     } catch {
       setStatus('error');
@@ -26,7 +31,7 @@ export function PublicFields({ collection, vi }: { collection: BlogCollection; v
       </summary>
       <p className="my-3 text-[var(--color-text-muted)]">
         {vi
-          ? 'Website cũ dùng danh sách này. Project đã cấu hình nguồn chỉ được đọc các trường được chọn ở cả hai nơi. Bỏ chọn để thu hồi trên mọi website.'
+          ? 'Website cũ dùng danh sách này. Dự án đã cấu hình nguồn chỉ được đọc các trường được chọn ở cả hai nơi. Bỏ chọn để thu hồi trên mọi website.'
           : 'Legacy sites use these fields. Configured projects need a grant here and in their source. Clear a field to revoke access everywhere.'}
       </p>
       <fieldset disabled={busy} className="flex flex-wrap gap-4">
@@ -68,6 +73,7 @@ export function PublicFields({ collection, vi }: { collection: BlogCollection; v
             (vi ? 'Không lưu được. Vui lòng tải lại trang.' : 'Could not save. Reload the page.')}
         </span>
       </div>
+      {guard.dialog}
     </details>
   );
 }

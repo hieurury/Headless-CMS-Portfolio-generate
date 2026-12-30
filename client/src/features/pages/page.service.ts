@@ -11,13 +11,13 @@ export function getEditablePage(page: Page): Page {
 export type PagePatch = Partial<PageSnapshot> | { isPublished: false };
 
 export const pageService = {
-  getAll: async (portfolioId: string): Promise<Page[]> => {
-    const res = await api.get<Page[]>(`/portfolios/${portfolioId}/pages`);
+  getAll: async (portfolioId: string, signal?: AbortSignal): Promise<Page[]> => {
+    const res = await api.get<Page[]>(`/portfolios/${portfolioId}/pages`, { signal });
     return res.data;
   },
 
-  getById: async (portfolioId: string, pageId: string): Promise<Page> => {
-    const res = await api.get<Page>(`/portfolios/${portfolioId}/pages/${pageId}`);
+  getById: async (portfolioId: string, pageId: string, signal?: AbortSignal): Promise<Page> => {
+    const res = await api.get<Page>(`/portfolios/${portfolioId}/pages/${pageId}`, { signal });
     return res.data;
   },
 

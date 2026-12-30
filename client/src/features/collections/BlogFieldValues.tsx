@@ -1,11 +1,15 @@
 import { isBlockDocument } from './blogForm';
-import MDEditor from '@uiw/react-md-editor';
-import MyEditor from '../../pages/editor/components/BlockNote';
+import { lazy, Suspense } from 'react';
+import { LoadingState } from '../../components/shared/Feedback';
+import { BlockDocument } from './BlockDocument';
 import { useUIStore } from '../../store/uiStore';
 import type { BlogField } from './types';
 
+const Markdown = lazy(async () => ({ default: (await import('@uiw/react-md-editor')).default.Markdown }));
+
 export function BlogFieldValues({ fields, data }: { fields: BlogField[]; data: Record<string, unknown> }) {
   const theme = useUIStore((s) => s.theme);
+  const vi = useUIStore((s) => s.language === 'vi');
   return (
     <div className="space-y-10">
       {fields.map((field) => {
@@ -20,13 +24,15 @@ export function BlogFieldValues({ fields, data }: { fields: BlogField[]; data: R
                 key={field.id}
                 className="my-6 rounded-lg overflow-hidden border border-[var(--color-border)]"
               >
-                <MyEditor value={value} editable={false} />
+                <BlockDocument value={value} editable={false} />
               </div>
             );
           }
           return (
             <div key={field.id} data-color-mode={theme} className="prose max-w-none">
-              <MDEditor.Markdown skipHtml source={String(value)} style={{ backgroundColor: 'transparent' }} />
+              <Suspense fallback={<LoadingState label={vi ? 'Đang tải nội dung…' : 'Loading content…'} />}>
+                <Markdown skipHtml source={String(value)} style={{ backgroundColor: 'transparent' }} />
+              </Suspense>
             </div>
           );
         }

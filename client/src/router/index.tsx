@@ -13,17 +13,7 @@ import { useAuthStore } from '../features/auth/authStore';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
-import { DashboardPage } from '../pages/dashboard/DashboardPage';
-import { ProfilePage } from '../pages/dashboard/ProfilePage';
-import { PortfolioDetailPage } from '../pages/dashboard/PortfolioDetailPage';
-import { BlogEntryPage } from '../features/collections/BlogEntryPage';
-import { MediaGalleryPage } from '../pages/dashboard/MediaGalleryPage';
-import { PortfolioPreviewPage } from '../pages/renderer/PortfolioPreviewPage';
-import { PublicPortfolioPage } from '../pages/public/PublicPortfolioPage';
-import { PublicPortfolioHubPage } from '../pages/public/PublicPortfolioHubPage';
 
-import { PublicBlogEntryPage } from '../pages/public/PublicBlogEntryPage';
-import { ExplorePage } from '../pages/explore/ExplorePage';
 import { HomePage } from '../pages/home/HomePage';
 import { NotFoundPage } from '../pages/error/NotFoundPage';
 
@@ -92,6 +82,10 @@ function DashboardLoading() {
   return <LoadingState label={vi ? 'Đang tải…' : 'Loading…'} />;
 }
 
+async function loadBlogEditor() {
+  return { Component: (await import('../features/collections/BlogEntryPage')).BlogEntryPage };
+}
+
 const router = createBrowserRouter([
   // ── Home ─────────────────────────────────────────────────────────
   {
@@ -115,7 +109,8 @@ const router = createBrowserRouter([
   // ── Explore (no auth required) ───────────────────────────────────
   {
     path: '/explore',
-    element: <ExplorePage />,
+    HydrateFallback: DashboardLoading,
+    lazy: async () => ({ Component: (await import('../pages/explore/ExplorePage')).ExplorePage }),
   },
 
   // ── Protected Dashboard + Editor ─────────────────────────────────
@@ -123,10 +118,15 @@ const router = createBrowserRouter([
     element: <StrictDashboardGuard />,
     HydrateFallback: DashboardLoading,
     children: [
-      { path: '/:username/dashboard', element: <DashboardPage /> },
+      {
+        path: '/:username/dashboard',
+        lazy: async () => ({ Component: (await import('../pages/dashboard/DashboardPage')).DashboardPage }),
+      },
       {
         path: '/:username/dashboard/portfolios/:portfolioId',
-        element: <PortfolioDetailPage />,
+        lazy: async () => ({
+          Component: (await import('../pages/dashboard/PortfolioDetailPage')).PortfolioDetailPage,
+        }),
       },
       {
         path: '/:username/dashboard/portfolios/:portfolioId/submissions',
@@ -138,11 +138,11 @@ const router = createBrowserRouter([
       },
       {
         path: '/:username/dashboard/portfolios/:portfolioId/posts/new',
-        element: <BlogEntryPage />,
+        lazy: loadBlogEditor,
       },
       {
         path: '/:username/dashboard/portfolios/:portfolioId/posts/:entryId/edit',
-        element: <BlogEntryPage />,
+        lazy: loadBlogEditor,
       },
       {
         path: '/:username/dashboard/collections',
@@ -160,11 +160,27 @@ const router = createBrowserRouter([
         path: '/:username/dashboard/collections/blog',
         lazy: async () => ({ Component: (await import('../features/collections/BlogLibrary')).default }),
       },
-      { path: '/:username/dashboard/collections/blog/new', element: <BlogEntryPage /> },
-      { path: '/:username/dashboard/collections/blog/:entryId/edit', element: <BlogEntryPage /> },
-      { path: '/:username/dashboard/media', element: <MediaGalleryPage /> },
-      { path: '/preview/:portfolioId/:pageId', element: <PortfolioPreviewPage /> },
-      { path: '/:username/dashboard/collections/blog/:entryId/preview', element: <BlogEntryPage preview /> },
+      { path: '/:username/dashboard/collections/blog/new', lazy: loadBlogEditor },
+      { path: '/:username/dashboard/collections/blog/:entryId/edit', lazy: loadBlogEditor },
+      {
+        path: '/:username/dashboard/media',
+        lazy: async () => ({
+          Component: (await import('../pages/dashboard/MediaGalleryPage')).MediaGalleryPage,
+        }),
+      },
+      {
+        path: '/preview/:portfolioId/:pageId',
+        lazy: async () => ({
+          Component: (await import('../pages/renderer/PortfolioPreviewPage')).PortfolioPreviewPage,
+        }),
+      },
+      {
+        path: '/:username/dashboard/collections/blog/:entryId/preview',
+        lazy: async () => {
+          const { Component } = await loadBlogEditor();
+          return { element: <Component preview /> };
+        },
+      },
     ],
   },
 
@@ -175,7 +191,8 @@ const router = createBrowserRouter([
   // more specific (static) paths before dynamic ones at the same level.
   {
     path: '/:username/profile',
-    element: <ProfilePage />,
+    HydrateFallback: DashboardLoading,
+    lazy: async () => ({ Component: (await import('../pages/dashboard/ProfilePage')).ProfilePage }),
   },
   // ── Public Portfolio routes ───────────────────────────────────────
   // URL format: /:username/:portfolioSlug[/:pageSlug | /post/:blogSlug]
@@ -183,15 +200,24 @@ const router = createBrowserRouter([
   //       "post" being treated as a pageSlug.
   {
     path: '/:username/:portfolioSlug',
-    element: <PublicPortfolioHubPage />,
+    HydrateFallback: DashboardLoading,
+    lazy: async () => ({
+      Component: (await import('../pages/public/PublicPortfolioHubPage')).PublicPortfolioHubPage,
+    }),
   },
   {
     path: '/:username/:portfolioSlug/post/:blogSlug',
-    element: <PublicBlogEntryPage />,
+    HydrateFallback: DashboardLoading,
+    lazy: async () => ({
+      Component: (await import('../pages/public/PublicBlogEntryPage')).PublicBlogEntryPage,
+    }),
   },
   {
     path: '/:username/:portfolioSlug/:pageSlug/:entrySlug?',
-    element: <PublicPortfolioPage />,
+    HydrateFallback: DashboardLoading,
+    lazy: async () => ({
+      Component: (await import('../pages/public/PublicPortfolioPage')).PublicPortfolioPage,
+    }),
   },
 
   // ── 404 ──────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import { Workspace } from './CollectionWorkspace';
 import { useLibrary } from './useLibrary';
 import { Button, Input, Select, Switch, Textarea } from '../../components/ui';
 import { useUIStore } from '../../store/uiStore';
+import { useFormDirty, useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { usePortfolioStore } from '../portfolios/portfolioStore';
 import { BlogFieldInput, BlogImage } from './BlogFields';
 import { blogForm, blogInput } from './blogForm';
@@ -112,6 +113,8 @@ function BlogEditor({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploads, setUploads] = useState(0);
+  const dirty = useFormDirty(form);
+  const guard = useUnsavedChanges({ dirty, busy: saving || uploads > 0 });
   const onUploading = (busy: boolean) => setUploads((count) => count + (busy ? 1 : -1));
   const update = (patch: Partial<typeof form>) => setForm((prev) => ({ ...prev, ...patch }));
   const options = [
@@ -128,7 +131,7 @@ function BlogEditor({
     setError('');
     try {
       await saveEntry(collection.id, entry?.id, blogInput(form, entry));
-      navigate(returnPath);
+      guard.afterSave(() => navigate(returnPath));
     } catch (err) {
       setError(formError(err).message);
     } finally {
@@ -194,7 +197,7 @@ function BlogEditor({
         )}
       </header>
       <form id="blog-entry" onSubmit={submit} className="mx-auto max-w-3xl py-8 text-sm">
-        <fieldset disabled={saving} className="min-w-0 space-y-6">
+        <fieldset disabled={saving} inert={saving} className="min-w-0 space-y-6">
           <h1 className="font-medium text-[var(--color-text-muted)]">
             {entry ? (vi ? 'Sửa bài viết' : 'Edit Blog entry') : vi ? 'Viết bài' : 'New Blog entry'}
           </h1>
@@ -272,6 +275,7 @@ function BlogEditor({
           ))}
         </fieldset>
       </form>
+      {guard.dialog}
     </div>
   );
 }

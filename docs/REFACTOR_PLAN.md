@@ -33,6 +33,7 @@ M0 đã có dữ liệu mẫu. Các phase bên dưới giữ lại phạm vi ban
 | [M8 · Form Builder và Submission](M8_FORMS.md) | Đã push form, kiểm tra dữ liệu và hộp thư theo dự án. | Gửi được form thật, báo lỗi theo trường và kiểm soát quyền xem phản hồi. |
 | [M8.1 · UI dùng chung](M8_1_DESIGN_SYSTEM.md) | Dùng shadcn/ui, Radix UI và Tailwind cho điều hướng, bảng, trạng thái và xác nhận. | Collections và hộp thư dùng chung khung trang. Dashboard, editor và block công khai dùng chung Breadcrumb. |
 | [M8.2 · Điều hướng dashboard](M8_2_DASHBOARD_NAVIGATION.md) | Giữ thanh trên, thanh bên và đường dẫn nhất quán ở Dự án, Collections, Blog, hộp thư và Media. | Chuyển mục trên desktop và mobile, giữ cảnh báo khi rời trang quyền dự án. |
+| [M8.3 · Trải nghiệm quản lý và xuất bản](M8_3_PRODUCT_UX.md) | Hướng dẫn tạo website, xem trước trang chủ, thống kê Collections, bảo vệ nội dung đang sửa và kiểm tra hiển thị. | Xem đúng dữ liệu theo tài khoản, sửa quyền từ cảnh báo, lưu nháp và xuất bản độc lập. |
 | M9 · AI Website Builder | Tạo nhiều trang, schema, kết nối và giao diện từ yêu cầu. | Người dùng xem lại kết quả, xác nhận quyền và chọn khi nào xuất bản. |
 
 <a id="tuong-thich"></a>

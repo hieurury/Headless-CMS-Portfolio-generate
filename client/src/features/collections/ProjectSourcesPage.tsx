@@ -1,6 +1,7 @@
 import { useLibrary } from './useLibrary';
-import { useEffect, useState } from 'react';
-import { Link, useBeforeUnload, useBlocker, useParams, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { ArrowUpRight, ChevronRight, Globe, Lock, Plus } from 'lucide-react';
 import { Button, Checkbox, Combobox, Dialog, Tabs } from '../../components/ui';
 import api from '../../services/api';
@@ -11,7 +12,7 @@ import { filterFields, newSource, sourcePayload, type Project, type Source } fro
 import { Workspace } from './CollectionWorkspace';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { DataTable } from '../../components/shared/DataTable';
-import { ConfirmDialog, LoadingState, EmptyState, ErrorState } from '../../components/shared/Feedback';
+import { LoadingState, EmptyState, ErrorState } from '../../components/shared/Feedback';
 import { SourcePermissions } from './SourcePermissions';
 
 function ProjectEditor({
@@ -51,19 +52,8 @@ function ProjectEditor({
   const active = sources.find((s) => s.collectionId === selected) ?? sources[0];
   const typeOf = (s: Source) => types.find((type) => type.id === s.collectionId);
   const remaining = types.filter((type) => !sources.some((s) => s.collectionId === type.id));
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      (dirty || busy) && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useBeforeUnload((e) => {
-    if (dirty || busy) {
-      e.preventDefault();
-      e.returnValue = true;
-    }
-  });
-  useEffect(() => {
-    if (!busy && blocker.state === 'blocked' && !dirty) blocker.proceed();
-  }, [busy, dirty, blocker]);
+  // Source tabs only change ?source= and keep the whole project form mounted.
+  const guard = useUnsavedChanges({ dirty, busy, keepOnSearch: true });
   const live =
     project.isPublished &&
     project.sources.find((s) => s.collectionId === active?.collectionId && s.access === 'public');
@@ -304,20 +294,7 @@ function ProjectEditor({
           </div>
         </Dialog>
       )}
-      {blocker.state === 'blocked' && dirty && !busy && (
-        <ConfirmDialog
-          title={t('Thay đổi chưa lưu', 'Unsaved changes')}
-          description={t(
-            'Rời dự án và bỏ các thay đổi chưa lưu?',
-            'Leave this project and discard unsaved changes?',
-          )}
-          cancelLabel={t('Ở lại', 'Stay')}
-          confirmLabel={t('Bỏ thay đổi', 'Discard changes')}
-          destructive
-          onCancel={() => blocker.reset()}
-          onConfirm={() => blocker.proceed()}
-        />
-      )}
+      {guard.dialog}
     </>
   );
 }

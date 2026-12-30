@@ -77,7 +77,7 @@ export class PortfoliosRepository {
   findAllByOwner(ownerId: string): Promise<PortfolioDocument[]> {
     return this.model
       .find({ owner: new Types.ObjectId(ownerId) })
-      .populate('pages', 'title slug order isPublished')
+      .populate('pages', 'title slug order isPublished updatedAt draft.slug')
       .sort({ createdAt: -1 })
       .exec();
   }
